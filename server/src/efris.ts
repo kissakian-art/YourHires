@@ -155,8 +155,14 @@ export async function efrisRequest(
 export function extractEfrisError(body: any, httpStatus = 0): string {
   if (!body) return `EFRIS returned an error (HTTP ${httpStatus}).`;
   if (typeof body === 'string') return body.slice(0, 500);
+  // URA's own reason first. The gateway puts a generic label in `error`
+  // ("Bad request") and the real reason in `detail` / `ura.message`.
+  if (body?.ura?.message) {
+    const code = body.ura.code ? `URA error ${body.ura.code}: ` : '';
+    return `${code}${String(body.ura.message).trim()}${body.ura.hint ? ` ${String(body.ura.hint).trim()}` : ''}`.slice(0, 700);
+  }
   const msg =
-    body.message || body.error || body.errorMessage || body.msg || body.detail ||
+    body.detail || body.message || body.error || body.errorMessage || body.msg ||
     body?.data?.message || body?.data?.error ||
     body?.returnStateInfo?.returnMessage;
   if (msg) return String(msg).slice(0, 500);
@@ -166,12 +172,33 @@ export function extractEfrisError(body: any, httpStatus = 0): string {
 // ── Unit of measure ────────────────────────────────────────────────────────
 
 /**
- * YourHires seeds `units_of_measure` from URA's own list, so a unit's `code` is
- * already the EFRIS code (PCE, KGM, LTR, 4C…). `efrisCode` exists only as a
- * per-row override for anything a business adds by hand.
+ * Units in the seeded list whose code is NOT a URA code. The seed file gives
+ * URA's numbered units (Per day, Hours, Litre, Stick…) by name only, so the
+ * seeder invented codes from the names (PERDAY, HOURS…) that URA rejects.
+ * Checked against the URA sandbox's T115 rateUnit list on 2026-11-27.
+ */
+export const URA_UNIT_ALIASES: Record<string, string> = {
+  BOX: '110', PAIR: '111', YARD: '112', DOZEN: 'DZN', PERWEEK: '114', PERMONTH: '115',
+  PERANNUM: '116', '1UGX': '117', '1USD': '118', STICK: '101', LITRE: 'LTR',
+  USERPERDAYOFACCESS: '104', MINUTE: '105', '1000STICKS': '106', '50KGS': '107', G: 'GRM',
+  METRE: 'MTR', PERQUARTER: 'QTR', PERTRIP: 'PEP', KW: 'kW', PERPERSON: 'PS', PERDAY: 'PD',
+  CYCLE: '201', KWH: '202', TIMEOFUSE: '203', CORE: '204', MANHOURS: '205', KM: '206',
+  HOURS: '207', COST: '208', MWH: '209', PERCENTAGE: '210', TOT: '211', REAM: '212',
+  BILLING: '213', STRAW: '214', HEAD: '215', PERSHIFT: '216',
+};
+
+/**
+ * The URA code for a unit. Most seeded units already use URA's code (PCE, KGM,
+ * LTR, 4C…); the rest are translated through URA_UNIT_ALIASES. `efrisCode` is a
+ * per-row override for anything a business adds by hand. URA codes are
+ * case-sensitive (`kW`, `MW`), so they are sent exactly as URA lists them.
  */
 export function unitCode(uom: { code: string; efrisCode?: string | null } | null | undefined): string {
-  return (uom?.efrisCode?.trim() || uom?.code?.trim() || 'PCE').toUpperCase();
+  const own = uom?.efrisCode?.trim();
+  if (own) return own;
+  const code = uom?.code?.trim();
+  if (!code) return 'PCE';
+  return URA_UNIT_ALIASES[code.toUpperCase()] ?? code.toUpperCase();
 }
 
 /**
@@ -182,11 +209,14 @@ export function legacyUnitToEfris(text: string | null | undefined): string {
   const map: Record<string, string> = {
     piece: 'PCE', pieces: 'PCE', pcs: 'PCE', pc: 'PCE', each: 'PCE', unit: 'PCE',
     kg: 'KGM', kilogram: 'KGM', g: 'GRM', gram: 'GRM', tonne: 'TNE', ton: 'TNE',
-    l: 'LTR', litre: 'LTR', liter: 'LTR', ml: 'MLT',
+    // URA has no millilitre unit, so "ml" falls through to pieces (PCE) rather
+    // than litres, which would misstate the quantity a thousandfold.
+    l: 'LTR', litre: 'LTR', liter: 'LTR',
     m: 'MTR', metre: 'MTR', meter: 'MTR',
     box: '4C', carton: 'CT', pack: 'PK', packet: 'PA', bag: 'BG',
     dozen: 'DZN', pair: 'NPR', set: 'SET', roll: 'RO', bundle: 'BE',
-    day: 'DAY', days: 'DAY', hour: 'HUR', hours: 'HUR',
+    // URA's codes for time: PD "Per day", 207 "Hours" (DAY/HUR are not URA units).
+    day: 'PD', days: 'PD', hour: '207', hours: '207', week: '114', month: '115',
   };
   return map[(text || '').trim().toLowerCase()] || 'PCE';
 }
@@ -261,6 +291,10 @@ export function buildRegisterProductPayload(input: EfrisRegisterInput): Record<s
  */
 export function mapPaymentMethod(method?: string | null): string {
   const key = (method || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  // No payment yet means the sale is on account: URA's "Credit" (101), which is
+  // also what the fiscal document prints. Defaulting it to cash misreported
+  // every unpaid invoice to URA as a cash sale.
+  if (!key) return '101';
   const map: Record<string, string> = {
     credit: '101', on_account: '101', account: '101', invoice: '101',
     cash: '102',
@@ -482,19 +516,21 @@ export interface EfrisTaxpayer {
  * neither has a stable field layout across middleware versions.
  */
 export function extractTaxpayer(result: any): EfrisTaxpayer {
-  const t = result?.taxpayer || result?.taxpayerInfo || result?.data?.taxpayer || result?.seller || result || {};
+  // The gateway wraps URA's T103 answer as { success, result: { taxpayer, ... } }.
+  const root = result?.result && typeof result.result === 'object' ? result.result : result;
+  const t = root?.taxpayer || root?.taxpayerInfo || root?.data?.taxpayer || root?.seller || root || {};
   const pick = (...keys: string[]) => {
     for (const k of keys) {
-      const v = t[k] ?? result?.[k];
+      const v = t[k] ?? root?.[k];
       if (v != null && String(v).trim()) return String(v).trim();
     }
     return null;
   };
   return {
     tin: pick('tin', 'TIN', 'taxpayerTin', 'taxpayer_tin'),
-    legalName: pick('legal_name', 'legalName', 'ninBrn', 'name'),
+    legalName: pick('legal_name', 'legalName', 'name'),
     tradeName: pick('trade_name', 'tradeName', 'businessName'),
-    address: pick('address', 'businessAddress', 'addressLine'),
+    address: pick('address', 'placeOfBusiness', 'businessAddress', 'addressLine'),
   };
 }
 
@@ -511,6 +547,13 @@ export function detectVatRegistration(result: any): boolean | null {
   const walk = (o: any, depth: number) => {
     if (found !== null || !o || typeof o !== 'object' || depth > 5 || seen.has(o)) return;
     seen.add(o);
+    // URA's own answer (T103 taxpayer details): `taxType` lists every tax the
+    // business is registered for; VAT is tax type 301. No 301 means no VAT.
+    if (Array.isArray((o as any).taxType)) {
+      found = (o as any).taxType.some((t: any) =>
+        String(t?.taxTypeCode ?? '').trim() === '301' || /value added/i.test(String(t?.taxTypeName ?? '')));
+      return;
+    }
     for (const [k, v] of Object.entries(o)) {
       const key = k.toLowerCase().replace(/[_\s]/g, '');
       if (['isvatregistered', 'vatregistered', 'vatflag', 'isvat', 'vatregistrationflag'].includes(key)) {

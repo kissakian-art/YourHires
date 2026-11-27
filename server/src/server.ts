@@ -3305,8 +3305,16 @@ app.post('/api/customer-accounts/recalculate', async (req, res) => {
       }
 
       // 4. Backfill from Credit Notes (credit memo adjustment)
+      // A note URA rejected, or one withdrawn, never took effect.
       const creditNotes = await prisma.creditNote.findMany({
-        where: { companyId, OR: [{ customerId: customer.id }, { customerId: null, customerName: customer.name }] }
+        where: {
+          companyId,
+          AND: [
+            { OR: [{ customerId: customer.id }, { customerId: null, customerName: customer.name }] },
+            // Notes never sent to URA have no status; a bare NOT IN would drop them.
+            { OR: [{ efrisStatus: null }, { efrisStatus: { notIn: ['VOIDED', 'REJECTED'] } }] },
+          ],
+        }
       });
 
       for (const note of creditNotes) {
@@ -8723,7 +8731,10 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
       : null;
 
     return {
-      itemName: line.description,
+      // URA matches item_code AND item_name against the registered product
+      // (error 2123), so a line goes out under its registered name, never an
+      // edited description. Charge lines go out as the service-charge product.
+      itemName: entity ? entity.name : company.efrisFeeItemName,
       itemCode: entity
         ? (entity.efrisItemCode || catalogItemCode(found!.kind, entity))
         : company.efrisFeeItemCode,
@@ -8949,7 +8960,8 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
       const unitPrice = Number(line.unitPrice);
       const effective = qty > 0 && Math.abs(Number(line.lineNet) - qty * unitPrice) > 0.01 ? Number(line.lineNet) / qty : unitPrice;
       return {
-        itemName: line.description,
+        // The registered name, as on the original invoice (URA error 2123).
+        itemName: entity ? entity.name : company.efrisFeeItemName,
         itemCode: entity
           ? (entity.efrisItemCode || catalogItemCode(found!.kind, entity))
           : company.efrisFeeItemCode || 'SERVICE-CHARGE',
@@ -9045,6 +9057,46 @@ app.post('/api/credit-notes/:id/fiscalize', async (req, res) => {
  * stored and the note is final. Rejected: the reason is kept and the invoice's
  * credit is left as recorded locally, for the operator to resolve.
  */
+/**
+ * A credit note URA turned down (rejected) or that was withdrawn (voided) never
+ * took effect, so the credit it took off the invoice and the customer's ledger
+ * goes back. Runs once per note: the status change is the guard, so a second
+ * status check or a repeated withdraw can't release it twice.
+ */
+async function settleRefusedCreditNote(companyId: number, noteId: number, status: 'VOIDED' | 'REJECTED', why: string) {
+  return prisma.$transaction(async (tx) => {
+    const flipped = await tx.creditNote.updateMany({
+      where: { id: noteId, companyId, efrisFDN: null, OR: [{ efrisStatus: null }, { efrisStatus: { notIn: ['VOIDED', 'REJECTED'] } }] },
+      data: { efrisStatus: status, efrisError: why },
+    });
+    if (flipped.count === 0) return null;
+    const note = await tx.creditNote.findUniqueOrThrow({ where: { id: noteId } });
+    const amount = Number(note.amount);
+    if (note.invoiceId) {
+      const inv = await tx.invoice.findUniqueOrThrow({ where: { id: note.invoiceId } });
+      const amountCredited = Math.max(0, round2(Number(inv.amountCredited) - amount));
+      await tx.invoice.update({
+        where: { id: inv.id },
+        data: { amountCredited, status: deriveInvoiceStatus({ ...inv, amountCredited }) },
+      });
+    }
+    const customerId = note.customerId
+      ?? (await tx.customer.findFirst({ where: { companyId, name: note.customerName.trim() } }))?.id
+      ?? null;
+    if (customerId) {
+      await postLedgerEntry(tx, {
+        customerId, transactionType: 'credit_memo_reversal', amount,
+        description: `Credit Memo ${note.referenceNumber} ${status === 'VOIDED' ? 'withdrawn' : 'rejected by URA'} — credit reversed`,
+        referenceNumber: note.referenceNumber,
+      });
+    }
+    return { customerId };
+  }).then(async (r) => {
+    if (r?.customerId) await recalculateCustomerBalance(r.customerId, companyId);
+    return r;
+  });
+}
+
 async function refreshCreditNoteStatus(companyId: number, creditNoteId: number, operator: string) {
   const { cfg } = await requireEfris(companyId);
   const note = await prisma.creditNote.findFirst({ where: { id: creditNoteId, companyId } });
@@ -9063,8 +9115,12 @@ async function refreshCreditNoteStatus(companyId: number, creditNoteId: number, 
     data.efrisFiscalizedAt = new Date();
     data.efrisError = null;
   } else if (app.status === 'REJECTED' || app.status === 'VOIDED') {
-    data.efrisStatus = app.status;
-    data.efrisError = app.remarks || (app.status === 'REJECTED' ? 'URA rejected this credit note.' : 'This credit-note application was voided.');
+    const released = await settleRefusedCreditNote(companyId, note.id, app.status,
+      app.remarks || (app.status === 'REJECTED' ? 'URA rejected this credit note.' : 'This credit-note application was voided.'));
+    if (released) {
+      await logAudit(companyId, operator, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber,
+        `URA credit-note application ${note.efrisReferenceNo}: ${app.status.toLowerCase()}. The credit was reversed on the invoice and the customer's account.`);
+    }
   }
   if (Object.keys(data).length) {
     await prisma.creditNote.update({ where: { id: note.id }, data });
@@ -9092,6 +9148,8 @@ app.post('/api/credit-notes/:id/efris-void', async (req, res) => {
     if (!note) return res.status(404).json({ error: 'Credit note not found.' });
     if (note.efrisFDN) return res.status(400).json({ error: 'URA has already issued this credit note, so it can no longer be withdrawn.' });
     if (!note.efrisReferenceNo) return res.status(400).json({ error: 'This credit note was never submitted to URA.' });
+    if (note.efrisStatus === 'VOIDED') return res.status(400).json({ error: 'This credit-note application has already been withdrawn.' });
+    if (note.efrisStatus === 'REJECTED') return res.status(400).json({ error: 'URA has already rejected this credit-note application.' });
 
     // URA's void needs the application's own id, which the status lookup returns.
     const reply = await efrisRequest(cfg, `/credit-notes?referenceNo=${encodeURIComponent(note.efrisReferenceNo)}`);
@@ -9107,9 +9165,10 @@ app.post('/api/credit-notes/:id/efris-void', async (req, res) => {
         reference_no: note.efrisReferenceNo,
       },
     });
-    await prisma.creditNote.update({ where: { id: note.id }, data: { efrisStatus: 'VOIDED', efrisError: 'Application withdrawn before URA decided it.' } });
-    audit(req, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber, `Credit-note application ${note.efrisReferenceNo} withdrawn at URA.`);
-    res.json({ success: true, message: 'The credit-note application was withdrawn at URA.' });
+    await settleRefusedCreditNote(companyId, note.id, 'VOIDED', 'Application withdrawn before URA decided it.');
+    audit(req, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber,
+      `Credit-note application ${note.efrisReferenceNo} withdrawn at URA; the ${Number(note.amount).toLocaleString()} credit was reversed.`);
+    res.json({ success: true, message: `The credit-note application was withdrawn at URA, and its ${Number(note.amount).toLocaleString()} credit was put back on the invoice.` });
   } catch (err: any) {
     res.status(err instanceof EfrisError ? 422 : 400).json({ error: err.message });
   }
@@ -9518,18 +9577,42 @@ app.post('/api/invoices', async (req, res) => {
     const due = dueDate ? new Date(dueDate) : new Date(Date.now() + (company?.defaultPaymentTermsDays ?? 30) * 86400000);
     const ref = String(referenceNumber || '').trim() || `INV-${Date.now().toString(36).toUpperCase()}`;
 
-    const invoice = await createInvoiceRecord(prisma, ctx, {
-      companyId,
-      referenceNumber: ref,
-      customerId: customer.id,
-      customerName: customer.name,
-      customerTin: customer.taxId,
-      invoiceType: 'MANUAL',
-      description: description?.trim() || 'Invoice',
-      notes: notes?.trim() || null,
-      terms: terms?.trim() || null,
-      dueDate: due,
-      lines: drafts,
+    // A manual invoice for consumables is a sale straight off the shelf, so the
+    // stock leaves the register with it, the way booking dispatch takes it.
+    // URA takes the same stock off when the invoice is fiscalized; without this
+    // the register and URA drift apart by every bottle sold.
+    const invoice = await prisma.$transaction(async (tx) => {
+      const created = await createInvoiceRecord(tx, ctx, {
+        companyId,
+        referenceNumber: ref,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerTin: customer.taxId,
+        invoiceType: 'MANUAL',
+        description: description?.trim() || 'Invoice',
+        notes: notes?.trim() || null,
+        terms: terms?.trim() || null,
+        dueDate: due,
+        lines: drafts,
+      });
+      for (const d of drafts) {
+        if (!d.consumableId) continue;
+        const c = await tx.consumable.findFirst({ where: { id: d.consumableId, companyId } });
+        if (!c) throw new InvoiceStockError(`Line "${d.description}": consumable not found.`);
+        const baseQty = Math.round((c.isMultiUnit && d.unitOfMeasureId && d.unitOfMeasureId === c.packageUnitId)
+          ? d.quantity * c.unitRatio : d.quantity);
+        const took = await tx.consumable.updateMany({
+          where: { id: c.id, stockQty: { gte: baseQty } },
+          data: { stockQty: { decrement: baseQty } },
+        });
+        if (took.count !== 1) {
+          throw new InvoiceStockError(`Not enough "${c.name}" in stock: ${c.stockQty} available, ${baseQty} on this invoice.`);
+        }
+        await tx.consumableLog.create({
+          data: { consumableId: c.id, action: 'use', quantity: baseQty, operator: getActor(req), notes: `Sold on invoice ${ref}.` },
+        });
+      }
+      return created;
     });
 
     // Charge the customer's ledger, exactly as the dispatch flow does.
@@ -9548,9 +9631,10 @@ app.post('/api/invoices', async (req, res) => {
     res.status(201).json(withInvoiceSummary(invoice));
   } catch (err: any) {
     if (err?.code === 'P2002') return res.status(400).json({ error: 'An invoice with that reference already exists.' });
-    res.status(400).json({ error: err.message });
+    res.status(err instanceof InvoiceStockError ? 409 : 400).json({ error: err.message });
   }
 });
+class InvoiceStockError extends Error {}
 
 /**
  * Edits an unpaid, unfiscalized invoice's header. Once URA has it, the figures

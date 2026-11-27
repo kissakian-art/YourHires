@@ -41,6 +41,13 @@ export default function FiscalInvoice({ invoice, company }: Props) {
   const sym = invoice.currency || 'UGX';
   const lines = invoice.lineItems || [];
   const summary = invoice.taxSummary || [];
+  // The names URA put on the document: each line goes to URA under its
+  // registered product name (a late fee as the service-charge product), which
+  // is what the fiscal document must show. Lines are sent in order.
+  const r: any = invoice.eInvoiceResponse || {};
+  const uraItems: any[] = Array.isArray(r.items) ? r.items
+    : Array.isArray(r.fullEfrisResponse?.items) ? r.fullEfrisResponse.items : [];
+  const uraName = (i: number): string => String(uraItems[i]?.item ?? uraItems[i]?.item_name ?? '').trim();
 
   // The QR value is a URL to URA's verification page. Rendering it as an image
   // through a third-party service would leak invoice data off the machine, so
@@ -107,7 +114,12 @@ export default function FiscalInvoice({ invoice, company }: Props) {
                 return (
                   <tr key={l.id}>
                     <td className="py-1 pr-1 text-slate-400">{i + 1}</td>
-                    <td className="py-1 pr-2 text-slate-700 dark:text-slate-300">{l.description}</td>
+                    <td className="py-1 pr-2 text-slate-700 dark:text-slate-300">
+                      {uraName(i) || l.description}
+                      {uraName(i) && uraName(i) !== l.description && (
+                        <span className="block text-[11px] text-slate-400">{l.description}</span>
+                      )}
+                    </td>
                     <td className="py-1 px-1 text-right font-mono whitespace-nowrap">
                       {Number(l.quantity)}{days > 1 ? ` × ${days}d` : ''}
                     </td>
