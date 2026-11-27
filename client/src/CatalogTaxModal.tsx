@@ -134,7 +134,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
         <div className="flex items-start justify-between border-b border-slate-200/10 pb-3">
           <div>
             <h3 className="text-sm font-black text-slate-800 dark:text-white">Tax &amp; URA details</h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">{kindLabel} · {target.name}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{kindLabel} · {target.name}</p>
           </div>
           <button
             onClick={onClose}
@@ -147,17 +147,17 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">SKU / code</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">SKU / code</label>
               <input
                 value={form.sku}
                 onChange={e => setForm(f => ({ ...f, sku: e.target.value }))}
                 placeholder="Your own product code"
                 className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
               />
-              <p className="text-[9px] text-slate-400">URA identifies the product by this. Changing it after registering orphans the registration.</p>
+              <p className="text-[11px] text-slate-400">URA identifies the product by this. Changing it after registering orphans the registration.</p>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">Tax rate</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Tax rate</label>
               <select
                 value={form.taxRateId}
                 onChange={e => setForm(f => ({ ...f, taxRateId: e.target.value === '' ? '' : Number(e.target.value) }))}
@@ -172,7 +172,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold text-slate-500 block">Unit of measure</label>
+            <label className="text-[12px] uppercase font-bold text-slate-500 block">Unit of measure</label>
             <SearchableUnitSelect
               options={units}
               value={form.unitOfMeasureId}
@@ -184,27 +184,27 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
           {efrisReady && (
             <>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">URA commodity code *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">URA commodity code *</label>
                 <input
                   value={form.commodityCode}
                   onChange={e => setForm(f => ({ ...f, commodityCode: e.target.value }))}
                   placeholder="e.g. 73110000"
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
-                <p className="text-[9px] text-slate-400">URA's classification for this product. Required before it can be registered.</p>
+                <p className="text-[11px] text-slate-400">URA's classification for this product. Required before it can be registered.</p>
               </div>
 
               <div className="space-y-2 border-t border-slate-200/10 pt-3">
                 <label className="flex items-center justify-between cursor-pointer">
                   <span>
-                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">Subject to excise duty</span>
-                    <span className="text-[9px] text-slate-500">Most hire equipment is not. Beverages, fuel and similar goods are.</span>
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Subject to excise duty</span>
+                    <span className="text-[11px] text-slate-500">Most hire equipment is not. Beverages, fuel and similar goods are.</span>
                   </span>
                   <input
                     type="checkbox"
                     checked={form.hasExcise}
                     onChange={e => setForm(f => ({ ...f, hasExcise: e.target.checked }))}
-                    className="w-4 h-4 accent-blue-600 cursor-pointer flex-shrink-0"
+                    className="w-4 h-4 accent-orange-600 cursor-pointer flex-shrink-0"
                   />
                 </label>
 
@@ -220,23 +220,23 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
                       />
                     </div>
                     {form.exciseDutyCode && (
-                      <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                      <p className="text-[12px] text-slate-600 dark:text-slate-400">
                         Selected: <span className="font-mono font-bold">{form.exciseDutyCode}</span>
                       </p>
                     )}
                     <div className="max-h-40 overflow-y-auto bg-neo shadow-neo-inset-sm rounded-xl divide-y divide-slate-200/10">
                       {exciseCodes.length === 0 ? (
-                        <p className="text-[10px] text-slate-400 p-3 text-center">
+                        <p className="text-[12px] text-slate-400 p-3 text-center">
                           Nothing found. Sync the excise codes under Settings → URA EFRIS first.
                         </p>
                       ) : exciseCodes.map(c => (
                         <button
                           key={c.id}
                           onClick={() => setForm(f => ({ ...f, exciseDutyCode: c.code }))}
-                          className={`w-full text-left p-2.5 hover:bg-slate-200/10 cursor-pointer ${form.exciseDutyCode === c.code ? 'bg-blue-500/10' : ''}`}
+                          className={`w-full text-left p-2.5 hover:bg-slate-200/10 cursor-pointer ${form.exciseDutyCode === c.code ? 'bg-orange-500/10' : ''}`}
                         >
-                          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">{c.name}</span>
-                          <span className="text-[9px] text-slate-400 font-mono">
+                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">{c.name}</span>
+                          <span className="text-[11px] text-slate-400 font-mono">
                             {c.code}
                             {c.rate ? ` · ${c.rate}${c.exciseRule === '2' ? ` per ${c.unit || 'unit'}` : '%'}` : ''}
                           </span>
@@ -251,7 +251,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
         </div>
 
         {message && (
-          <p className={`text-[10px] leading-relaxed ${message.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+          <p className={`text-[12px] leading-relaxed ${message.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
             {message.text}
           </p>
         )}
@@ -266,7 +266,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
           <button
             onClick={save}
             disabled={busy}
-            className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-blue-600 dark:text-blue-400 active-shrink cursor-pointer disabled:opacity-60"
+            className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-orange-600 dark:text-orange-400 active-shrink cursor-pointer disabled:opacity-60"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

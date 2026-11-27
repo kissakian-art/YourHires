@@ -102,7 +102,7 @@ export default function SearchableUnitSelect({
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`w-full h-full flex items-center justify-between gap-2 px-3 py-2 bg-neo border-none shadow-neo-inset-sm rounded-xl text-left text-xs font-bold text-slate-700 dark:text-slate-350 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all duration-200 ${
+        className={`w-full h-full flex items-center justify-between gap-2 px-3 py-2 bg-neo border-none shadow-neo-inset-sm rounded-xl text-left text-xs font-bold text-slate-700 dark:text-slate-350 focus:outline-none focus:ring-2 focus:ring-orange-500/30 transition-all duration-200 ${
           disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
@@ -117,7 +117,7 @@ export default function SearchableUnitSelect({
             <>
               {selectedOption.name} ({selectedOption.abbreviation})
               {selectedOption.category && (
-                <span className="text-[10px] text-slate-400 ml-2 uppercase font-black tracking-wider">· {selectedOption.category}</span>
+                <span className="text-[12px] text-slate-400 ml-2 uppercase font-black tracking-wider">· {selectedOption.category}</span>
               )}
             </>
           ) : (
@@ -161,11 +161,11 @@ export default function SearchableUnitSelect({
           {/* Options List */}
           <div className="overflow-y-auto max-h-44 pr-0.5 space-y-2">
             {sortedCategories.length === 0 ? (
-              <p className="text-[10px] text-center text-slate-450 dark:text-slate-500 py-3">No units found</p>
+              <p className="text-[12px] text-center text-slate-450 dark:text-slate-500 py-3">No units found</p>
             ) : (
               sortedCategories.map((category) => (
                 <div key={category} className="space-y-1">
-                  <div className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2 py-0.5 border-b border-slate-200/5">
+                  <div className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest px-2 py-0.5 border-b border-slate-200/5">
                     {category}
                   </div>
                   <div className="space-y-0.5">
@@ -176,12 +176,12 @@ export default function SearchableUnitSelect({
                         onClick={() => handleSelect(option.id)}
                         className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-between ${
                           value === option.id
-                            ? 'bg-blue-600 text-white shadow-md'
+                            ? 'bg-orange-600 text-white shadow-md'
                             : 'text-slate-650 dark:text-slate-350 hover:bg-slate-200/5'
                         }`}
                       >
                         <span>{option.name}</span>
-                        <span className={`text-[10px] font-mono font-bold ${value === option.id ? 'text-white/80' : 'text-slate-400'}`}>
+                        <span className={`text-[12px] font-mono font-bold ${value === option.id ? 'text-white/80' : 'text-slate-400'}`}>
                           {option.abbreviation}
                         </span>
                       </button>

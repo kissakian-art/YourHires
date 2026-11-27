@@ -25,7 +25,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --app-bg: #f8fafc;         /* page canvas */
+  --app-bg: #eef1f5;         /* page canvas — grey so white cards lift off it (as in POS) */
   --surface: #ffffff;        /* cards, buttons, sidebar */
   --surface-sunken: #f8fafc; /* wells and recessed panels */
   --surface-hover: #f1f5f9;  /* hover fill for interactive surfaces */
@@ -54,6 +54,28 @@
 @theme {
   --color-neo: var(--surface);
 
+  /* Brand: the company burnt orange, shared with YourBooks POS (#bf4d08).
+     Tailwind's stock orange-600 (#ea580c) is too light for white text, so the
+     whole scale is retuned around the brand: 600 = brand, 700 = hover. */
+  --color-orange-50: #fff5ed;
+  --color-orange-100: #fde6d3;
+  --color-orange-200: #f9c9a3;
+  --color-orange-300: #f4a46b;
+  --color-orange-400: #f0843f;
+  --color-orange-500: #e0661a;
+  --color-orange-600: #bf4d08;
+  --color-orange-700: #a24106;
+  --color-orange-800: #883604;
+  --color-orange-900: #6b2a05;
+  --color-orange-950: #3d1703;
+
+  /* Readable type: 12px was the floor for body copy and was too small. */
+  --text-xs: 0.8125rem;    /* 13px */
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;    /* 15px */
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+
   /* Depth is a hairline plus a faint lift, not a carve. */
   --shadow-neo-outset: 0 0 0 1px var(--border), var(--shadow-lift);
   --shadow-neo-outset-sm: 0 0 0 1px var(--border);
@@ -73,6 +95,8 @@ body {
   color: #1e293b;
   margin: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
   min-height: 100vh;
@@ -116,7 +140,7 @@ textarea.bg-neo.shadow-neo-inset-sm {
 input.bg-neo:focus,
 select.bg-neo:focus,
 textarea.bg-neo:focus {
-  box-shadow: inset 0 0 0 1px #2563eb, 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  box-shadow: inset 0 0 0 1px #bf4d08, 0 0 0 3px rgba(191, 77, 8, 0.15) !important;
   outline: none;
 }
 
@@ -131,17 +155,32 @@ textarea.bg-neo:focus {
   transform: scale(0.98);
 }
 
-/* The sidebar's active item was a carved well. A bordered pill is too heavy for
-   a nav, so it becomes a blue wash instead. */
-aside button.bg-neo.shadow-neo-inset,
-aside button.bg-neo.shadow-neo-inset-sm {
-  background-color: rgba(37, 99, 235, 0.08) !important;
-  box-shadow: none !important;
+/* ── Brand sidebar ──────────────────────────────────────────────────────────
+   Solid company orange with white text, matching YourBooks POS, so the brand
+   frames the grey workspace. Dark mode uses a deep burnt orange. */
+.app-sidebar {
+  background-color: #bf4d08;
+  border-right: 1px solid #ad4607;
+  color: #ffffff;
 }
 
-.dark aside button.bg-neo.shadow-neo-inset,
-.dark aside button.bg-neo.shadow-neo-inset-sm {
-  background-color: rgba(59, 130, 246, 0.14) !important;
+.dark .app-sidebar {
+  background-color: #7c3306;
+  border-right-color: #8a3a0a;
+}
+
+/* Wells and chips inside the sidebar are white tints, not cards. */
+.app-sidebar .sidebar-well {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.app-sidebar .sidebar-item:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.app-sidebar .sidebar-item.is-active {
+  background-color: rgba(0, 0, 0, 0.18);
+  box-shadow: inset 3px 0 0 #ffffff;
 }
 
 /* ── Structure ──────────────────────────────────────────────────────────────
@@ -246,4 +285,13 @@ tbody tr:hover {
 
 .dark .overflow-y-auto::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.3);
+}
+
+/* Sidebar nav scrollbar: hidden until hovered, white so it reads on orange. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.sidebar-scroll:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
 }

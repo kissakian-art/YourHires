@@ -29,14 +29,29 @@ export interface TaxContext {
   companyId: number;
   pricesIncludeTax: boolean;
   currency: string;
+  /**
+   * False for a business not registered for VAT. It charges no VAT, and URA
+   * issues it receipts that carry none, so every line is billed "VAT not
+   * applicable" whatever rate the catalogue entry names — the books must match
+   * the receipt URA issues.
+   */
+  vatRegistered: boolean;
   rates: { id: number; rate: any; taxCode: string; isDefault: boolean; isActive: boolean }[];
+}
+
+/** The line tax of a business that is not VAT-registered: none, category 11. */
+export const NO_VAT: ResolvedTaxRate = { taxRateId: null, rate: 0, taxCode: '11' };
+
+/** The tax for one line under this company's setup. */
+export function lineTax(ctx: TaxContext, entityTaxRateId?: number | null): ResolvedTaxRate {
+  return ctx.vatRegistered ? resolveTaxRate(entityTaxRateId, ctx.rates) : { ...NO_VAT };
 }
 
 export async function loadTaxContext(prisma: PrismaClient, companyId: number): Promise<TaxContext> {
   const [company, rates] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyId },
-      select: { pricesIncludeTax: true, currency: true },
+      select: { pricesIncludeTax: true, currency: true, vatRegistered: true },
     }),
     prisma.taxRate.findMany({
       where: { companyId, isActive: true },
@@ -48,6 +63,7 @@ export async function loadTaxContext(prisma: PrismaClient, companyId: number): P
     companyId,
     pricesIncludeTax: !!company?.pricesIncludeTax,
     currency: company?.currency || 'UGX',
+    vatRegistered: company?.vatRegistered !== false,
     rates,
   };
 }
@@ -60,7 +76,7 @@ export async function loadTaxContext(prisma: PrismaClient, companyId: number): P
  * artefact of the net.
  */
 export function priced(ctx: TaxContext, enteredPrice: number, entityTaxRateId?: number | null) {
-  const tax = resolveTaxRate(entityTaxRateId, ctx.rates);
+  const tax = lineTax(ctx, entityTaxRateId);
   return {
     tax,
     unitPrice: normalizeUnitPrice(enteredPrice, tax.rate, ctx.pricesIncludeTax),
@@ -217,7 +233,7 @@ export async function upsertPenaltyInvoice(
     rentalOrderId?: number | null;
   }
 ) {
-  const draft = feeLine(params.description, params.grossAmount, resolveTaxRate(null, ctx.rates));
+  const draft = feeLine(params.description, params.grossAmount, lineTax(ctx, null));
   const { lines, subtotal, discountTotal, taxTotal, amount } = buildInvoiceLines([draft]);
 
   const existing = await prisma.invoice.findFirst({
@@ -238,7 +254,7 @@ export async function upsertPenaltyInvoice(
       const alreadyBilled = Number(existing.amount) + supplements.reduce((t, i) => t + Number(i.amount), 0);
       const delta = round2(params.grossAmount - alreadyBilled);
       if (delta <= 0.005) return existing;
-      const supDraft = feeLine(`${params.description} (additional)`, delta, resolveTaxRate(null, ctx.rates));
+      const supDraft = feeLine(`${params.description} (additional)`, delta, lineTax(ctx, null));
       const sup = buildInvoiceLines([supDraft]);
       return prisma.invoice.create({
         data: {

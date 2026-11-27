@@ -22,7 +22,7 @@ interface Props {
 const Section = ({ title, children }: { title: string; children: any }) => (
   <div className="border-b border-slate-300 dark:border-slate-700 last:border-b-0">
     <div className="bg-slate-100 dark:bg-slate-800 px-3 py-1.5">
-      <p className="text-[10px] font-black uppercase tracking-wide text-slate-600 dark:text-slate-300">{title}</p>
+      <p className="text-[12px] font-black uppercase tracking-wide text-slate-600 dark:text-slate-300">{title}</p>
     </div>
     <div className="px-3 py-2.5">{children}</div>
   </div>
@@ -30,8 +30,8 @@ const Section = ({ title, children }: { title: string; children: any }) => (
 
 const Row = ({ label, value, mono, bold }: { label: string; value: any; mono?: boolean; bold?: boolean }) => (
   <div className="flex justify-between gap-4 py-0.5">
-    <span className="text-[10px] text-slate-500 flex-shrink-0">{label}</span>
-    <span className={`text-[11px] text-right text-slate-800 dark:text-slate-200 ${mono ? 'font-mono' : ''} ${bold ? 'font-black' : 'font-medium'}`}>
+    <span className="text-[12px] text-slate-500 flex-shrink-0">{label}</span>
+    <span className={`text-xs text-right text-slate-800 dark:text-slate-200 ${mono ? 'font-mono' : ''} ${bold ? 'font-black' : 'font-medium'}`}>
       {value || '—'}
     </span>
   </div>
@@ -49,13 +49,20 @@ export default function FiscalInvoice({ invoice, company }: Props) {
   const qr = invoice.efrisQRCode || '';
   const qrIsImage = /^data:image\//i.test(qr);
 
+  // URA issues a business that is not VAT-registered a RECEIPT, which carries no
+  // VAT, and a VAT-registered one a tax invoice. Print the one URA issued.
+  const receipt = invoice.efrisInvoiceKind === '2'
+    || String(invoice.eInvoiceResponse?.fiscalData?.invoiceKind ?? invoice.eInvoiceResponse?.fiscal_data?.invoice_kind ?? '') === '2';
+  const docTitle = receipt ? 'e-RECEIPT' : 'e-INVOICE / TAX INVOICE';
+
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden max-w-2xl mx-auto">
-      {/* Blue header bar, as on every EFRIS fiscal invoice */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-3 py-2 flex items-center justify-between">
-        <span className="text-[11px] font-black text-white tracking-wide">EFRIS</span>
-        <span className="text-[11px] font-black text-white tracking-wide">e-INVOICE / TAX INVOICE</span>
-        <span className="text-[11px] font-black text-white">1/1</span>
+      {/* URA's blue header bar, as on every EFRIS fiscal document. This is URA's
+          format, not the app's branding, so it stays blue. */}
+      <div className="bg-gradient-to-r from-blue-700 to-blue-800 px-3 py-2 flex items-center justify-between">
+        <span className="text-xs font-black text-white tracking-wide">EFRIS</span>
+        <span className="text-xs font-black text-white tracking-wide">{docTitle}</span>
+        <span className="text-xs font-black text-white">1/1</span>
       </div>
 
       <Section title="A · Seller Details">
@@ -67,7 +74,7 @@ export default function FiscalInvoice({ invoice, company }: Props) {
 
       <Section title="B · URA Fiscal Information">
         <div className="mb-1.5">
-          <p className="text-[9px] uppercase text-slate-500 font-bold">Fiscal Document Number</p>
+          <p className="text-[11px] uppercase text-slate-500 font-bold">Fiscal Document Number</p>
           <p className="text-[15px] font-black text-blue-700 dark:text-blue-400 font-mono break-all">{invoice.efrisFDN || '—'}</p>
         </div>
         <Row label="Verification Code" value={invoice.efrisVerificationCode} mono />
@@ -85,16 +92,16 @@ export default function FiscalInvoice({ invoice, company }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[420px]">
             <thead>
-              <tr className="text-[9px] uppercase font-black text-slate-500 border-b border-slate-200 dark:border-slate-700">
+              <tr className="text-[11px] uppercase font-black text-slate-500 border-b border-slate-200 dark:border-slate-700">
                 <th className="py-1 pr-1 w-6">#</th>
                 <th className="py-1 pr-2">Item</th>
                 <th className="py-1 px-1 text-right">Qty</th>
                 <th className="py-1 px-1 text-right">Price</th>
-                <th className="py-1 pl-1 text-right">Tax</th>
+                {!receipt && <th className="py-1 pl-1 text-right">Tax</th>}
                 <th className="py-1 pl-1 text-right">Total</th>
               </tr>
             </thead>
-            <tbody className="text-[10px] divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="text-[12px] divide-y divide-slate-100 dark:divide-slate-800">
               {lines.map((l, i) => {
                 const days = Math.max(1, l.rentalDays || 1);
                 return (
@@ -107,9 +114,11 @@ export default function FiscalInvoice({ invoice, company }: Props) {
                     <td className="py-1 px-1 text-right font-mono whitespace-nowrap">
                       {Number(l.unitPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}
                     </td>
-                    <td className="py-1 pl-1 text-right font-mono whitespace-nowrap">
-                      {Number(l.lineTax).toLocaleString('en-US', { maximumFractionDigits: 2 })}
-                    </td>
+                    {!receipt && (
+                      <td className="py-1 pl-1 text-right font-mono whitespace-nowrap">
+                        {Number(l.lineTax).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                      </td>
+                    )}
                     <td className="py-1 pl-1 text-right font-mono font-bold whitespace-nowrap">
                       {Number(l.lineTotal).toLocaleString('en-US', { maximumFractionDigits: 2 })}
                     </td>
@@ -122,17 +131,20 @@ export default function FiscalInvoice({ invoice, company }: Props) {
       </Section>
 
       <Section title="E · Tax Summary">
+        {receipt ? (
+          <p className="text-[12px] text-slate-500">VAT not applicable: the seller is not registered for VAT, so this receipt carries no VAT.</p>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left min-w-[360px]">
             <thead>
-              <tr className="text-[9px] uppercase font-black text-slate-500 border-b border-slate-200 dark:border-slate-700">
+              <tr className="text-[11px] uppercase font-black text-slate-500 border-b border-slate-200 dark:border-slate-700">
                 <th className="py-1 pr-2">Category</th>
                 <th className="py-1 px-1 text-right">Net</th>
                 <th className="py-1 px-1 text-right">Tax</th>
                 <th className="py-1 pl-1 text-right">Gross</th>
               </tr>
             </thead>
-            <tbody className="text-[10px] divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="text-[12px] divide-y divide-slate-100 dark:divide-slate-800">
               {summary.map(r => (
                 <tr key={r.taxCode}>
                   <td className="py-1 pr-2 text-slate-700 dark:text-slate-300">{r.label}</td>
@@ -144,24 +156,25 @@ export default function FiscalInvoice({ invoice, company }: Props) {
             </tbody>
           </table>
         </div>
+        )}
       </Section>
 
-      <Section title="F · Invoice Summary">
-        <Row label="Net Amount" value={fmtMoney(invoice.subtotal, sym)} mono />
-        <Row label="Tax Amount" value={fmtMoney(invoice.taxTotal, sym)} mono />
-        <Row label="Gross Amount" value={fmtMoney(invoice.amount, sym)} mono bold />
+      <Section title={receipt ? 'F · Receipt Summary' : 'F · Invoice Summary'}>
+        {!receipt && <Row label="Net Amount" value={fmtMoney(invoice.subtotal, sym)} mono />}
+        {!receipt && <Row label="Tax Amount" value={fmtMoney(invoice.taxTotal, sym)} mono />}
+        <Row label={receipt ? 'Amount Paid' : 'Gross Amount'} value={fmtMoney(invoice.amount, sym)} mono bold />
         {invoice.amountInWords && (
-          <p className="text-[10px] italic text-slate-500 mt-1.5 leading-relaxed">{invoice.amountInWords}</p>
+          <p className="text-[12px] italic text-slate-500 mt-1.5 leading-relaxed">{invoice.amountInWords}</p>
         )}
         <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800">
           <Row label="Payment Mode" value={invoice.paymentMethod || 'Credit'} />
           <Row label="Number of Items" value={lines.length} />
-          <Row label="Remarks" value={invoice.notes || invoice.description} />
+          <Row label="Remarks" value={invoice.notes} />
         </div>
       </Section>
 
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-3 py-1.5 text-center">
-        <span className="text-[10px] font-black text-white tracking-wide">*** END OF e-INVOICE / TAX INVOICE ***</span>
+      <div className="bg-gradient-to-r from-blue-700 to-blue-800 px-3 py-1.5 text-center">
+        <span className="text-[12px] font-black text-white tracking-wide">*** END OF {docTitle} ***</span>
       </div>
 
       {qr && (
@@ -173,12 +186,12 @@ export default function FiscalInvoice({ invoice, company }: Props) {
               href={qr}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[10px] text-blue-600 dark:text-blue-400 underline break-all"
+              className="text-[12px] text-orange-600 dark:text-orange-400 underline break-all"
             >
               {qr}
             </a>
           )}
-          <p className="text-[9px] text-slate-400">Scan or open to verify this invoice on the URA portal.</p>
+          <p className="text-[11px] text-slate-400">Scan or open to verify this invoice on the URA portal.</p>
         </div>
       )}
     </div>

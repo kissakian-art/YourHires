@@ -314,7 +314,7 @@ function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void
         onPointerLeave={e => isDrawing && end(e)}
         className="w-full bg-white rounded-xl border border-slate-200/30 cursor-crosshair touch-none"
       />
-      <button onClick={clear} type="button" className="text-[10px] font-bold text-slate-500 hover:text-slate-700 cursor-pointer">Clear signature</button>
+      <button onClick={clear} type="button" className="text-[12px] font-bold text-slate-500 hover:text-slate-700 cursor-pointer">Clear signature</button>
     </div>
   );
 }
@@ -329,20 +329,20 @@ function TemplateItemAdder({ items, assets, onAdd }: { items: any[]; assets: any
   return (
     <div className="flex items-center space-x-1.5 pt-1">
       <select value={itemType} onChange={e => { setItemType(e.target.value); setRefId(''); }}
-        className="bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[10px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
+        className="bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
         <option value="item">Item</option>
         <option value="asset">Asset</option>
       </select>
       <select value={refId} onChange={e => setRefId(e.target.value)}
-        className="flex-1 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[10px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
+        className="flex-1 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
         <option value="">-- Select --</option>
         {options.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
       <input type="number" min={1} value={qty} onChange={e => setQty(e.target.value)}
-        className="w-14 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[10px] text-center text-slate-800 dark:text-slate-200 focus:outline-none" />
+        className="w-14 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[12px] text-center text-slate-800 dark:text-slate-200 focus:outline-none" />
       <button
         onClick={() => { onAdd(itemType, refId, qty); setRefId(''); setQty('1'); }}
-        className="px-2.5 py-1.5 bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink cursor-pointer"
+        className="px-2.5 py-1.5 bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink cursor-pointer"
       >
         Add
       </button>
@@ -360,22 +360,22 @@ function CreateFromTemplateForm({ defaults, onSubmit }: { defaults: { location?:
   const [time, setTime] = useState(defaults.time || '');
 
   return (
-    <div className="bg-neo shadow-neo-outset-sm rounded-xl p-3 space-y-2 border border-blue-500/10">
-      <p className="text-[10px] uppercase font-black text-slate-500">New Event From Template</p>
+    <div className="bg-neo shadow-neo-outset-sm rounded-xl p-3 space-y-2 border border-orange-500/10">
+      <p className="text-[12px] uppercase font-black text-slate-500">New Event From Template</p>
       <div className="grid grid-cols-2 gap-2">
-        <input placeholder="Event name" value={name} onChange={e => setName(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
-        <input placeholder="Client name" value={clientName} onChange={e => setClientName(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
-        <input placeholder="Client contact" value={clientContact} onChange={e => setClientContact(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
-        <input placeholder="Location" value={location} onChange={e => setLocation(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
-        <input placeholder="Time (e.g. 09:00)" value={time} onChange={e => setTime(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input placeholder="Event name" value={name} onChange={e => setName(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input placeholder="Client name" value={clientName} onChange={e => setClientName(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input placeholder="Client contact" value={clientContact} onChange={e => setClientContact(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input placeholder="Location" value={location} onChange={e => setLocation(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
+        <input placeholder="Time (e.g. 09:00)" value={time} onChange={e => setTime(e.target.value)} className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
       </div>
       <button
         onClick={() => {
           if (!name || !date || !clientName) return alert('Event name, date, and client name are required.');
           onSubmit({ name, date, clientName, clientContact, location, time });
         }}
-        className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg active-shrink cursor-pointer"
+        className="w-full py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg active-shrink cursor-pointer"
       >
         Create Event
       </button>
@@ -606,7 +606,7 @@ function App() {
     if (/[^A-Za-z0-9]/.test(p)) score++;
     if (score <= 1) return { score, label: 'Weak', color: 'bg-red-500' };
     if (score <= 2) return { score, label: 'Fair', color: 'bg-amber-500' };
-    if (score <= 3) return { score, label: 'Good', color: 'bg-blue-500' };
+    if (score <= 3) return { score, label: 'Good', color: 'bg-orange-500' };
     return { score, label: 'Strong', color: 'bg-green-500' };
   };
 
@@ -973,13 +973,11 @@ function App() {
   const [taxTarget, setTaxTarget] = useState<CatalogTarget | null>(null);
   const [taxRatesList, setTaxRatesList] = useState<any[]>([]);
   // URA stock reporting alongside a local consumable movement (T131).
-  const [consRestockToUra, setConsRestockToUra] = useState(false);
   const [consRestockUraType, setConsRestockUraType] = useState('102');
   const [consRestockSupplier, setConsRestockSupplier] = useState('');
   const [consRestockSupplierTin, setConsRestockSupplierTin] = useState('');
-  const [consRestockBatchNo, setConsRestockBatchNo] = useState('');
-  const [consUseToUra, setConsUseToUra] = useState(false);
-  const [consUseUraType, setConsUseUraType] = useState('102');
+  // Supplies used up delivering a hire are raw materials to URA (105).
+  const [consUseUraType, setConsUseUraType] = useState('105');
   const [savingBizSettings, setSavingBizSettings] = useState(false);
   // Settings is an index of sections, not one long scroll: null shows the cards,
   // a key shows that section on its own. Eight panels stacked in a two-column
@@ -1129,6 +1127,8 @@ function App() {
   const [newSupplierEmail, setNewSupplierEmail] = useState('');
   const [newSupplierAddress, setNewSupplierAddress] = useState('');
   const [newSupplierNotes, setNewSupplierNotes] = useState('');
+  // URA asks for the supplier's TIN when stock bought from them is reported.
+  const [newSupplierTin, setNewSupplierTin] = useState('');
 
   // Purchase Order Add Modal
   const [showPOModal, setShowPOModal] = useState(false);
@@ -1137,7 +1137,7 @@ function App() {
   const [newPODate, setNewPODate] = useState('');
   const [newPODeliveryDate, setNewPODeliveryDate] = useState('');
   const [newPONotes, setNewPONotes] = useState('');
-  const [newPOLineItems, setNewPOLineItems] = useState<{itemId: string, description: string, quantity: number, unitCost: number}[]>([]);
+  const [newPOLineItems, setNewPOLineItems] = useState<{itemId: string, consumableId?: string, description: string, quantity: number, unitCost: number}[]>([]);
 
   // Expense Log Modal
   const [showExpenseModal, setShowExpenseModal] = useState(false);
@@ -1696,7 +1696,7 @@ function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Fiscalization failed.');
       await fetchAllData();
-      alert(`Fiscalized with URA.\n\nFDN: ${data.efris?.fdn || '—'}`);
+      alert(`${data.efris?.kind === '2' ? 'Receipt' : 'Tax invoice'} issued by URA.\n\nFDN: ${data.efris?.fdn || '—'}`);
       await openFiscalInvoice(invoice);
     } catch (err: any) {
       alert(err.message);
@@ -1717,16 +1717,94 @@ function App() {
   };
 
   const fiscalizeCreditNote = async (note: CreditNote) => {
+    // A send that got no answer may already be at URA; only resend once checked.
+    const force = note.efrisStatus === 'UNCERTAIN';
+    if (force && !confirm(`No answer came back from URA the last time ${note.referenceNumber} was sent, so it may already be there.\n\nSend it again only if the EFRIS portal shows no credit note for it.`)) return;
     setFiscalizingId(note.id);
     try {
       const res = await fetch(`${API_URL}/api/credit-notes/${note.id}/fiscalize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-company-id': String(selectedCompanyId) },
+        body: JSON.stringify({ force }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Fiscalization failed.');
       await fetchAllData();
-      alert(`Credit note fiscalized with URA.\n\nFDN: ${data.efris?.fdn || '—'}`);
+      alert(data.efris?.status === 'SUBMITTED'
+        ? `Credit note sent to URA for approval${data.efris?.referenceNo ? ` (reference ${data.efris.referenceNo})` : ''}.\n\nURA approves credit notes separately. Use "Check URA" to see its decision.`
+        : `Credit note issued by URA.\n\nFDN: ${data.efris?.fdn || '—'}`);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setFiscalizingId(null);
+    }
+  };
+
+  // T110 is an application URA decides later: this reads its decision.
+  const checkCreditNoteAtUra = async (note: CreditNote) => {
+    setFiscalizingId(note.id);
+    try {
+      const res = await fetch(`${API_URL}/api/credit-notes/${note.id}/efris-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-company-id': String(selectedCompanyId) },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not read the status from URA.');
+      await fetchAllData();
+      alert(data.status === 'APPROVED' ? `URA approved credit note ${note.referenceNumber}.\n\nFDN: ${data.fdn || '—'}`
+        : data.status === 'REJECTED' ? `URA rejected credit note ${note.referenceNumber}.${data.remarks ? `\n\n${data.remarks}` : ''}`
+        : data.status === 'VOIDED' ? `This credit-note application was withdrawn at URA.`
+        : `URA has not decided credit note ${note.referenceNumber} yet. Check again later.`);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setFiscalizingId(null);
+    }
+  };
+
+  const withdrawCreditNoteAtUra = async (note: CreditNote) => {
+    if (!confirm(`Withdraw the URA application for credit note ${note.referenceNumber}?\n\nOnly possible while URA has not decided it. The credit stays recorded in YourHires.`)) return;
+    setFiscalizingId(note.id);
+    try {
+      const res = await fetch(`${API_URL}/api/credit-notes/${note.id}/efris-void`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-company-id': String(selectedCompanyId) },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not withdraw the application.');
+      await fetchAllData();
+      alert(data.message);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setFiscalizingId(null);
+    }
+  };
+
+  /**
+   * Cancels a fiscalized invoice or receipt. URA never deletes a fiscal
+   * document: it is cancelled with a credit note for the whole of it, reason
+   * "Cancellation of purchase" (102), which URA then approves.
+   */
+  const cancelAtUra = async (inv: Invoice) => {
+    const doc = inv.efrisInvoiceKind === '2' ? 'receipt' : 'tax invoice';
+    const reason = prompt(`Cancel ${inv.referenceNumber} at URA?\n\nThis issues a credit note for the whole ${doc} (reason: cancellation) and sends it to URA for approval. It cannot be undone.\n\nWhy is it being cancelled?`, 'Sale cancelled');
+    if (reason === null) return;
+    setFiscalizingId(inv.id);
+    try {
+      const res = await fetch(`${API_URL}/api/invoices/${inv.id}/credit-memo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-company-id': String(selectedCompanyId) },
+        body: JSON.stringify({ reason: reason.trim() || 'Sale cancelled', reasonCode: '102' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not cancel the invoice.');
+      await fetchAllData();
+      const e = data.efris;
+      alert(!e ? `Credit note ${data.referenceNumber} issued.`
+        : e.status === 'FAILED' || e.status === 'UNCERTAIN' ? `Credit note ${data.referenceNumber} was recorded, but URA did not take it: ${e.error || 'no answer'}.\n\nSend it again from Credit Notes.`
+        : e.status === 'SUBMITTED' ? `Credit note ${data.referenceNumber} sent to URA to cancel this ${doc}. URA approves it separately; check its decision from Credit Notes.`
+        : `URA cancelled this ${doc} with credit note ${data.referenceNumber} (FDN ${e.fdn}).`);
     } catch (err: any) {
       alert(err.message);
     } finally {
@@ -1750,9 +1828,9 @@ function App() {
         exciseDutyCode: entry.exciseDutyCode,
         efrisRegisteredAt: entry.efrisRegisteredAt,
       })}
-      className={`px-2 py-1 text-[9px] font-bold rounded-lg active-shrink transition-all cursor-pointer ${
+      className={`px-2 py-1 text-[11px] font-bold rounded-lg active-shrink transition-all cursor-pointer ${
         entry.efrisRegisteredAt
-          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+          ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
           : 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-500'
       }`}
       title={entry.efrisRegisteredAt ? 'Registered with URA — open to review' : 'Set the tax rate and URA details'}
@@ -2120,9 +2198,9 @@ function App() {
   const CAT_META: Record<string, { label: string; color: string; icon: any }> = {
     overdue: { label: 'Overdue', color: 'text-red-500', icon: AlertTriangle },
     low_stock: { label: 'Low Stock', color: 'text-amber-500', icon: AlertCircle },
-    return: { label: 'Return', color: 'text-blue-500', icon: Truck },
+    return: { label: 'Return', color: 'text-orange-500', icon: Truck },
     payment: { label: 'Payment', color: 'text-green-600 dark:text-green-400', icon: DollarSign },
-    booking: { label: 'Booking', color: 'text-indigo-500', icon: CalendarRange },
+    booking: { label: 'Booking', color: 'text-orange-500', icon: CalendarRange },
     system: { label: 'System', color: 'text-slate-500', icon: Activity },
   };
   // Notifications the current user wants to see, per their preferences.
@@ -2631,55 +2709,31 @@ function App() {
         body: JSON.stringify({
           quantity: parseInt(consUseQty),
           notes: consUseNotes,
-          operator: currentUser?.username || 'staff'
+          operator: currentUser?.username || 'staff',
+          // The server reports a registered consumable's use to URA itself, once.
+          efrisAdjustType: consUseUraType,
         })
       });
-      if (!res.ok) throw new Error((await res.json()).error);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
 
-      let uraNote = '';
-      if (consUseToUra) {
-        const result = await reportStockToUra(
-          'decrease',
-          selectedConsumable.id,
-          parseInt(consUseQty),
-          { adjustType: consUseUraType, remarks: consUseNotes },
-          `USE-${selectedConsumable.id}-${Date.now()}`
-        );
-        uraNote = result.ok ? `\n\nURA: ${result.message}` : `\n\nURA reporting failed: ${result.message}`;
-      }
-
-      alert('Usage recorded successfully.' + uraNote);
+      alert('Usage recorded successfully.' + uraOutcome(data.efris));
       setConsUseQty('');
       setConsUseNotes('');
-      setConsUseToUra(false);
       setShowConsumableUseModal(false);
       setSelectedConsumable(null);
       await fetchConsumables();
     } catch (err: any) { alert(err.message); }
   };
 
-  // Reports one consumable stock movement to URA. Kept separate from the local
-  // stock change on purpose: the local record must stand even when URA is
-  // unreachable, so a failed report is something to retry, not a lost restock.
-  const reportStockToUra = async (
-    direction: 'increase' | 'decrease',
-    consumableId: number,
-    quantity: number,
-    extra: Record<string, any>,
-    reference: string
-  ) => {
-    try {
-      const res = await fetch(`${API_URL}/api/efris/stock-${direction}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-company-id': String(selectedCompanyId) },
-        body: JSON.stringify({ ...extra, reference, items: [{ consumableId, quantity }] }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      return { ok: true, message: data.message as string };
-    } catch (err: any) {
-      return { ok: false, message: err.message as string };
-    }
+  // The server reports a registered consumable's stock to URA alongside the
+  // local change, and the local change stands whatever URA says. This turns its
+  // answer into a line for the confirmation.
+  const uraOutcome = (efris: any): string => {
+    if (!efris || efris.status === 'SKIPPED') return '';
+    if (efris.status === 'ACCEPTED') return `\n\nURA: ${efris.message}`;
+    if (efris.status === 'UNCERTAIN') return `\n\nURA did not answer, so it may or may not have the stock. Check it under Settings → URA EFRIS → Stock reports.`;
+    return `\n\nURA did not take it: ${efris.message}\nFix and send it under Settings → URA EFRIS → Stock reports.`;
   };
 
   const handleRestockConsumable = async () => {
@@ -2698,37 +2752,22 @@ function App() {
           quantity: parseInt(consRestockQty),
           costPrice: consRestockCost ? parseFloat(consRestockCost) : undefined,
           notes: consRestockNotes,
-          operator: currentUser?.username || 'staff'
+          operator: currentUser?.username || 'staff',
+          // Who it was bought from: URA requires the supplier on purchases.
+          stockInType: consRestockUraType,
+          supplierName: consRestockSupplier,
+          supplierTin: consRestockSupplierTin,
         })
       });
-      if (!res.ok) throw new Error((await res.json()).error);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
 
-      let uraNote = '';
-      if (consRestockToUra) {
-        const result = await reportStockToUra(
-          'increase',
-          selectedConsumable.id,
-          parseInt(consRestockQty),
-          {
-            stockInType: consRestockUraType,
-            supplierName: consRestockSupplier,
-            supplierTin: consRestockSupplierTin,
-            productionBatchNo: consRestockBatchNo,
-            stockInDate: new Date().toISOString().slice(0, 10),
-          },
-          `RESTOCK-${selectedConsumable.id}-${Date.now()}`
-        );
-        uraNote = result.ok ? `\n\nURA: ${result.message}` : `\n\nURA reporting failed: ${result.message}`;
-      }
-
-      alert('Replenishment logged successfully.' + uraNote);
+      alert('Replenishment logged successfully.' + uraOutcome(data.efris));
       setConsRestockQty('');
       setConsRestockCost('');
       setConsRestockNotes('');
-      setConsRestockToUra(false);
       setConsRestockSupplier('');
       setConsRestockSupplierTin('');
-      setConsRestockBatchNo('');
       setShowConsumableRestockModal(false);
       setSelectedConsumable(null);
       await fetchConsumables();
@@ -3450,7 +3489,7 @@ function App() {
         </head>
         <body>
           <div style="text-align: right; margin-bottom: 20px;">
-            <button onclick="window.print()" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">🖨️ Print Order</button>
+            <button onclick="window.print()" style="padding: 8px 16px; background: #bf4d08; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">🖨️ Print Order</button>
           </div>
           <div class="header">
             <h1>Banquet Event Order (BEO)</h1>
@@ -3780,11 +3819,13 @@ function App() {
           phone: newSupplierPhone,
           email: newSupplierEmail,
           address: newSupplierAddress,
-          notes: newSupplierNotes
+          notes: newSupplierNotes,
+          tin: newSupplierTin
         })
       });
       if (res.ok) {
         setShowSupplierModal(false);
+        setNewSupplierTin('');
         setNewSupplierName('');
         setNewSupplierPerson('');
         setNewSupplierPhone('');
@@ -3845,7 +3886,17 @@ function App() {
         body: JSON.stringify({ status })
       });
       if (res.ok) {
+        const data = await res.json();
         await fetchAllData();
+        // Consumables received on the order go to URA as stock bought in.
+        const e = data.efris;
+        if (e && e.status !== 'SKIPPED') {
+          alert(e.status === 'ACCEPTED'
+            ? `Stock received. URA: ${e.message}`
+            : e.status === 'UNCERTAIN'
+              ? 'Stock received. URA did not answer, so it may or may not have the stock. Check it under Settings → URA EFRIS → Stock reports.'
+              : `Stock received, but URA did not take it: ${e.message}\nFix and send it under Settings → URA EFRIS → Stock reports.`);
+        }
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to update PO status');
@@ -4222,12 +4273,12 @@ function App() {
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-4 bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-3xl">
             <div className="flex items-center space-x-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shadow-lg shadow-blue-500/25">
+              <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white font-black text-lg flex items-center justify-center shadow-lg shadow-orange-500/25">
                 {publicCompany?.name?.[0] || 'Y'}
               </div>
               <div>
                 <h1 className="text-lg font-black text-slate-800 dark:text-slate-100">{publicCompany?.name || 'Loading Catalog...'}</h1>
-                <p className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider font-mono">Public Reservation Portal</p>
+                <p className="text-[12px] text-orange-600 dark:text-orange-400 font-bold uppercase tracking-wider font-mono">Public Reservation Portal</p>
               </div>
             </div>
             
@@ -4235,13 +4286,13 @@ function App() {
               onClick={() => setIsDarkMode(!isDarkMode)}
               className="p-3 rounded-2xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm active-shrink transition-all cursor-pointer text-slate-500 dark:text-slate-400"
             >
-              {isDarkMode ? <Sun size={16} className="text-amber-500" /> : <Moon size={16} className="text-blue-500" />}
+              {isDarkMode ? <Sun size={16} className="text-amber-500" /> : <Moon size={16} className="text-orange-500" />}
             </button>
           </div>
 
           {publicCatalogLoading ? (
             <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-12 rounded-3xl text-center">
-              <div className="animate-spin inline-block w-8 h-8 border-4 border-current border-t-transparent text-blue-600 rounded-full" role="status"></div>
+              <div className="animate-spin inline-block w-8 h-8 border-4 border-current border-t-transparent text-orange-600 rounded-full" role="status"></div>
               <p className="mt-4 text-xs font-bold text-slate-500 uppercase">Fetching Catalog Inventory...</p>
             </div>
           ) : publicCatalogError ? (
@@ -4265,7 +4316,7 @@ function App() {
               <div className="bg-neo shadow-neo-inset p-4 rounded-2xl space-y-3 font-mono text-left border border-slate-200/5">
                 <div className="flex justify-between text-xs border-b border-slate-200/5 pb-2">
                   <span className="text-slate-400">Booking Reference</span>
-                  <span className="font-bold text-blue-600 dark:text-blue-400">{publicBookingSuccess.bookingNumber}</span>
+                  <span className="font-bold text-orange-600 dark:text-orange-400">{publicBookingSuccess.bookingNumber}</span>
                 </div>
                 <div className="flex justify-between text-xs border-b border-slate-200/5 pb-2">
                   <span className="text-slate-400">Customer Name</span>
@@ -4281,13 +4332,13 @@ function App() {
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-[10px] text-amber-700 dark:text-amber-400 font-bold text-left">
+              <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-[12px] text-amber-700 dark:text-amber-400 font-bold text-left">
                 ⚠️ {publicCompany?.name || 'Mega Rentals'} will review your booking and follow up with payment instructions. Your items are locked for 24 hours.
               </div>
 
               <button
                 onClick={() => setPublicBookingSuccess(null)}
-                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer"
+                className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer"
               >
                 Book More Items
               </button>
@@ -4299,7 +4350,7 @@ function App() {
               <div className="lg:col-span-2 space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-4">
                   <h2 className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Catalog Inventory</h2>
-                  <span className="text-[10px] text-slate-400 font-bold font-mono uppercase">{publicItems.length} Products listed</span>
+                  <span className="text-[12px] text-slate-400 font-bold font-mono uppercase">{publicItems.length} Products listed</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -4309,13 +4360,13 @@ function App() {
                       <div key={item.id} className="bg-neo shadow-neo-outset border border-slate-200/5 p-4 rounded-3xl flex flex-col justify-between space-y-4">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full">
+                            <span className="text-[11px] font-black uppercase bg-orange-500/10 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-full">
                               {item.category}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-mono font-medium">Daily Rate</span>
+                            <span className="text-[12px] text-slate-400 font-mono font-medium">Daily Rate</span>
                           </div>
                           <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 leading-tight">{item.name}</h3>
-                          <p className="text-[10px] text-slate-400 line-clamp-2">High-quality {item.name.toLowerCase()} clean and ready for hire.</p>
+                          <p className="text-[12px] text-slate-400 line-clamp-2">High-quality {item.name.toLowerCase()} clean and ready for hire.</p>
                         </div>
 
                         <div className="flex items-center justify-between pt-2 border-t border-slate-200/5">
@@ -4343,7 +4394,7 @@ function App() {
                             ) : (
                               <button
                                 onClick={() => setPublicCart({ ...publicCart, [item.id]: 1 })}
-                                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] rounded-xl shadow-md active-shrink transition-all cursor-pointer uppercase tracking-wider"
+                                className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[12px] rounded-xl shadow-md active-shrink transition-all cursor-pointer uppercase tracking-wider"
                               >
                                 Add to Cart
                               </button>
@@ -4360,13 +4411,13 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-3xl self-start space-y-6">
                 <div className="border-b border-slate-200/10 pb-4">
                   <h3 className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">Checkout Cart</h3>
-                  <span className="text-[10px] text-slate-400 font-bold font-mono">{totalCartItemsCount} Items selected</span>
+                  <span className="text-[12px] text-slate-400 font-bold font-mono">{totalCartItemsCount} Items selected</span>
                 </div>
 
                 {totalCartItemsCount === 0 ? (
                   <div className="text-center py-8 space-y-2">
                     <p className="text-xs font-bold text-slate-400 uppercase">Cart is Empty</p>
-                    <p className="text-[10px] text-slate-500">Select products from the catalog to populate your hire reservation cart.</p>
+                    <p className="text-[12px] text-slate-500">Select products from the catalog to populate your hire reservation cart.</p>
                   </div>
                 ) : (
                   <div className="space-y-6">
@@ -4380,7 +4431,7 @@ function App() {
                           <div key={itemId} className="flex items-center justify-between text-xs bg-neo shadow-neo-inset p-2.5 rounded-xl border border-slate-200/5">
                             <div className="truncate pr-2">
                               <p className="font-bold text-slate-700 dark:text-slate-300 truncate leading-tight">{dbItem.name}</p>
-                              <span className="text-[9px] font-mono text-slate-400">Qty: {qty} × UGX {Number(dbItem.dailyRentalRate).toLocaleString()}</span>
+                              <span className="text-[11px] font-mono text-slate-400">Qty: {qty} × UGX {Number(dbItem.dailyRentalRate).toLocaleString()}</span>
                             </div>
                             <span className="font-mono font-bold text-slate-600 dark:text-slate-400 shrink-0">
                               UGX {(Number(dbItem.dailyRentalRate) * qty).toLocaleString()}
@@ -4393,21 +4444,21 @@ function App() {
                     {/* Booking Dates */}
                     <div className="grid grid-cols-2 gap-4 border-t border-slate-200/10 pt-4">
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500">Pickup Date</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500">Pickup Date</label>
                         <input 
                           type="date"
                           value={publicPickupDate}
                           onChange={e => setPublicPickupDate(e.target.value)}
-                          className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none"
+                          className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500">Return Date</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500">Return Date</label>
                         <input 
                           type="date"
                           value={publicReturnDate}
                           onChange={e => setPublicReturnDate(e.target.value)}
-                          className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none"
+                          className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -4415,7 +4466,7 @@ function App() {
                     {/* Customer Info Form */}
                     <div className="space-y-4 border-t border-slate-200/10 pt-4">
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500">Your Full Name</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500">Your Full Name</label>
                         <input 
                           type="text"
                           value={publicCustomerName}
@@ -4425,7 +4476,7 @@ function App() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500">Contact Details (Phone / Email)</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500">Contact Details (Phone / Email)</label>
                         <input 
                           type="text"
                           value={publicContactInfo}
@@ -4438,11 +4489,11 @@ function App() {
 
                     {/* Totals Summary */}
                     <div className="bg-neo shadow-neo-inset p-3 rounded-2xl space-y-2 border border-slate-200/5">
-                      <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase">
+                      <div className="flex justify-between text-[12px] text-slate-400 font-bold uppercase">
                         <span>Cart Subtotal (Per Day)</span>
                         <span className="font-mono text-slate-700 dark:text-slate-300">UGX {cartTotalPricePerDay.toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase">
+                      <div className="flex justify-between text-[12px] text-slate-400 font-bold uppercase">
                         <span>Estimated Hire Period</span>
                         <span className="font-mono text-slate-700 dark:text-slate-300">{publicDays} Days</span>
                       </div>
@@ -4455,7 +4506,7 @@ function App() {
                     <button
                       onClick={handlePublicBookingSubmit}
                       disabled={submittingPublicBooking}
-                      className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer flex items-center justify-center space-x-2"
+                      className="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer flex items-center justify-center space-x-2"
                     >
                       {submittingPublicBooking ? (
                         <>
@@ -4487,32 +4538,32 @@ function App() {
             <div className="w-11 h-11 rounded-2xl bg-red-500/10 flex items-center justify-center"><ShieldAlert className="text-red-500" size={22} /></div>
             <div>
               <h1 className="text-lg font-black text-slate-800 dark:text-slate-100">License required</h1>
-              <p className="text-[11px] text-slate-500">{licenseStatus.message}</p>
+              <p className="text-xs text-slate-500">{licenseStatus.message}</p>
             </div>
           </div>
 
           <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-4 space-y-1">
-            <p className="text-[10px] uppercase font-black text-slate-500">This machine's fingerprint</p>
+            <p className="text-[12px] uppercase font-black text-slate-500">This machine's fingerprint</p>
             <div className="flex items-center justify-between gap-2">
               <code className="text-[13px] font-mono font-bold text-slate-800 dark:text-slate-200 select-all break-all">{licenseStatus.fingerprint}</code>
-              <button onClick={copyFingerprint} className="shrink-0 p-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-blue-500 active-shrink transition-all cursor-pointer" title="Copy"><Download size={13} /></button>
+              <button onClick={copyFingerprint} className="shrink-0 p-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-orange-500 active-shrink transition-all cursor-pointer" title="Copy"><Download size={13} /></button>
             </div>
-            <p className="text-[10px] text-slate-500 leading-relaxed">Send this fingerprint to your vendor to receive a license key valid for this computer.</p>
+            <p className="text-[12px] text-slate-500 leading-relaxed">Send this fingerprint to your vendor to receive a license key valid for this computer.</p>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[10px] uppercase font-black text-slate-500">Enter your license key</label>
+            <label className="text-[12px] uppercase font-black text-slate-500">Enter your license key</label>
             <textarea
               value={licenseKeyInput}
               onChange={e => setLicenseKeyInput(e.target.value)}
               rows={3}
               placeholder="Paste the license key you received…"
-              className="w-full bg-neo shadow-neo-inset-sm border-none rounded-xl p-3 text-[11px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
+              className="w-full bg-neo shadow-neo-inset-sm border-none rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
             />
             <button
               onClick={handleActivateLicense}
               disabled={activatingLicense}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink transition-all cursor-pointer"
+              className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink transition-all cursor-pointer"
             >
               {activatingLicense ? 'Activating…' : 'Activate License'}
             </button>
@@ -4528,14 +4579,14 @@ function App() {
     return (
       <div className={`flex h-screen bg-neo transition-colors duration-300 ${isDarkMode ? 'dark' : ''}`}>
         {/* Left branding panel */}
-        <div className="hidden lg:flex flex-col justify-between w-2/5 bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-12 relative overflow-hidden">
+        <div className="hidden lg:flex flex-col justify-between w-2/5 bg-gradient-to-br from-orange-700 via-orange-600 to-orange-700 p-12 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 20% 80%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
           <div className="relative z-10">
             <div className="flex items-center space-x-3">
               <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center font-black text-white text-xl">YH</div>
               <div>
                 <h1 className="text-white font-black text-xl leading-none">YourHires</h1>
-                <span className="text-blue-200 text-[10px] font-mono tracking-widest font-bold">RENTAL ENGINE</span>
+                <span className="text-orange-200 text-[12px] font-mono tracking-widest font-bold">RENTAL ENGINE</span>
               </div>
             </div>
           </div>
@@ -4548,7 +4599,7 @@ function App() {
                 </div>
               )}
               <h2 className="text-3xl font-black text-white leading-tight">Enterprise rental management, built for your market.</h2>
-              <p className="text-blue-200 text-sm mt-3 leading-relaxed">Manage bookings, assets, invoices, staff scheduling, and suppliers — all in one beautifully designed platform.</p>
+              <p className="text-orange-200 text-sm mt-3 leading-relaxed">Manage bookings, assets, invoices, staff scheduling, and suppliers — all in one beautifully designed platform.</p>
             </div>
             <div className="space-y-3">
               {['Works with your local currency', ...(!IS_DESKTOP ? ['Automatic 30-day free trial on signup'] : []), 'Multi-tenant company isolation', 'Role-based access control'].map(f => (
@@ -4556,12 +4607,12 @@ function App() {
                   <div className="w-5 h-5 rounded-full bg-green-400/20 flex items-center justify-center shrink-0">
                     <span className="text-green-300 text-xs">✓</span>
                   </div>
-                  <span className="text-blue-100 text-xs">{f}</span>
+                  <span className="text-orange-100 text-xs">{f}</span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="relative z-10 text-blue-300 text-[10px]">© 2025 YourHires. All rights reserved.</div>
+          <div className="relative z-10 text-orange-300 text-[12px]">© 2025 YourHires. All rights reserved.</div>
         </div>
 
         {/* Right form panel */}
@@ -4569,8 +4620,8 @@ function App() {
           <div className="w-full max-w-md space-y-6">
             {/* Tab toggle */}
             <div className="flex bg-neo shadow-neo-inset-sm rounded-2xl p-1">
-              <button onClick={() => setShowSignup(false)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${!showSignup ? 'bg-neo shadow-neo-outset text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}>Sign In</button>
-              <button onClick={() => { setShowSignup(true); setSignupStep(1); setSignupError(''); }} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${showSignup ? 'bg-neo shadow-neo-outset text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}>Create Account</button>
+              <button onClick={() => setShowSignup(false)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${!showSignup ? 'bg-neo shadow-neo-outset text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}>Sign In</button>
+              <button onClick={() => { setShowSignup(true); setSignupStep(1); setSignupError(''); }} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${showSignup ? 'bg-neo shadow-neo-outset text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}>Create Account</button>
             </div>
 
             {/* RESET PASSWORD PANEL (shown when arriving from the emailed link) */}
@@ -4578,20 +4629,20 @@ function App() {
               <div className="bg-neo shadow-neo-outset rounded-3xl p-8 space-y-6 border border-[#cbd5e1]/10 dark:border-slate-800/10 animate-fade-in">
                 <div className="text-center space-y-1">
                   <h2 className="text-lg font-black text-slate-800 dark:text-white">Set a new password</h2>
-                  <p className="text-[11px] text-slate-500">Enter a new password for your account.</p>
+                  <p className="text-xs text-slate-500">Enter a new password for your account.</p>
                 </div>
                 {resetMsg ? (
                   <div className="bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 text-xs rounded-xl p-3 text-center font-semibold">{resetMsg}</div>
                 ) : (
                   <>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">New Password</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">New Password</label>
                       <input type="password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} placeholder="At least 8 characters" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" onKeyDown={e => { if (e.key === 'Enter') handleResetPassword(); }} />
                     </div>
-                    <button onClick={handleResetPassword} disabled={authBusy} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all disabled:opacity-60">{authBusy ? 'Saving…' : 'Reset Password'}</button>
+                    <button onClick={handleResetPassword} disabled={authBusy} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all disabled:opacity-60">{authBusy ? 'Saving…' : 'Reset Password'}</button>
                   </>
                 )}
-                <button onClick={() => { setResetToken(null); window.history.replaceState({}, '', window.location.pathname); }} className="w-full text-[11px] text-slate-500 hover:text-blue-600 cursor-pointer">← Back to sign in</button>
+                <button onClick={() => { setResetToken(null); window.history.replaceState({}, '', window.location.pathname); }} className="w-full text-xs text-slate-500 hover:text-orange-600 cursor-pointer">← Back to sign in</button>
               </div>
             )}
 
@@ -4600,20 +4651,20 @@ function App() {
               <div className="bg-neo shadow-neo-outset rounded-3xl p-8 space-y-6 border border-[#cbd5e1]/10 dark:border-slate-800/10 animate-fade-in">
                 <div className="text-center space-y-1">
                   <h2 className="text-lg font-black text-slate-800 dark:text-white">Reset your password</h2>
-                  <p className="text-[11px] text-slate-500">We'll email you a link to set a new password.</p>
+                  <p className="text-xs text-slate-500">We'll email you a link to set a new password.</p>
                 </div>
                 {forgotMsg ? (
-                  <div className="bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs rounded-xl p-3 text-center font-semibold">{forgotMsg}</div>
+                  <div className="bg-orange-500/10 border border-orange-500/20 text-orange-600 dark:text-orange-400 text-xs rounded-xl p-3 text-center font-semibold">{forgotMsg}</div>
                 ) : (
                   <>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Account Email</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Account Email</label>
                       <input type="email" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} placeholder="you@company.com" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" onKeyDown={e => { if (e.key === 'Enter') handleForgotPassword(); }} />
                     </div>
-                    <button onClick={handleForgotPassword} disabled={authBusy} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all disabled:opacity-60">{authBusy ? 'Sending…' : 'Send Reset Link'}</button>
+                    <button onClick={handleForgotPassword} disabled={authBusy} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all disabled:opacity-60">{authBusy ? 'Sending…' : 'Send Reset Link'}</button>
                   </>
                 )}
-                <button onClick={() => { setShowForgot(false); setForgotMsg(''); }} className="w-full text-[11px] text-slate-500 hover:text-blue-600 cursor-pointer">← Back to sign in</button>
+                <button onClick={() => { setShowForgot(false); setForgotMsg(''); }} className="w-full text-xs text-slate-500 hover:text-orange-600 cursor-pointer">← Back to sign in</button>
               </div>
             )}
 
@@ -4622,21 +4673,21 @@ function App() {
               <div className="bg-neo shadow-neo-outset rounded-3xl p-8 space-y-6 border border-[#cbd5e1]/10 dark:border-slate-800/10 animate-fade-in">
                 <div className="text-center space-y-1">
                   <h2 className="text-lg font-black text-slate-800 dark:text-white">Welcome back</h2>
-                  <p className="text-[11px] text-slate-500">Sign in to your YourHires workspace</p>
+                  <p className="text-xs text-slate-500">Sign in to your YourHires workspace</p>
                 </div>
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Username</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Username</label>
                     <input type="text" value={loginUsername} onChange={e => setLoginUsername(e.target.value)} placeholder="E.g. admin" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Password</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Password</label>
                     <input type="password" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="••••••••" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" onKeyDown={e => { if (e.key === 'Enter') handleLogin(); }} />
                   </div>
                 </div>
-                <button onClick={handleLogin} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">Sign In to Dashboard</button>
-                <button onClick={() => { setShowForgot(true); setForgotEmail(loginUsername.includes('@') ? loginUsername : ''); setForgotMsg(''); }} className="w-full text-[11px] text-slate-500 hover:text-blue-600 cursor-pointer -mt-2">Forgot password?</button>
-                <p className="text-center text-[11px] text-slate-500">No account? <button onClick={() => { setShowSignup(true); setSignupStep(1); }} className="text-blue-600 font-bold hover:underline cursor-pointer">{IS_DESKTOP ? 'Create an account →' : 'Start your 30-day free trial →'}</button></p>
+                <button onClick={handleLogin} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">Sign In to Dashboard</button>
+                <button onClick={() => { setShowForgot(true); setForgotEmail(loginUsername.includes('@') ? loginUsername : ''); setForgotMsg(''); }} className="w-full text-xs text-slate-500 hover:text-orange-600 cursor-pointer -mt-2">Forgot password?</button>
+                <p className="text-center text-xs text-slate-500">No account? <button onClick={() => { setShowSignup(true); setSignupStep(1); }} className="text-orange-600 font-bold hover:underline cursor-pointer">{IS_DESKTOP ? 'Create an account →' : 'Start your 30-day free trial →'}</button></p>
               </div>
             )}
 
@@ -4652,11 +4703,11 @@ function App() {
                       {signupStep === 3 && 'Admin Account'}
                       {signupStep === 4 && 'Review & Launch'}
                     </h2>
-                    <p className="text-[10px] text-slate-500">Step {signupStep} of 4</p>
+                    <p className="text-[12px] text-slate-500">Step {signupStep} of 4</p>
                   </div>
                   <div className="inline-flex items-center space-x-1 bg-green-500/10 border border-green-500/20 rounded-xl px-3 py-1.5">
                     <span className="text-green-500 text-xs">✦</span>
-                    <span className="text-green-600 dark:text-green-400 text-[10px] font-bold">30-Day Free Trial</span>
+                    <span className="text-green-600 dark:text-green-400 text-[12px] font-bold">30-Day Free Trial</span>
                   </div>
                 </div>
 
@@ -4664,7 +4715,7 @@ function App() {
                 <div className="flex items-center space-x-2">
                   {[1,2,3,4].map(s => (
                     <div key={s} className="flex items-center flex-1">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 transition-all ${s < signupStep ? 'bg-green-500 text-white' : s === signupStep ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' : 'bg-neo shadow-neo-outset-sm text-slate-400'}`}>
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-black shrink-0 transition-all ${s < signupStep ? 'bg-green-500 text-white' : s === signupStep ? 'bg-orange-600 text-white shadow-lg shadow-orange-500/30' : 'bg-neo shadow-neo-outset-sm text-slate-400'}`}>
                         {s < signupStep ? '✓' : s}
                       </div>
                       {s < 4 && <div className={`h-0.5 flex-1 mx-1 rounded transition-all ${s < signupStep ? 'bg-green-500' : 'bg-slate-200/20'}`} />}
@@ -4676,11 +4727,11 @@ function App() {
                 {signupStep === 1 && (
                   <div className="space-y-4">
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Business Name *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Business Name *</label>
                       <input type="text" value={su_companyName} onChange={e => setSu_companyName(e.target.value)} placeholder="E.g. Apex Equipment Rentals Ltd" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Industry / Business Type</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Industry / Business Type</label>
                       <select value={su_industry} onChange={e => setSu_industry(e.target.value)} className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
                         <option>Equipment Rental</option>
                         <option>Event Equipment Rental</option>
@@ -4694,11 +4745,11 @@ function App() {
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Business Address</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Business Address</label>
                       <input type="text" value={su_address} onChange={e => setSu_address(e.target.value)} placeholder="Street address, city, country" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Business Phone</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Business Phone</label>
                       <input type="tel" value={su_phone} onChange={e => setSu_phone(e.target.value)} placeholder="+256 700 000 000" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                     </div>
                   </div>
@@ -4707,11 +4758,11 @@ function App() {
                 {/* Step 2: Locale & Currency */}
                 {signupStep === 2 && (
                   <div className="space-y-4">
-                    <div className="bg-blue-500/5 border border-blue-500/15 rounded-2xl p-3 text-[11px] text-blue-600 dark:text-blue-400 font-medium">
+                    <div className="bg-orange-500/5 border border-orange-500/15 rounded-2xl p-3 text-xs text-orange-600 dark:text-orange-400 font-medium">
                       💡 Select your country and we'll automatically configure your currency and timezone. You can customize them below.
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Base Country *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Base Country *</label>
                       <select value={su_country} onChange={e => handleCountryChange(e.target.value)} className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
                         {Object.entries(COUNTRY_MAP).map(([code, info]) => (
                           <option key={code} value={code}>{info.name} ({code})</option>
@@ -4720,22 +4771,22 @@ function App() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Currency Code *</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Currency Code *</label>
                         <input type="text" value={su_currency} onChange={e => setSu_currency(e.target.value.toUpperCase())} placeholder="UGX" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Currency Symbol *</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Currency Symbol *</label>
                         <input type="text" value={su_currencySymbol} onChange={e => setSu_currencySymbol(e.target.value)} placeholder="UGX" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Timezone</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Timezone</label>
                       <input type="text" value={su_timezone} onChange={e => setSu_timezone(e.target.value)} placeholder="Africa/Kampala" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                     </div>
                     <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-3 space-y-1.5">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase">Preview</p>
+                      <p className="text-[12px] font-bold text-slate-500 uppercase">Preview</p>
                       <p className="text-xs text-slate-700 dark:text-slate-300 font-mono">Sample rental amount: <span className="font-black text-green-600">{su_currencySymbol} 250,000</span></p>
-                      <p className="text-[11px] text-slate-500">All invoices, receipts, and rental orders will display amounts in <strong>{su_currency}</strong>.</p>
+                      <p className="text-xs text-slate-500">All invoices, receipts, and rental orders will display amounts in <strong>{su_currency}</strong>.</p>
                     </div>
                   </div>
                 )}
@@ -4745,20 +4796,20 @@ function App() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">First Name *</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">First Name *</label>
                         <input type="text" value={su_firstName} onChange={e => setSu_firstName(e.target.value)} placeholder="John" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Last Name *</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Last Name *</label>
                         <input type="text" value={su_lastName} onChange={e => setSu_lastName(e.target.value)} placeholder="Doe" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Email Address *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Email Address *</label>
                       <input type="email" value={su_email} onChange={e => setSu_email(e.target.value)} placeholder="admin@yourbusiness.com" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Username *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Username *</label>
                       <div className="relative">
                         <input type="text" value={su_username} onChange={e => setSu_username(e.target.value.toLowerCase().replace(/\s/g, '_'))} placeholder="john_doe" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 pr-10 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                         <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs">
@@ -4767,25 +4818,25 @@ function App() {
                           {su_usernameStatus === 'taken' && <span className="text-red-500">✗</span>}
                         </div>
                       </div>
-                      {su_usernameStatus === 'available' && <p className="text-[10px] text-green-500 font-bold">Username is available!</p>}
-                      {su_usernameStatus === 'taken' && <p className="text-[10px] text-red-500 font-bold">Username is already taken.</p>}
+                      {su_usernameStatus === 'available' && <p className="text-[12px] text-green-500 font-bold">Username is available!</p>}
+                      {su_usernameStatus === 'taken' && <p className="text-[12px] text-red-500 font-bold">Username is already taken.</p>}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Password *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Password *</label>
                       <input type="password" value={su_password} onChange={e => setSu_password(e.target.value)} placeholder="Minimum 8 characters" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                       {su_password.length > 0 && (
                         <div className="space-y-1 pt-1">
                           <div className="flex space-x-1">
                             {[1,2,3,4,5].map(i => <div key={i} className={`h-1 flex-1 rounded-full transition-all ${i <= pwStrength.score ? pwStrength.color : 'bg-slate-200/20'}`} />)}
                           </div>
-                          <p className={`text-[10px] font-bold ${pwStrength.score <= 1 ? 'text-red-500' : pwStrength.score <= 2 ? 'text-amber-500' : pwStrength.score <= 3 ? 'text-blue-500' : 'text-green-500'}`}>{pwStrength.label} password</p>
+                          <p className={`text-[12px] font-bold ${pwStrength.score <= 1 ? 'text-red-500' : pwStrength.score <= 2 ? 'text-amber-500' : pwStrength.score <= 3 ? 'text-orange-500' : 'text-green-500'}`}>{pwStrength.label} password</p>
                         </div>
                       )}
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Confirm Password *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Confirm Password *</label>
                       <input type="password" value={su_confirmPassword} onChange={e => setSu_confirmPassword(e.target.value)} placeholder="Repeat password" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
-                      {su_confirmPassword.length > 0 && su_password !== su_confirmPassword && <p className="text-[10px] text-red-500 font-bold">Passwords do not match.</p>}
+                      {su_confirmPassword.length > 0 && su_password !== su_confirmPassword && <p className="text-[12px] text-red-500 font-bold">Passwords do not match.</p>}
                     </div>
                   </div>
                 )}
@@ -4794,32 +4845,32 @@ function App() {
                 {signupStep === 4 && (
                   <div className="space-y-4">
                     <div className="bg-green-500/5 border border-green-500/15 rounded-2xl p-4 space-y-2">
-                      <p className="text-[10px] font-black text-green-600 dark:text-green-400 uppercase tracking-wider">Your 30-Day Free Trial</p>
+                      <p className="text-[12px] font-black text-green-600 dark:text-green-400 uppercase tracking-wider">Your 30-Day Free Trial</p>
                       <p className="text-xs text-slate-600 dark:text-slate-400">Full access to all features for 30 days. No credit card required. Upgrade anytime.</p>
                     </div>
                     <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-4 space-y-3 text-xs">
                       <div className="grid grid-cols-2 gap-y-2">
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Business</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Business</span>
                         <span className="text-slate-700 dark:text-slate-200 font-semibold truncate">{su_companyName || '—'}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Industry</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Industry</span>
                         <span className="text-slate-700 dark:text-slate-200 truncate">{su_industry}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Country</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Country</span>
                         <span className="text-slate-700 dark:text-slate-200">{COUNTRY_MAP[su_country]?.name || su_country}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Currency</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Currency</span>
                         <span className="text-slate-700 dark:text-slate-200 font-mono font-bold">{su_currencySymbol} ({su_currency})</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Timezone</span>
-                        <span className="text-slate-700 dark:text-slate-200 font-mono text-[10px]">{su_timezone}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Admin User</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Timezone</span>
+                        <span className="text-slate-700 dark:text-slate-200 font-mono text-[12px]">{su_timezone}</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Admin User</span>
                         <span className="text-slate-700 dark:text-slate-200">{su_firstName} {su_lastName}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Username</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Username</span>
                         <span className="text-slate-700 dark:text-slate-200 font-mono">{su_username}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Email</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Email</span>
                         <span className="text-slate-700 dark:text-slate-200 truncate">{su_email}</span>
-                        <span className="text-slate-400 font-bold text-[10px] uppercase">Plan</span>
+                        <span className="text-slate-400 font-bold text-[12px] uppercase">Plan</span>
                         <span className="text-green-600 dark:text-green-400 font-bold">Free Trial (30 days)</span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-slate-400 text-center">By creating an account you agree to our Terms of Service and Privacy Policy.</p>
+                    <p className="text-[12px] text-slate-400 text-center">By creating an account you agree to our Terms of Service and Privacy Policy.</p>
                   </div>
                 )}
 
@@ -4827,7 +4878,7 @@ function App() {
                 {signupError && (
                   <div className="flex items-center space-x-2 bg-red-500/10 border border-red-500/20 rounded-xl p-3">
                     <AlertTriangle size={14} className="text-red-500 shrink-0" />
-                    <p className="text-[11px] text-red-500 font-bold">{signupError}</p>
+                    <p className="text-xs text-red-500 font-bold">{signupError}</p>
                   </div>
                 )}
 
@@ -4844,7 +4895,7 @@ function App() {
                         setSignupError('');
                         setSignupStep(s => s + 1);
                       }}
-                      className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md active-shrink cursor-pointer transition-all"
+                      className="flex-1 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-md active-shrink cursor-pointer transition-all"
                     >
                       Continue →
                     </button>
@@ -4856,7 +4907,7 @@ function App() {
                   )}
                 </div>
 
-                <p className="text-center text-[11px] text-slate-500">Already have an account? <button onClick={() => setShowSignup(false)} className="text-blue-600 font-bold hover:underline cursor-pointer">Sign in →</button></p>
+                <p className="text-center text-xs text-slate-500">Already have an account? <button onClick={() => setShowSignup(false)} className="text-orange-600 font-bold hover:underline cursor-pointer">Sign in →</button></p>
               </div>
             )}
           </div>
@@ -4875,16 +4926,16 @@ function App() {
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center font-black text-white">YH</div>
+              <div className="w-11 h-11 rounded-2xl bg-orange-600 flex items-center justify-center font-black text-white">YH</div>
               <div>
                 <h1 className="text-lg font-black text-slate-800 dark:text-slate-100">Platform Console</h1>
-                <p className="text-[11px] text-slate-500">Signed in as <strong>{currentUser.user.username}</strong> · super-admin</p>
+                <p className="text-xs text-slate-500">Signed in as <strong>{currentUser.user.username}</strong> · super-admin</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setIsDarkMode(!isDarkMode)} className="p-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-slate-500 active-shrink transition-all cursor-pointer">{isDarkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
-              <button onClick={fetchAdminData} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-[11px] font-bold text-slate-600 dark:text-slate-300 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><RotateCcw size={13} /> Refresh</button>
-              <button onClick={handleLogout} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-[11px] font-bold text-red-500 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><LogOut size={13} /> Sign out</button>
+              <button onClick={fetchAdminData} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><RotateCcw size={13} /> Refresh</button>
+              <button onClick={handleLogout} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-xs font-bold text-red-500 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><LogOut size={13} /> Sign out</button>
             </div>
           </div>
 
@@ -4897,9 +4948,9 @@ function App() {
               { label: 'Platform Revenue', value: adminMetrics?.totalRevenue, money: true },
             ].map((m) => (
               <div key={m.label} className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl p-4">
-                <p className="text-[10px] uppercase font-black text-slate-500">{m.label}</p>
+                <p className="text-[12px] uppercase font-black text-slate-500">{m.label}</p>
                 <p className="text-2xl font-black text-slate-800 dark:text-slate-100 mt-1">{m.money ? '' : ''}{adminMetrics ? fmt(m.value) : '—'}</p>
-                {m.sub && <p className="text-[10px] text-slate-500 mt-0.5">{m.sub}</p>}
+                {m.sub && <p className="text-[12px] text-slate-500 mt-0.5">{m.sub}</p>}
               </div>
             ))}
           </div>
@@ -4910,7 +4961,7 @@ function App() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                  <tr className="text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                     <th className="p-2.5">Company</th>
                     <th className="p-2.5">Plan</th>
                     <th className="p-2.5 text-center">Users</th>
@@ -4925,7 +4976,7 @@ function App() {
                     <tr key={c.id} className="hover:bg-slate-200/5">
                       <td className="p-2.5">
                         <div className="font-bold text-slate-800 dark:text-slate-200">{c.name}</div>
-                        <div className="text-[10px] text-slate-500">{c.email || 'no email'} · since {new Date(c.createdAt).toLocaleDateString()}</div>
+                        <div className="text-[12px] text-slate-500">{c.email || 'no email'} · since {new Date(c.createdAt).toLocaleDateString()}</div>
                       </td>
                       <td className="p-2.5 text-slate-600 dark:text-slate-400">{c.plan?.name || '—'}</td>
                       <td className="p-2.5 text-center text-slate-600 dark:text-slate-400">{c.counts?.users ?? 0}{c.plan?.maxUsers ? ` / ${c.plan.maxUsers}` : ''}</td>
@@ -4934,7 +4985,7 @@ function App() {
                         <select
                           value={c.paymentApprovalStatus}
                           onChange={(e) => handleAdminUpdateCompany(c.id, { paymentApprovalStatus: e.target.value })}
-                          className="bg-neo shadow-neo-inset-sm border-none px-2 py-1 rounded-lg text-[10px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:outline-none"
+                          className="bg-neo shadow-neo-inset-sm border-none px-2 py-1 rounded-lg text-[12px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:outline-none"
                         >
                           <option value="approved">approved</option>
                           <option value="pending">pending</option>
@@ -4942,7 +4993,7 @@ function App() {
                         </select>
                       </td>
                       <td className="p-2.5 text-center">
-                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${c.isActive ? 'text-green-600 bg-green-500/10 border border-green-500/20' : 'text-red-500 bg-red-500/10 border border-red-500/20'}`}>
+                        <span className={`text-[12px] font-black uppercase px-2 py-0.5 rounded-full ${c.isActive ? 'text-green-600 bg-green-500/10 border border-green-500/20' : 'text-red-500 bg-red-500/10 border border-red-500/20'}`}>
                           {c.isActive ? 'Active' : 'Suspended'}
                         </span>
                       </td>
@@ -4951,7 +5002,7 @@ function App() {
                           disabled={adminBusy}
                           onClick={() => handleAdminUpdateCompany(c.id, { isActive: !c.isActive },
                             c.isActive ? `Suspend "${c.name}"? Its users will be unable to sign in until reactivated.` : undefined)}
-                          className={`px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40 ${c.isActive ? 'text-red-500' : 'text-green-600'}`}
+                          className={`px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40 ${c.isActive ? 'text-red-500' : 'text-green-600'}`}
                         >
                           {c.isActive ? 'Suspend' : 'Reactivate'}
                         </button>
@@ -4969,36 +5020,36 @@ function App() {
           {/* Desktop license key generator */}
           <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl p-5 space-y-3">
             <div className="flex items-center gap-2 border-b border-slate-200/10 pb-2">
-              <ShieldAlert size={15} className="text-blue-600 dark:text-blue-400" />
+              <ShieldAlert size={15} className="text-orange-600 dark:text-orange-400" />
               <h2 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">Issue Desktop License Key</h2>
             </div>
             {adminMetrics && adminMetrics.canSignLicenses === false ? (
-              <p className="text-[11px] text-amber-600">Signing key not present on this server — license generation is unavailable here. Run this on the vendor deployment that holds <code>license-signing-key.pem</code>.</p>
+              <p className="text-xs text-amber-600">Signing key not present on this server — license generation is unavailable here. Run this on the vendor deployment that holds <code>license-signing-key.pem</code>.</p>
             ) : (
               <>
-                <p className="text-[11px] text-slate-500">The customer reads their machine fingerprint from their app (License screen). Paste it here to issue a key bound to that machine.</p>
+                <p className="text-xs text-slate-500">The customer reads their machine fingerprint from their app (License screen). Paste it here to issue a key bound to that machine.</p>
                 <div className="grid sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-1">
-                    <label className="text-[10px] uppercase font-black text-slate-500">Machine Fingerprint</label>
-                    <input value={adminGenFp} onChange={(e) => setAdminGenFp(e.target.value)} placeholder="XXXX-XXXX-…" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-[11px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
+                    <label className="text-[12px] uppercase font-black text-slate-500">Machine Fingerprint</label>
+                    <input value={adminGenFp} onChange={(e) => setAdminGenFp(e.target.value)} placeholder="XXXX-XXXX-…" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-black text-slate-500">Valid (days, 0 = perpetual)</label>
-                    <input type="number" value={adminGenDays} onChange={(e) => setAdminGenDays(e.target.value)} className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-[11px] font-bold text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
+                    <label className="text-[12px] uppercase font-black text-slate-500">Valid (days, 0 = perpetual)</label>
+                    <input type="number" value={adminGenDays} onChange={(e) => setAdminGenDays(e.target.value)} className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-black text-slate-500">Licensee (name)</label>
-                    <input value={adminGenLicensee} onChange={(e) => setAdminGenLicensee(e.target.value)} placeholder="Acme Rentals Ltd" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
+                    <label className="text-[12px] uppercase font-black text-slate-500">Licensee (name)</label>
+                    <input value={adminGenLicensee} onChange={(e) => setAdminGenLicensee(e.target.value)} placeholder="Acme Rentals Ltd" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
                   </div>
                 </div>
-                <button onClick={handleAdminGenerateKey} disabled={adminBusy} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer">
+                <button onClick={handleAdminGenerateKey} disabled={adminBusy} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer">
                   {adminBusy ? 'Generating…' : 'Generate Key'}
                 </button>
                 {adminGenKey && (
                   <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2">
-                    <p className="text-[10px] uppercase font-black text-slate-500">License key — send this to the customer</p>
-                    <code className="block text-[11px] font-mono text-slate-800 dark:text-slate-200 break-all select-all">{adminGenKey}</code>
-                    <button onClick={() => { navigator.clipboard?.writeText(adminGenKey); alert('Key copied.'); }} className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer">Copy Key</button>
+                    <p className="text-[12px] uppercase font-black text-slate-500">License key — send this to the customer</p>
+                    <code className="block text-xs font-mono text-slate-800 dark:text-slate-200 break-all select-all">{adminGenKey}</code>
+                    <button onClick={() => { navigator.clipboard?.writeText(adminGenKey); alert('Key copied.'); }} className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer">Copy Key</button>
                   </div>
                 )}
               </>
@@ -5053,7 +5104,7 @@ function App() {
             </div>
             <h2 className="text-lg font-black text-slate-800 dark:text-white">Your Free Trial Has Expired</h2>
             <p className="text-sm text-slate-500">Your 30-day free trial has ended. Upgrade to a paid plan to continue using YourHires without interruption.</p>
-            <button onClick={() => setActiveTab('settings')} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">
+            <button onClick={() => setActiveTab('settings')} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">
               View Plans & Upgrade
             </button>
           </div>
@@ -5062,126 +5113,114 @@ function App() {
 
       {/* 1. SIDEBAR NAVIGATION */}
 
-      <aside className="w-64 flex flex-col justify-between bg-neo shadow-neo-outset border-r border-[#cbd5e1]/10 dark:border-slate-800/10 p-5 z-10 h-screen shrink-0">
-        <div className="space-y-6 shrink-0">
-          {/* Brand Header */}
-          <div className="flex items-center space-x-3 px-2">
-            <div className="w-10 h-10 rounded-2xl bg-neo shadow-neo-outset flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-lg border border-[#cbd5e1]/20 dark:border-slate-800/20">
+      <aside className="app-sidebar w-[264px] flex flex-col z-10 h-screen shrink-0">
+        {/* Brand + business. Clicking switches the active business. */}
+        <div className="px-3 pt-4 pb-3 shrink-0">
+          <button
+            onClick={() => setSelectedCompanyId(selectedCompanyId === 1 ? 2 : 1)}
+            title="Switch business"
+            className="sidebar-item w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-orange-600 font-black text-sm shrink-0">
               YH
             </div>
-            <div>
-              <h1 className="font-extrabold text-slate-800 dark:text-slate-100 text-lg leading-none">YourHires</h1>
-              <span className="text-[10px] text-blue-600 dark:text-blue-400 font-mono tracking-wider font-bold">RENTAL ENGINE</span>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base font-bold text-white leading-5 truncate">YourHires</h1>
+              <span className="text-[12px] text-white/80 leading-4 block truncate">{activeCompany.name}</span>
             </div>
-          </div>
-
-          {/* Business Tenant Selector */}
-          <div 
-            onClick={() => setSelectedCompanyId(selectedCompanyId === 1 ? 2 : 1)}
-            className="bg-neo shadow-neo-inset-sm rounded-xl px-3 py-2 flex items-center justify-between border border-transparent cursor-pointer active-shrink transition-all"
-          >
-            <div className="flex items-center space-x-2.5 truncate">
-              <Building size={14} className="text-slate-500 shrink-0" />
-              <div className="truncate">
-                <p className="text-[10px] text-slate-400 font-bold uppercase leading-none">Current Business</p>
-                <span className="text-[11px] text-slate-700 dark:text-slate-300 font-bold truncate block">{activeCompany.name}</span>
-              </div>
-            </div>
-            <ChevronDown size={14} className="text-slate-400 shrink-0" />
-          </div>
+            <ChevronDown size={16} className="text-white/80 shrink-0" />
+          </button>
         </div>
 
-        {/* Navigation Items */}
-        <div className="flex-1 overflow-y-auto my-4 pr-1 min-h-0">
-          <nav className="space-y-2">
-            {[
+        {/* Navigation, in labelled groups. */}
+        <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 pb-3 min-h-0">
+          {([
+            ['', [
               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: ['dashboard', 'view'] },
+            ]],
+            ['Rentals', [
               { id: 'bookings', label: 'Bookings', icon: CalendarRange, perm: ['bookings', 'view'] },
               { id: 'dispatches', label: 'Dispatches & Returns', icon: Truck, perm: ['dispatches', 'view'] },
+              { id: 'inventory', label: 'Items & Assets', icon: Building, perm: ['inventory', 'view'] },
+            ]],
+            ['Customers', [
               { id: 'customers', label: 'Customers', icon: Users, perm: ['customers', 'view'] },
               { id: 'ledgers', label: 'Customer Ledgers', icon: FileText, perm: ['ledgers', 'view'] },
-              { id: 'inventory', label: 'Items & Assets', icon: Building, perm: ['inventory', 'view'] },
-              { id: 'scheduling', label: 'Staff & Scheduling', icon: UserCheck, perm: ['staff', 'view'] },
-              { id: 'revenue', label: 'Revenue Ledger', icon: TrendingUp, perm: ['revenue', 'view'] },
-              { id: 'bookkeeping', label: 'Purchases & Payroll', icon: DollarSign, perm: ['purchases', 'view'] },
+            ]],
+            ['Finance', [
               { id: 'invoices', label: 'Invoices', icon: FileText, perm: ['invoices', 'view'] },
               { id: 'creditNotes', label: 'Credit Notes', icon: DollarSign, perm: ['creditNotes', 'view'] },
+              { id: 'revenue', label: 'Revenue Ledger', icon: TrendingUp, perm: ['revenue', 'view'] },
+              { id: 'bookkeeping', label: 'Purchases & Payroll', icon: DollarSign, perm: ['purchases', 'view'] },
+            ]],
+            ['Team', [
+              { id: 'scheduling', label: 'Staff & Scheduling', icon: UserCheck, perm: ['staff', 'view'] },
+            ]],
+            ['System', [
               { id: 'settings', label: 'Settings', icon: SettingsIcon, perm: ['settings', 'manage'] },
               { id: 'help', label: 'Help & Support', icon: HelpCircle },
-              { id: 'health', label: 'System Health', icon: Activity, perm: ['settings', 'manage'] }
-            ].filter(item => !item.perm || can(item.perm[0], item.perm[1]) || (item.id === 'settings' && can('team', 'manage'))).map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id as any)}
-                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 active-shrink text-left ${
-                    isActive 
-                      ? 'bg-neo shadow-neo-inset text-blue-600 dark:text-blue-400 font-bold' 
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <Icon size={16} className={isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'} />
-                  <span className="text-xs font-semibold">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Footer controls: Theme Toggler */}
-        <div className="space-y-4 pt-4 border-t border-slate-200/10 shrink-0">
-          <div className="flex items-center justify-between bg-neo shadow-neo-inset-sm p-1.5 rounded-2xl">
-            <button
-              onClick={() => setIsDarkMode(false)}
-              className={`flex-1 py-1.5 rounded-xl flex items-center justify-center space-x-1.5 text-xs transition-all duration-200 ${
-                !isDarkMode ? 'bg-neo shadow-neo-outset text-amber-500 font-bold' : 'text-slate-400'
-              }`}
-            >
-              <Sun size={14} />
-              <span>Light</span>
-            </button>
-            <button
-              onClick={() => setIsDarkMode(true)}
-              className={`flex-1 py-1.5 rounded-xl flex items-center justify-center space-x-1.5 text-xs transition-all duration-200 ${
-                isDarkMode ? 'bg-neo shadow-neo-outset text-blue-400 font-bold' : 'text-slate-400'
-              }`}
-            >
-              <Moon size={14} />
-              <span>Dark</span>
-            </button>
-          </div>
-
-          {/* User Profile Card & Logout */}
-          <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-3 flex items-center justify-between border border-transparent">
-            <div className="flex items-center space-x-2.5 truncate">
-              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                {currentUser?.user?.firstName?.[0] || 'A'}
-              </div>
-              <div className="truncate">
-                <div className="flex items-center space-x-1">
-                  <span className={`text-[8px] font-black uppercase px-1 rounded ${currentUser?.user?.role === 'Admin' ? 'bg-blue-500/10 text-blue-600' : 'bg-slate-400/15 text-slate-500'}`}>
-                    {currentUser?.user?.roleName || (currentUser?.user?.role === 'Admin' ? 'Admin' : 'Staff')}
-                  </span>
+              { id: 'health', label: 'System Health', icon: Activity, perm: ['settings', 'manage'] },
+            ]],
+          ] as [string, { id: string; label: string; icon: any; perm?: string[] }[]][])
+            .map(([heading, items]) => [heading, items.filter(item => !item.perm || can(item.perm[0], item.perm[1]) || (item.id === 'settings' && can('team', 'manage')))] as const)
+            .filter(([, items]) => items.length > 0)
+            .map(([heading, items]) => (
+              <div key={heading || 'main'} className={heading ? 'mt-4' : ''}>
+                {heading && (
+                  <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-white/65">{heading}</p>
+                )}
+                <div className="space-y-0.5">
+                  {items.map(item => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveTab(item.id as any)}
+                        title={item.label}
+                        className={`w-full flex items-center gap-3 h-10 px-3 rounded-lg text-left transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-white text-orange-700 font-semibold shadow-sm dark:bg-white/15 dark:text-white'
+                            : 'sidebar-item text-white/95'
+                        }`}
+                      >
+                        <Icon size={18} className="shrink-0" />
+                        <span className="flex-1 min-w-0 text-sm truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <span className="text-[11px] text-slate-700 dark:text-slate-300 font-bold block truncate mt-0.5">
-                  {currentUser?.user?.firstName} {currentUser?.user?.lastName}
-                </span>
               </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 rounded-lg bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-red-500 active-shrink transition-all cursor-pointer"
-              title="Logout Profile"
-            >
-              <LogOut size={13} />
-            </button>
-          </div>
+            ))}
+        </nav>
 
-          <div className="text-center">
-            <span className="text-[10px] text-slate-400 font-bold font-mono">YH-DESKTOP v0.1.0</span>
+        {/* Footer: who is signed in, theme and sign out on one compact row. */}
+        <div className="shrink-0 m-3 mt-0 pl-2.5 pr-1.5 py-2 rounded-xl sidebar-well flex items-center gap-2">
+          <div className="h-9 w-9 shrink-0 rounded-full bg-white flex items-center justify-center text-orange-600 font-bold text-sm">
+            {currentUser?.user?.firstName?.[0] || 'A'}
           </div>
+          <div className="min-w-0 flex-1" title="YH-DESKTOP v0.1.0">
+            <div className="text-[13px] font-semibold text-white leading-4 truncate">
+              {currentUser?.user?.firstName} {currentUser?.user?.lastName}
+            </div>
+            <div className="text-[12px] text-white/80 leading-4 truncate">
+              {currentUser?.user?.roleName || (currentUser?.user?.role === 'Admin' ? 'Administrator' : 'Staff')}
+            </div>
+          </div>
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-white hover:bg-white/15 transition-colors cursor-pointer"
+            title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button
+            onClick={handleLogout}
+            className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-white hover:bg-white/15 transition-colors cursor-pointer"
+            title="Sign out"
+          >
+            <LogOut size={17} />
+          </button>
         </div>
       </aside>
 
@@ -5191,10 +5230,10 @@ function App() {
         {/* EMAIL VERIFICATION BANNER */}
         {currentUser?.user && currentUser.user.emailVerified === false && (
           <div className="shrink-0 flex items-center justify-between bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-2.5">
-            <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+            <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
               ⚠ Your email <strong>{currentUser.user.email}</strong> isn't verified yet. Check your inbox for the confirmation link.
             </p>
-            <button onClick={handleResendVerification} className="text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer whitespace-nowrap ml-3">Resend email</button>
+            <button onClick={handleResendVerification} className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer whitespace-nowrap ml-3">Resend email</button>
           </div>
         )}
 
@@ -5231,10 +5270,10 @@ function App() {
                     {/* Saved searches */}
                     {savedSearches.length > 0 && globalQuery.trim().length < 2 && (
                       <div className="p-3 space-y-1.5">
-                        <p className="text-[10px] uppercase font-black text-slate-500">Saved Searches</p>
+                        <p className="text-[12px] uppercase font-black text-slate-500">Saved Searches</p>
                         {savedSearches.map(s => (
                           <div key={s.id} className="flex items-center justify-between group">
-                            <button onClick={() => setGlobalQuery(s.query)} className="text-[11px] text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer text-left">
+                            <button onClick={() => setGlobalQuery(s.query)} className="text-xs text-slate-700 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer text-left">
                               {s.name} <span className="text-slate-400 font-mono">"{s.query}"</span>
                             </button>
                             <button onClick={() => deleteSavedSearch(s.id)} className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 cursor-pointer"><Trash2 size={12} /></button>
@@ -5245,26 +5284,26 @@ function App() {
 
                     {globalQuery.trim().length >= 2 && (
                       <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200/10">
-                        <span className="text-[10px] text-slate-500">{searching ? 'Searching…' : `${searchTotal} result(s)`}</span>
-                        <button onClick={saveCurrentSearch} className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Save this search</button>
+                        <span className="text-[12px] text-slate-500">{searching ? 'Searching…' : `${searchTotal} result(s)`}</span>
+                        <button onClick={saveCurrentSearch} className="text-[12px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">Save this search</button>
                       </div>
                     )}
 
                     <div className="overflow-y-auto">
                       {globalQuery.trim().length >= 2 && searchGroups.length === 0 && !searching && (
-                        <div className="p-6 text-center text-[11px] text-slate-400">No matches for "{globalQuery}".</div>
+                        <div className="p-6 text-center text-xs text-slate-400">No matches for "{globalQuery}".</div>
                       )}
                       {searchGroups.map(g => (
                         <div key={g.type} className="p-2">
-                          <p className="text-[9px] uppercase font-black text-slate-400 px-1.5 mb-1">{g.label}</p>
+                          <p className="text-[11px] uppercase font-black text-slate-400 px-1.5 mb-1">{g.label}</p>
                           {g.items.map(it => (
                             <button
                               key={g.type + it.id}
                               onClick={() => openSearchResult(g.tab)}
                               className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-200/10 dark:hover:bg-slate-800/20 cursor-pointer text-left"
                             >
-                              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">{it.label}</span>
-                              <span className="text-[10px] text-slate-500 truncate ml-2 shrink-0 max-w-[45%]">{it.sublabel}</span>
+                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{it.label}</span>
+                              <span className="text-[12px] text-slate-500 truncate ml-2 shrink-0 max-w-[45%]">{it.sublabel}</span>
                             </button>
                           ))}
                         </div>
@@ -5282,7 +5321,7 @@ function App() {
                 onClick={() => setActiveTab('customers')}
               >
                 <AlertTriangle size={14} className="text-amber-500" />
-                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
                   {customers.filter(c => c.isOnWatchList).length} Watchlisted
                 </span>
               </div>
@@ -5297,7 +5336,7 @@ function App() {
               >
                 <Bell size={16} className="text-slate-600 dark:text-slate-300" />
                 {visibleUnread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center bg-red-600 text-white text-[9px] font-black rounded-full">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center bg-red-600 text-white text-[11px] font-black rounded-full">
                     {visibleUnread > 9 ? '9+' : visibleUnread}
                   </span>
                 )}
@@ -5310,12 +5349,12 @@ function App() {
                     <div className="flex items-center justify-between p-3 border-b border-slate-200/10">
                       <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase">Notifications</h4>
                       {visibleUnread > 0 && (
-                        <button onClick={markAllNotifsRead} className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Mark all read</button>
+                        <button onClick={markAllNotifsRead} className="text-[12px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">Mark all read</button>
                       )}
                     </div>
                     <div className="overflow-y-auto divide-y divide-slate-200/10">
                       {visibleNotifications.length === 0 ? (
-                        <div className="p-6 text-center text-[11px] text-slate-400">You're all caught up.</div>
+                        <div className="p-6 text-center text-xs text-slate-400">You're all caught up.</div>
                       ) : visibleNotifications.slice(0, 40).map(n => {
                         const meta = CAT_META[n.category] || CAT_META.system;
                         const Icon = meta.icon;
@@ -5323,16 +5362,16 @@ function App() {
                           <div
                             key={n.id}
                             onClick={() => !n.isRead && markNotifRead(n.id)}
-                            className={`flex items-start space-x-2.5 p-3 cursor-pointer hover:bg-slate-200/5 dark:hover:bg-slate-800/10 ${!n.isRead ? 'bg-blue-500/[0.04]' : ''}`}
+                            className={`flex items-start space-x-2.5 p-3 cursor-pointer hover:bg-slate-200/5 dark:hover:bg-slate-800/10 ${!n.isRead ? 'bg-orange-500/[0.04]' : ''}`}
                           >
                             <Icon size={15} className={`${meta.color} mt-0.5 shrink-0`} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between">
-                                <p className={`text-[11px] truncate ${!n.isRead ? 'font-black text-slate-800 dark:text-slate-100' : 'font-bold text-slate-600 dark:text-slate-400'}`}>{n.title}</p>
-                                {!n.isRead && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 ml-1" />}
+                                <p className={`text-xs truncate ${!n.isRead ? 'font-black text-slate-800 dark:text-slate-100' : 'font-bold text-slate-600 dark:text-slate-400'}`}>{n.title}</p>
+                                {!n.isRead && <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0 ml-1" />}
                               </div>
-                              <p className="text-[10px] text-slate-500 leading-snug mt-0.5">{n.message}</p>
-                              <p className="text-[9px] text-slate-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
+                              <p className="text-[12px] text-slate-500 leading-snug mt-0.5">{n.message}</p>
+                              <p className="text-[11px] text-slate-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
                             </div>
                           </div>
                         );
@@ -5346,7 +5385,7 @@ function App() {
             {/* Quick action: Create Booking */}
             <button
               onClick={() => setShowBookingModal(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all"
+              className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all"
             >
               <Plus size={14} />
               <span>New Booking</span>
@@ -5363,16 +5402,16 @@ function App() {
 
               {/* SETUP CHECKLIST — shown until the company has dismissed it or finished every step */}
               {onboarding && !onboarding.dismissed && (
-                <div className="bg-neo shadow-neo-outset border border-blue-500/10 p-5 rounded-2xl space-y-3">
+                <div className="bg-neo shadow-neo-outset border border-orange-500/10 p-5 rounded-2xl space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase">Getting Started</h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Finish these steps to set your workspace up for success.</p>
+                      <p className="text-[12px] text-slate-500 mt-0.5">Finish these steps to set your workspace up for success.</p>
                     </div>
-                    <button onClick={dismissOnboarding} className="text-[10px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer">Dismiss</button>
+                    <button onClick={dismissOnboarding} className="text-[12px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer">Dismiss</button>
                   </div>
                   <div className="w-full bg-slate-200/20 dark:bg-slate-800/20 h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-blue-500 h-full rounded-full transition-all duration-500" style={{ width: `${onboarding.percent}%` }} />
+                    <div className="bg-orange-500 h-full rounded-full transition-all duration-500" style={{ width: `${onboarding.percent}%` }} />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
                     {onboarding.steps.map(s => (
@@ -5382,7 +5421,7 @@ function App() {
                         className={`flex items-center space-x-2 p-2.5 rounded-xl text-left cursor-pointer active-shrink transition-all ${s.done ? 'bg-green-500/10 border border-green-500/20' : 'bg-neo shadow-neo-inset-sm border border-transparent hover:shadow-neo-outset-sm'}`}
                       >
                         {s.done ? <CheckCircle2 size={14} className="text-green-600 dark:text-green-400 shrink-0" /> : <div className="w-3.5 h-3.5 rounded-full border-2 border-slate-400 shrink-0" />}
-                        <span className={`text-[10px] ${s.done ? 'text-green-700 dark:text-green-400 font-bold' : 'text-slate-600 dark:text-slate-400'}`}>{s.label}</span>
+                        <span className={`text-[12px] ${s.done ? 'text-green-700 dark:text-green-400 font-bold' : 'text-slate-600 dark:text-slate-400'}`}>{s.label}</span>
                       </button>
                     ))}
                   </div>
@@ -5393,12 +5432,12 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-4 rounded-2xl">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center space-x-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-500">Filter By:</span>
+                    <span className="text-[12px] uppercase font-bold text-slate-500">Filter By:</span>
                   </div>
                   
                   {/* Start Date */}
                   <div className="flex flex-col space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">Start Date</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">Start Date</label>
                     <input 
                       type="date"
                       value={analyticsStartDate}
@@ -5409,7 +5448,7 @@ function App() {
 
                   {/* End Date */}
                   <div className="flex flex-col space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">End Date</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">End Date</label>
                     <input 
                       type="date"
                       value={analyticsEndDate}
@@ -5420,7 +5459,7 @@ function App() {
 
                   {/* Category */}
                   <div className="flex flex-col space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">Category</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">Category</label>
                     <select
                       value={analyticsCategory}
                       onChange={e => setAnalyticsCategory(e.target.value)}
@@ -5437,7 +5476,7 @@ function App() {
 
                   {/* Customer Search */}
                   <div className="flex flex-col space-y-1 flex-1 min-w-[150px]">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">Customer Name</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">Customer Name</label>
                     <input 
                       type="text"
                       placeholder="Search customer name..."
@@ -5468,17 +5507,17 @@ function App() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 {[
                   { label: "Active Rental Income", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.activeRentalIncome).toLocaleString()}` : "Restricted", trend: "Based on active orders", icon: DollarSign, color: "text-green-600 dark:text-green-400" },
-                  { label: "Deposits Collected", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.depositsCollected).toLocaleString()}` : "Restricted", trend: "Cleared bookings", icon: UserCheck, color: "text-blue-500 dark:text-blue-400" },
+                  { label: "Deposits Collected", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.depositsCollected).toLocaleString()}` : "Restricted", trend: "Cleared bookings", icon: UserCheck, color: "text-orange-500 dark:text-orange-400" },
                   { label: "Outstanding Invoices", value: can('invoices', 'view') ? `${companyCurrency} ${Number(dashboardStats.outstandingInvoices).toLocaleString()}` : "Restricted", trend: "Overdue & unpaid invoices", icon: FileText, color: "text-red-500 dark:text-red-400" },
-                  { label: "Asset Utilization", value: `${dashboardStats.assetUtilization}%`, trend: "Serialized assets leased", icon: TrendingUp, color: "text-indigo-500 dark:text-indigo-400" }
+                  { label: "Asset Utilization", value: `${dashboardStats.assetUtilization}%`, trend: "Serialized assets leased", icon: TrendingUp, color: "text-orange-500 dark:text-orange-400" }
                 ].map((card, i) => {
                   const CardIcon = card.icon;
                   return (
                     <div key={i} className="bg-neo shadow-neo-outset border border-slate-200/5 p-4 rounded-2xl flex items-center justify-between">
                       <div className="space-y-2">
-                        <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase leading-none">{card.label}</p>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase leading-none">{card.label}</p>
                         <h3 className={`text-lg font-black tracking-tight font-mono ${card.color}`}>{card.value}</h3>
-                        <span className="text-[10px] font-medium text-slate-400 block">{card.trend}</span>
+                        <span className="text-[12px] font-medium text-slate-400 block">{card.trend}</span>
                       </div>
                       <div className="w-10 h-10 rounded-xl bg-neo shadow-neo-outset-sm flex items-center justify-center text-slate-400">
                         <CardIcon size={18} className={card.color} />
@@ -5495,7 +5534,7 @@ function App() {
                 <div className="md:col-span-2 bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Leased Inventory Utilization</h3>
-                    <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold font-mono">Dynamic Live Rates</span>
+                    <span className="text-[12px] text-orange-600 dark:text-orange-400 font-bold font-mono">Dynamic Live Rates</span>
                   </div>
                   
                   {/* Bars representation */}
@@ -5504,13 +5543,13 @@ function App() {
                       dashboardStats.utilizationChart.map((bar, i) => {
                         let barColor = "bg-green-500 dark:bg-green-400";
                         if (bar.percent > 75) barColor = "bg-green-500 dark:bg-green-400";
-                        else if (bar.percent > 45) barColor = "bg-blue-500 dark:bg-blue-400";
+                        else if (bar.percent > 45) barColor = "bg-orange-500 dark:bg-orange-400";
                         else if (bar.percent > 15) barColor = "bg-amber-500 dark:bg-amber-400";
-                        else barColor = "bg-indigo-500 dark:bg-indigo-400";
+                        else barColor = "bg-orange-500 dark:bg-orange-400";
 
                         return (
                           <div key={i} className="space-y-1">
-                            <div className="flex justify-between items-center text-[11px]">
+                            <div className="flex justify-between items-center text-xs">
                               <span className="font-bold text-slate-700 dark:text-slate-300">{bar.name}</span>
                               <span className="text-slate-500 font-mono font-semibold">{bar.rented} / {bar.stock} rented ({bar.percent}%)</span>
                             </div>
@@ -5543,8 +5582,8 @@ function App() {
                             <div className="flex items-start space-x-2.5 p-2 rounded-xl bg-green-500/5 border border-green-500/10">
                               <Check size={14} className="text-green-500 shrink-0 mt-0.5" />
                               <div>
-                                <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">All Clear</p>
-                                <span className="text-[10px] text-slate-500 block">No watchlisted customers or overdue returns.</span>
+                                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">All Clear</p>
+                                <span className="text-[12px] text-slate-500 block">No watchlisted customers or overdue returns.</span>
                               </div>
                             </div>
                           );
@@ -5556,8 +5595,8 @@ function App() {
                               <div className="flex items-start space-x-2.5 p-2 rounded-xl bg-amber-500/5 border border-amber-500/10">
                                 <AlertTriangle size={14} className="text-amber-500 shrink-0 mt-0.5" />
                                 <div>
-                                  <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Watchlisted Customer{watchlisted.length !== 1 ? 's' : ''}</p>
-                                  <span className="text-[10px] text-slate-500 block">
+                                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Watchlisted Customer{watchlisted.length !== 1 ? 's' : ''}</p>
+                                  <span className="text-[12px] text-slate-500 block">
                                     {watchlisted.length === 1
                                       ? `${watchlisted[0].name}${watchlisted[0].watchListReason ? ` — ${watchlisted[0].watchListReason}` : ' is flag-marked.'}`
                                       : `${watchlisted.length} customers are flag-marked and require review.`}
@@ -5569,8 +5608,8 @@ function App() {
                               <div className="flex items-start space-x-2.5 p-2 rounded-xl bg-red-500/5 border border-red-500/10">
                                 <AlertTriangle size={14} className="text-red-500 shrink-0 mt-0.5" />
                                 <div>
-                                  <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Late Return{overdueAlerts.overdueCount !== 1 ? 's' : ''}</p>
-                                  <span className="text-[10px] text-slate-500 block">
+                                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Late Return{overdueAlerts.overdueCount !== 1 ? 's' : ''}</p>
+                                  <span className="text-[12px] text-slate-500 block">
                                     {overdueAlerts.overdueCount === 1
                                       ? `${topOverdue.customerName}'s order ${topOverdue.companyOrderNumber} overdue by ${topOverdue.daysOverdue}d.`
                                       : `${overdueAlerts.overdueCount} orders overdue, including ${topOverdue.customerName}'s ${topOverdue.companyOrderNumber}.`}
@@ -5586,7 +5625,7 @@ function App() {
                   <div className="pt-2">
                     <button 
                       onClick={() => setActiveTab('bookings')}
-                      className="w-full py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-700 dark:text-slate-300 font-bold text-[11px] rounded-xl transition-all duration-200 active-shrink text-center"
+                      className="w-full py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition-all duration-200 active-shrink text-center"
                     >
                       Audit Active Bookings
                     </button>
@@ -5604,11 +5643,11 @@ function App() {
                       </div>
                       <div>
                         <h3 className="text-xs font-black text-red-600 dark:text-red-400 uppercase tracking-wider">Overdue Returns</h3>
-                        <p className="text-[10px] text-slate-500">{overdueAlerts.overdueCount} order{overdueAlerts.overdueCount !== 1 ? 's' : ''} past expected return date</p>
+                        <p className="text-[12px] text-slate-500">{overdueAlerts.overdueCount} order{overdueAlerts.overdueCount !== 1 ? 's' : ''} past expected return date</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] text-slate-400 uppercase font-bold">Total Projected Fees</p>
+                      <p className="text-[12px] text-slate-400 uppercase font-bold">Total Projected Fees</p>
                       <p className="text-sm font-black text-red-600 dark:text-red-400 font-mono">{companyCurrency} {overdueAlerts.totalProjectedFees.toLocaleString()}</p>
                     </div>
                   </div>
@@ -5618,22 +5657,22 @@ function App() {
                         <div className="flex items-center space-x-3">
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-mono">{order.companyOrderNumber}</span>
-                            <span className="text-[10px] text-slate-500">{order.customerName}</span>
+                            <span className="text-[12px] text-slate-500">{order.customerName}</span>
                           </div>
                         </div>
                         <div className="flex items-center space-x-4">
                           <div className="text-center">
-                            <p className="text-[9px] text-slate-400 uppercase font-bold">Days Late</p>
+                            <p className="text-[11px] text-slate-400 uppercase font-bold">Days Late</p>
                             <span className="text-xs font-black text-red-600 dark:text-red-400">{order.daysOverdue}d</span>
                           </div>
                           <div className="text-center">
-                            <p className="text-[9px] text-slate-400 uppercase font-bold">Projected Fee</p>
-                            <span className="text-[11px] font-black text-amber-600 dark:text-amber-400 font-mono">{companyCurrency} {order.projectedLateFee.toLocaleString()}</span>
+                            <p className="text-[11px] text-slate-400 uppercase font-bold">Projected Fee</p>
+                            <span className="text-xs font-black text-amber-600 dark:text-amber-400 font-mono">{companyCurrency} {order.projectedLateFee.toLocaleString()}</span>
                           </div>
                           <button
                             onClick={() => handleApplyLateFee(order.id)}
                             disabled={applyingLateFee === order.id}
-                            className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold rounded-lg active-shrink cursor-pointer transition-all disabled:opacity-60"
+                            className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[12px] font-bold rounded-lg active-shrink cursor-pointer transition-all disabled:opacity-60"
                           >
                             {applyingLateFee === order.id ? '…' : 'Apply Fee'}
                           </button>
@@ -5649,19 +5688,19 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                   <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Accounts Receivable Aging Ledger</h3>
-                  <span className="text-[10px] text-red-500 font-mono font-bold">Total Unpaid: UGX {Number(agingReport.totalUnpaid).toLocaleString()}</span>
+                  <span className="text-[12px] text-red-500 font-mono font-bold">Total Unpaid: UGX {Number(agingReport.totalUnpaid).toLocaleString()}</span>
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-2">
                   {[
                     { label: "Current (Net 30)", value: agingReport.current, color: "text-green-600 dark:text-green-400", bar: "bg-green-500" },
-                    { label: "1 - 30 Days Overdue", value: agingReport.overdue1to30, color: "text-blue-500 dark:text-blue-400", bar: "bg-blue-500" },
+                    { label: "1 - 30 Days Overdue", value: agingReport.overdue1to30, color: "text-orange-500 dark:text-orange-400", bar: "bg-orange-500" },
                     { label: "31 - 60 Days Overdue", value: agingReport.overdue31to60, color: "text-amber-500 dark:text-amber-400", bar: "bg-amber-500" },
                     { label: "61 - 90 Days Overdue", value: agingReport.overdue61to90, color: "text-orange-500 dark:text-orange-400", bar: "bg-orange-500" },
                     { label: "90+ Days Overdue", value: agingReport.overdue90Plus, color: "text-red-500 dark:text-red-400", bar: "bg-red-500" }
                   ].map((bucket, i) => (
                     <div key={i} className="bg-neo shadow-neo-inset-sm p-4 rounded-xl space-y-2 flex flex-col justify-between">
-                      <p className="text-[10px] text-slate-500 font-bold uppercase leading-none">{bucket.label}</p>
+                      <p className="text-[12px] text-slate-500 font-bold uppercase leading-none">{bucket.label}</p>
                       <h4 className="text-xs font-black font-mono tracking-tight text-slate-800 dark:text-slate-200">UGX {Number(bucket.value).toLocaleString()}</h4>
                       <div className="w-full h-1 bg-slate-200/10 rounded-full overflow-hidden">
                         <div className={`h-full ${bucket.bar}`} style={{ width: bucket.value > 0 ? '100%' : '0%' }}></div>
@@ -5692,7 +5731,7 @@ function App() {
                   {['all', 'pending', 'confirmed', 'converted', 'cancelled'].map((flt) => (
                     <button
                       key={flt}
-                      className="px-3 py-1.5 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 transition-all duration-200"
+                      className="px-3 py-1.5 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 transition-all duration-200"
                     >
                       {flt}
                     </button>
@@ -5704,7 +5743,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                       <th className="p-4">Booking ID</th>
                       <th className="p-4">Customer</th>
                       <th className="p-4">Type</th>
@@ -5727,7 +5766,7 @@ function App() {
                         <td className="p-4 text-right font-mono font-bold text-green-600 dark:text-green-400">UGX {b.estimatedTotalCost.toLocaleString()}</td>
                         <td className="p-4 text-center">
                           {b.depositPaid ? (
-                            <span className="text-[10px] font-bold text-green-600 bg-green-500/10 px-2 py-0.5 rounded-full">Paid</span>
+                            <span className="text-[12px] font-bold text-green-600 bg-green-500/10 px-2 py-0.5 rounded-full">Paid</span>
                           ) : (
                             <button 
                               onClick={() => {
@@ -5737,14 +5776,14 @@ function App() {
                                 }
                                 handleConfirmDeposit(b.id);
                               }}
-                              className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                              className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
                             >
                               Collect UGX {b.depositAmount.toLocaleString()}
                             </button>
                           )}
                         </td>
                         <td className="p-4 text-center">
-                          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                          <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
                             b.status === 'confirmed' ? 'text-green-600 bg-green-500/10 border-green-500/20' :
                             b.status === 'pending' ? 'text-amber-500 bg-amber-500/10 border-amber-500/20' :
                             'text-slate-500 bg-slate-500/10 border-slate-500/20'
@@ -5755,7 +5794,7 @@ function App() {
                         <td className="p-4 text-right space-x-2">
                           <button
                             onClick={() => setActiveBookingToPrint(b)}
-                            className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                            className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
                           >
                             Receipt
                           </button>
@@ -5768,7 +5807,7 @@ function App() {
                                 }
                                 handleDispatchBooking(b);
                               }}
-                              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                              className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white font-bold text-[12px] rounded-lg active-shrink transition-all cursor-pointer font-medium"
                             >
                               Dispatch Order
                             </button>
@@ -5788,7 +5827,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                       <th className="p-4">Order ID</th>
                       <th className="p-4">Customer</th>
                       <th className="p-4">Dispatched At</th>
@@ -5811,7 +5850,7 @@ function App() {
                               <div className="flex items-center space-x-2">
                                 <span>{order.companyOrderNumber}</span>
                                 {isOverdue && (
-                                  <span className="inline-flex items-center space-x-1 text-[9px] font-black bg-red-500/10 border border-red-500/20 text-red-500 px-1.5 py-0.5 rounded-full">
+                                  <span className="inline-flex items-center space-x-1 text-[11px] font-black bg-red-500/10 border border-red-500/20 text-red-500 px-1.5 py-0.5 rounded-full">
                                     <span>⚠</span><span>{daysOverdue}d late</span>
                                   </span>
                                 )}
@@ -5825,7 +5864,7 @@ function App() {
                               {Number(order.totalLateFeeCalculated) > 0 ? `${companyCurrency} ${Number(order.totalLateFeeCalculated).toLocaleString()}` : '—'}
                             </td>
                             <td className="p-4 text-center">
-                              <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                              <span className={`text-[12px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                                 order.status === 'Overdue' ? 'text-red-600 bg-red-500/10 border border-red-500/20' :
                                 order.status === 'Active' ? 'text-amber-500 bg-amber-500/10 border border-amber-500/20' :
                                 'text-green-600 bg-green-500/10 border border-green-500/20'
@@ -5837,14 +5876,14 @@ function App() {
                               <div className="flex items-center justify-end space-x-2">
                                 <button
                                   onClick={() => openServerPdf(`/api/rental-orders/${order.id}/pdf`)}
-                                  className="px-3 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all"
+                                  className="px-3 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all"
                                 >
                                   PDF
                                 </button>
                                 {(order.status === 'Active' || order.status === 'Overdue' || order.status === 'Partially Returned') && (
                                   <button
                                     onClick={() => openReturnModal(order)}
-                                    className="px-3 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all"
+                                    className="px-3 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all"
                                   >
                                     Process Return
                                   </button>
@@ -5853,7 +5892,7 @@ function App() {
                                   <button
                                     onClick={() => handleApplyLateFee(order.id)}
                                     disabled={applyingLateFee === order.id}
-                                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold rounded-lg active-shrink cursor-pointer transition-all disabled:opacity-60"
+                                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-[12px] font-bold rounded-lg active-shrink cursor-pointer transition-all disabled:opacity-60"
                                   >
                                     {applyingLateFee === order.id ? '…' : 'Apply Fee'}
                                   </button>
@@ -5881,7 +5920,7 @@ function App() {
                   <div className="flex justify-between items-start border-b border-slate-200/10 pb-3">
                     <div>
                       <h3 className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase">Process Return &amp; Reconcile</h3>
-                      <p className="text-[11px] text-slate-500 mt-0.5 font-mono">{returnOrder.companyOrderNumber} · {returnOrder.customerName}</p>
+                      <p className="text-xs text-slate-500 mt-0.5 font-mono">{returnOrder.companyOrderNumber} · {returnOrder.customerName}</p>
                     </div>
                     <button onClick={() => setReturnOrder(null)} className="text-slate-400 hover:text-slate-600 text-lg leading-none">✕</button>
                   </div>
@@ -5892,7 +5931,7 @@ function App() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="grid grid-cols-12 gap-2 text-[9px] uppercase font-black text-slate-500 px-1">
+                      <div className="grid grid-cols-12 gap-2 text-[11px] uppercase font-black text-slate-500 px-1">
                         <div className="col-span-5">Item</div>
                         <div className="col-span-1 text-center">Out</div>
                         <div className="col-span-2 text-center text-green-600">Good</div>
@@ -5909,15 +5948,15 @@ function App() {
                         return (
                           <div key={li.id} className={`grid grid-cols-12 gap-2 items-center bg-neo shadow-neo-inset-sm rounded-xl p-2 border ${over ? 'border-red-500/40' : 'border-transparent'}`}>
                             <div className="col-span-5">
-                              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">{li.item?.name || li.asset?.name || 'Item'}</p>
-                              <p className="text-[9px] text-slate-500 uppercase">{li.itemType}{li.asset?.serialNumber ? ` · ${li.asset.serialNumber}` : ''} · repl {companyCurrency} {repl.toLocaleString()}</p>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{li.item?.name || li.asset?.name || 'Item'}</p>
+                              <p className="text-[11px] text-slate-500 uppercase">{li.itemType}{li.asset?.serialNumber ? ` · ${li.asset.serialNumber}` : ''} · repl {companyCurrency} {repl.toLocaleString()}</p>
                             </div>
-                            <div className="col-span-1 text-center font-mono text-[11px] font-bold text-slate-600 dark:text-slate-400">{outstanding}</div>
+                            <div className="col-span-1 text-center font-mono text-xs font-bold text-slate-600 dark:text-slate-400">{outstanding}</div>
                             {(['returned', 'damaged', 'lost'] as const).map(k => (
                               <div key={k} className="col-span-2">
                                 <input type="number" min={0} max={outstanding} value={(l as any)[k] || ''}
                                   onChange={e => setVal(k, parseInt(e.target.value))}
-                                  className="w-full bg-neo shadow-neo-inset-sm border-none p-1.5 rounded-lg text-[11px] text-center text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
+                                  className="w-full bg-neo shadow-neo-inset-sm border-none p-1.5 rounded-lg text-xs text-center text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                               </div>
                             ))}
                           </div>
@@ -5927,7 +5966,7 @@ function App() {
                   )}
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Reconciliation notes (optional)</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Reconciliation notes (optional)</label>
                     <textarea value={returnNotes} onChange={e => setReturnNotes(e.target.value)} rows={2}
                       placeholder="e.g. 2 chairs cracked, 1 missing after event"
                       className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
@@ -5935,25 +5974,25 @@ function App() {
 
                   <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 grid grid-cols-3 gap-3 text-center">
                     <div>
-                      <p className="text-[9px] uppercase font-black text-slate-500">Late Fee{preview.daysOverdue > 0 ? ` · ${preview.daysOverdue}d` : ''}</p>
+                      <p className="text-[11px] uppercase font-black text-slate-500">Late Fee{preview.daysOverdue > 0 ? ` · ${preview.daysOverdue}d` : ''}</p>
                       <p className={`text-sm font-black font-mono ${preview.late > 0 ? 'text-red-500' : 'text-slate-400'}`}>{companyCurrency} {preview.late.toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] uppercase font-black text-slate-500">Damage / Loss</p>
+                      <p className="text-[11px] uppercase font-black text-slate-500">Damage / Loss</p>
                       <p className={`text-sm font-black font-mono ${preview.damage > 0 ? 'text-amber-500' : 'text-slate-400'}`}>{companyCurrency} {preview.damage.toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] uppercase font-black text-slate-500">Total Charges</p>
+                      <p className="text-[11px] uppercase font-black text-slate-500">Total Charges</p>
                       <p className="text-sm font-black font-mono text-slate-800 dark:text-slate-200">{companyCurrency} {(preview.late + preview.damage).toLocaleString()}</p>
                     </div>
                   </div>
-                  <p className="text-[9px] text-slate-400 text-center">Fee rates are set in Settings → Business Settings. Charges post to the customer ledger and generate penalty invoices.</p>
+                  <p className="text-[11px] text-slate-400 text-center">Fee rates are set in Settings → Business Settings. Charges post to the customer ledger and generate penalty invoices.</p>
 
                   <div className="flex justify-end space-x-2 pt-1">
                     <button onClick={() => setReturnOrder(null)} disabled={processingReturn}
                       className="px-4 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-300 rounded-xl active-shrink transition-all disabled:opacity-50">Cancel</button>
                     <button onClick={handleSubmitReturn} disabled={processingReturn}
-                      className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink transition-all disabled:opacity-60">
+                      className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink transition-all disabled:opacity-60">
                       {processingReturn ? 'Processing…' : 'Confirm Return'}
                     </button>
                   </div>
@@ -5968,7 +6007,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                       <th className="p-4">Invoice #</th>
                       <th className="p-4">Customer</th>
                       <th className="p-4">Details</th>
@@ -5994,7 +6033,7 @@ function App() {
                               {lines.length > 0 && (
                                 <button
                                   onClick={() => setExpandedInvoiceId(expanded ? null : inv.id)}
-                                  className="mr-1.5 text-slate-400 hover:text-blue-600 cursor-pointer align-middle"
+                                  className="mr-1.5 text-slate-400 hover:text-orange-600 cursor-pointer align-middle"
                                   title={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
                                 >
                                   {expanded ? <ChevronDown size={12} className="inline" /> : <ChevronRight size={12} className="inline" />}
@@ -6004,17 +6043,17 @@ function App() {
                             </td>
                             <td className="p-4 font-bold text-slate-800 dark:text-slate-200">
                               {inv.customerName}
-                              {inv.customerTin && <span className="block text-[9px] text-slate-400 font-mono font-normal">TIN {inv.customerTin}</span>}
+                              {inv.customerTin && <span className="block text-[11px] text-slate-400 font-mono font-normal">TIN {inv.customerTin}</span>}
                             </td>
                             <td className="p-4 text-slate-500">
                               <p>{inv.description}</p>
                               {inv.paymentMethod && Number(inv.amountPaid) > 0 && (
-                                <span className="text-[10px] text-green-600 dark:text-green-400 block mt-0.5 font-medium">
+                                <span className="text-[12px] text-green-600 dark:text-green-400 block mt-0.5 font-medium">
                                   {fmtMoney(inv.amountPaid, sym)} via {inv.paymentMethod}{inv.paymentDate ? ` on ${inv.paymentDate.split('T')[0]}` : ''}
                                 </span>
                               )}
                               {inv.efrisStatus === 'FAILED' && inv.efrisError && (
-                                <span className="text-[10px] text-red-500 block mt-0.5">URA rejected it: {inv.efrisError}</span>
+                                <span className="text-[12px] text-red-500 block mt-0.5">URA rejected it: {inv.efrisError}</span>
                               )}
                             </td>
                             <td className="p-4 font-mono">{String(inv.dueDate).split('T')[0]}</td>
@@ -6027,7 +6066,7 @@ function App() {
                               {balance > 0 ? Number(balance).toLocaleString() : '—'}
                             </td>
                             <td className="p-4 text-center space-y-1">
-                              <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full block ${
+                              <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full block ${
                                 inv.status === 'Paid' ? 'text-green-600 bg-green-500/10' :
                                 inv.status === 'Credited' ? 'text-slate-500 bg-slate-500/10' :
                                 inv.status === 'Part Paid' ? 'text-amber-600 bg-amber-500/10' :
@@ -6036,21 +6075,26 @@ function App() {
                                 {inv.status}
                               </span>
                               {inv.efrisFDN && (
-                                <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full text-blue-600 bg-blue-500/10 block" title={`FDN ${inv.efrisFDN}`}>
-                                  Fiscalized
+                                <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-orange-600 bg-orange-500/10 block" title={`FDN ${inv.efrisFDN}`}>
+                                  {inv.efrisInvoiceKind === '2' ? 'URA receipt' : 'Fiscalized'}
+                                </span>
+                              )}
+                              {!inv.efrisFDN && inv.efrisStatus === 'UNCERTAIN' && (
+                                <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-amber-600 bg-amber-500/10 block" title={inv.efrisError || ''}>
+                                  URA: no answer
                                 </span>
                               )}
                             </td>
                             <td className="p-4 text-right space-x-2 whitespace-nowrap">
                               <button
                                 onClick={() => setActiveInvoiceToPrint(inv)}
-                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
                               >
                                 Print
                               </button>
                               <button
                                 onClick={() => openServerPdf(`/api/invoices/${inv.id}/pdf`)}
-                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
                               >
                                 PDF
                               </button>
@@ -6058,14 +6102,24 @@ function App() {
                                 <button
                                   onClick={() => fiscalizeInvoice(inv)}
                                   disabled={fiscalizingId === inv.id}
-                                  className={`px-2.5 py-1 text-[10px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50 ${
+                                  className={`px-2.5 py-1 text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50 ${
                                     inv.efrisFDN
-                                      ? 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-blue-600 dark:text-blue-400'
+                                      ? 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-orange-600 dark:text-orange-400'
                                       : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                                   }`}
                                   title={inv.efrisFDN ? 'View the URA fiscal invoice' : 'Report this invoice to URA'}
                                 >
                                   {fiscalizingId === inv.id ? 'Sending…' : inv.efrisFDN ? 'Fiscal Invoice' : 'Fiscalize'}
+                                </button>
+                              )}
+                              {inv.efrisFDN && inv.status !== 'Credited' && efrisConfig.enabled && efrisConfig.configured && (
+                                <button
+                                  onClick={() => cancelAtUra(inv)}
+                                  disabled={fiscalizingId === inv.id}
+                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-red-600 dark:text-red-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50"
+                                  title="Cancel this fiscal document at URA with a full credit note"
+                                >
+                                  Cancel at URA
                                 </button>
                               )}
                               {inv.status !== 'Paid' && inv.status !== 'Credited' && (
@@ -6076,13 +6130,13 @@ function App() {
                                       setPayInvoiceDate(new Date().toISOString().split('T')[0]);
                                       setShowPayInvoiceModal(true);
                                     }}
-                                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-[10px] font-bold text-white rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                    className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-[12px] font-bold text-white rounded-lg active-shrink transition-all cursor-pointer font-medium"
                                   >
                                     Record Pay
                                   </button>
                                   <button
                                     onClick={() => handleIssueCreditNote(inv)}
-                                    className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                    className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
                                   >
                                     Credit Memo
                                   </button>
@@ -6095,7 +6149,7 @@ function App() {
                               <td colSpan={10} className="px-8 py-4">
                                 <table className="w-full text-left">
                                   <thead>
-                                    <tr className="text-[9px] uppercase font-black text-slate-500 border-b border-slate-200/10">
+                                    <tr className="text-[11px] uppercase font-black text-slate-500 border-b border-slate-200/10">
                                       <th className="py-1.5 pr-3">Item</th>
                                       <th className="py-1.5 px-2 text-right">Qty</th>
                                       <th className="py-1.5 px-2 text-right">Days</th>
@@ -6105,7 +6159,7 @@ function App() {
                                       <th className="py-1.5 pl-2 text-right">Total</th>
                                     </tr>
                                   </thead>
-                                  <tbody className="text-[11px] divide-y divide-slate-200/10">
+                                  <tbody className="text-xs divide-y divide-slate-200/10">
                                     {lines.map((l: InvoiceLine) => (
                                       <tr key={l.id}>
                                         <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-300">
@@ -6140,7 +6194,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                       <th className="p-4">Credit Note #</th>
                       <th className="p-4">Against Invoice</th>
                       <th className="p-4">Customer</th>
@@ -6167,7 +6221,7 @@ function App() {
                           <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{note.customerName}</td>
                           <td className="p-4 text-slate-500">
                             {note.reason}
-                            {note.reasonLabel && <span className="block text-[9px] text-slate-400 mt-0.5">URA: {note.reasonLabel}</span>}
+                            {note.reasonLabel && <span className="block text-[11px] text-slate-400 mt-0.5">URA: {note.reasonLabel}</span>}
                           </td>
                           <td className="p-4 font-mono">{String(note.createdAt).split('T')[0]}</td>
                           <td className="p-4 text-right font-mono text-slate-500">{Number(note.subtotal || 0).toLocaleString()}</td>
@@ -6175,25 +6229,52 @@ function App() {
                           <td className="p-4 text-right font-mono font-bold text-green-600 dark:text-green-400">
                             {fmtMoney(note.amount, bizSettings.currency)}
                           </td>
-                          <td className="p-4 text-center">
+                          <td className="p-4 text-center space-y-1">
                             {note.efrisFDN ? (
-                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full text-blue-600 bg-blue-500/10" title={`FDN ${note.efrisFDN}`}>
-                                Fiscalized
+                              <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-orange-600 bg-orange-500/10" title={`FDN ${note.efrisFDN}`}>
+                                Issued by URA
                               </span>
+                            ) : note.efrisStatus === 'SUBMITTED' ? (
+                              <div className="space-y-1">
+                                <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-amber-600 bg-amber-500/10 block" title={note.efrisReferenceNo ? `URA reference ${note.efrisReferenceNo}` : ''}>
+                                  Awaiting URA
+                                </span>
+                                {efrisConfig.enabled && efrisConfig.configured && (
+                                  <div className="flex gap-1 justify-center">
+                                    <button
+                                      onClick={() => checkCreditNoteAtUra(note)}
+                                      disabled={fiscalizingId === note.id}
+                                      className="px-2 py-0.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-orange-600 dark:text-orange-400 rounded-lg cursor-pointer disabled:opacity-50"
+                                    >
+                                      {fiscalizingId === note.id ? '…' : 'Check URA'}
+                                    </button>
+                                    <button
+                                      onClick={() => withdrawCreditNoteAtUra(note)}
+                                      disabled={fiscalizingId === note.id}
+                                      className="px-2 py-0.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-slate-500 rounded-lg cursor-pointer disabled:opacity-50"
+                                    >
+                                      Withdraw
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             ) : note.canFiscalize && efrisConfig.enabled && efrisConfig.configured ? (
                               <button
                                 onClick={() => fiscalizeCreditNote(note)}
                                 disabled={fiscalizingId === note.id}
-                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-[9px] font-bold text-white rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50"
-                                title="Report this credit note to URA"
+                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-[11px] font-bold text-white rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50"
+                                title="Send this credit note to URA"
                               >
-                                {fiscalizingId === note.id ? 'Sending…' : 'Fiscalize'}
+                                {fiscalizingId === note.id ? 'Sending…' : note.efrisStatus === 'UNCERTAIN' ? 'Send anyway' : note.efrisStatus === 'REJECTED' || note.efrisStatus === 'VOIDED' ? 'Send again' : 'Send to URA'}
                               </button>
                             ) : (
-                              <span className="text-[9px] text-slate-400" title={note.invoice?.efrisFDN ? '' : 'The original invoice was never fiscalized'}>—</span>
+                              <span className="text-[11px] text-slate-400" title={note.invoice?.efrisFDN ? '' : 'The original invoice was never fiscalized'}>—</span>
                             )}
-                            {note.efrisStatus === 'FAILED' && note.efrisError && (
-                              <span className="block text-[9px] text-red-500 mt-1">{note.efrisError}</span>
+                            {(note.efrisStatus === 'REJECTED' || note.efrisStatus === 'VOIDED') && (
+                              <span className="block text-[11px] font-black uppercase text-red-500">{note.efrisStatus === 'REJECTED' ? 'Rejected by URA' : 'Withdrawn'}</span>
+                            )}
+                            {(note.efrisStatus === 'FAILED' || note.efrisStatus === 'UNCERTAIN' || note.efrisStatus === 'REJECTED') && note.efrisError && (
+                              <span className={`block text-[11px] mt-1 ${note.efrisStatus === 'UNCERTAIN' ? 'text-amber-600' : 'text-red-500'}`}>{note.efrisError}</span>
                             )}
                           </td>
                         </tr>
@@ -6228,9 +6309,9 @@ function App() {
                     <button
                       key={f}
                       onClick={() => setWatchlistFilter(f)}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all active-shrink capitalize ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active-shrink capitalize ${
                         watchlistFilter === f
-                          ? 'bg-blue-600 text-white shadow-lg'
+                          ? 'bg-orange-600 text-white shadow-lg'
                           : 'bg-neo shadow-neo-outset-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                       }`}
                     >
@@ -6259,7 +6340,7 @@ function App() {
                   </button>
                   <button
                     onClick={() => setShowCustomerModal(true)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer font-medium"
+                    className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer font-medium"
                   >
                     <Plus size={14} />
                     <span>New Customer</span>
@@ -6270,12 +6351,12 @@ function App() {
               {/* Summary stats */}
               <div className="grid grid-cols-3 gap-4">
                 {[
-                  { label: 'Total Customers', value: customers.length, color: 'text-blue-600 dark:text-blue-400' },
+                  { label: 'Total Customers', value: customers.length, color: 'text-orange-600 dark:text-orange-400' },
                   { label: 'Watchlisted', value: customers.filter(c => c.isOnWatchList).length, color: 'text-amber-500' },
                   { label: 'Active Renters', value: customers.filter(c => (c._count?.rentalOrders ?? 0) > 0).length, color: 'text-green-600 dark:text-green-400' }
                 ].map((stat, i) => (
                   <div key={i} className="bg-neo shadow-neo-outset p-4 rounded-2xl flex flex-col space-y-1">
-                    <p className="text-[10px] font-bold text-slate-500 uppercase">{stat.label}</p>
+                    <p className="text-[12px] font-bold text-slate-500 uppercase">{stat.label}</p>
                     <h3 className={`text-2xl font-black font-mono ${stat.color}`}>{stat.value}</h3>
                   </div>
                 ))}
@@ -6287,7 +6368,7 @@ function App() {
                   <thead>
                     <tr className="border-b border-slate-200/10">
                       {['Customer', 'Contact Info', 'Bookings', 'Rentals', 'Status', 'Actions'].map(h => (
-                        <th key={h} className="px-4 py-3 text-[10px] font-bold uppercase text-slate-500">{h}</th>
+                        <th key={h} className="px-4 py-3 text-[12px] font-bold uppercase text-slate-500">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -6307,34 +6388,34 @@ function App() {
                         <tr key={customer.id} className={`border-b border-slate-200/5 transition-colors hover:bg-white/3 ${customer.isOnWatchList ? 'bg-amber-500/5' : ''}`}>
                           <td className="px-4 py-3">
                             <div className="flex items-center space-x-2.5">
-                              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shadow-neo-outset-sm ${customer.isOnWatchList ? 'bg-amber-500/10 text-amber-600' : 'bg-blue-500/10 text-blue-600'}`}>
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shadow-neo-outset-sm ${customer.isOnWatchList ? 'bg-amber-500/10 text-amber-600' : 'bg-orange-500/10 text-orange-600'}`}>
                                 {customer.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                               </div>
                               <div>
                                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{customer.name}</p>
                                 {customer.isOnWatchList && (
-                                  <span className="text-[9px] font-bold text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded-full">
+                                  <span className="text-[11px] font-bold text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded-full">
                                     ⚠ Watchlisted
                                   </span>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-[11px] text-slate-500 max-w-[180px] truncate">
+                          <td className="px-4 py-3 text-xs text-slate-500 max-w-[180px] truncate">
                             {customer.contactInfo || '—'}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className="bg-neo shadow-neo-inset-sm text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 px-2 py-1 rounded-lg">
+                            <span className="bg-neo shadow-neo-inset-sm text-xs font-mono font-bold text-slate-700 dark:text-slate-300 px-2 py-1 rounded-lg">
                               {customer._count?.bookings ?? 0}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className="bg-neo shadow-neo-inset-sm text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 px-2 py-1 rounded-lg">
+                            <span className="bg-neo shadow-neo-inset-sm text-xs font-mono font-bold text-slate-700 dark:text-slate-300 px-2 py-1 rounded-lg">
                               {customer._count?.rentalOrders ?? 0}
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${
+                            <span className={`text-[12px] font-bold px-2 py-1 rounded-full ${
                               customer.isOnWatchList
                                 ? 'bg-amber-500/15 text-amber-600'
                                 : 'bg-green-500/15 text-green-600 dark:text-green-400'
@@ -6347,7 +6428,7 @@ function App() {
                               <button
                                 onClick={() => handleViewCustomerHistory(customer.id)}
                                 title="View rental history"
-                                className="p-1.5 rounded-lg bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 hover:text-blue-600 transition-all active-shrink"
+                                className="p-1.5 rounded-lg bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 hover:text-orange-600 transition-all active-shrink"
                               >
                                 <History size={13} />
                               </button>
@@ -6382,7 +6463,7 @@ function App() {
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm font-black text-slate-800 dark:text-white">{customerHistory.name}</h3>
-                        <p className="text-[11px] text-slate-500">{customerHistory.contactInfo}</p>
+                        <p className="text-xs text-slate-500">{customerHistory.contactInfo}</p>
                       </div>
                       <button
                         onClick={() => { setCustomerHistoryId(null); setCustomerHistory(null); }}
@@ -6394,22 +6475,22 @@ function App() {
 
                     {/* Rental Orders */}
                     <div className="space-y-2">
-                      <h4 className="text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200/10 pb-1.5">
+                      <h4 className="text-[12px] font-bold text-slate-500 uppercase border-b border-slate-200/10 pb-1.5">
                         Rental Orders ({customerHistory.rentalOrders?.length ?? 0})
                       </h4>
                       {(customerHistory.rentalOrders ?? []).length === 0 && (
-                        <p className="text-[11px] text-slate-400">No rental orders found.</p>
+                        <p className="text-xs text-slate-400">No rental orders found.</p>
                       )}
                       {(customerHistory.rentalOrders ?? []).map((order: any) => (
                         <div key={order.id} className="bg-neo shadow-neo-inset-sm p-3 rounded-xl flex items-center justify-between">
                           <div>
                             <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{order.companyOrderNumber}</p>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[12px] text-slate-500">
                               {order.checkoutDate?.split('T')[0]} → {order.expectedReturnDate?.split('T')[0]}
                             </span>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            order.status === 'Active' ? 'bg-blue-500/15 text-blue-600' :
+                          <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full ${
+                            order.status === 'Active' ? 'bg-orange-500/15 text-orange-600' :
                             order.status === 'Returned' ? 'bg-green-500/15 text-green-600' :
                             'bg-slate-500/15 text-slate-500'
                           }`}>{order.status}</span>
@@ -6419,23 +6500,23 @@ function App() {
 
                     {/* Bookings */}
                     <div className="space-y-2">
-                      <h4 className="text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200/10 pb-1.5">
+                      <h4 className="text-[12px] font-bold text-slate-500 uppercase border-b border-slate-200/10 pb-1.5">
                         Bookings ({customerHistory.bookings?.length ?? 0})
                       </h4>
                       {(customerHistory.bookings ?? []).length === 0 && (
-                        <p className="text-[11px] text-slate-400">No bookings found.</p>
+                        <p className="text-xs text-slate-400">No bookings found.</p>
                       )}
                       {(customerHistory.bookings ?? []).map((booking: any) => (
                         <div key={booking.id} className="bg-neo shadow-neo-inset-sm p-3 rounded-xl flex items-center justify-between">
                           <div>
                             <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{booking.bookingNumber}</p>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[12px] text-slate-500">
                               Est. Total: UGX {Number(booking.estimatedTotalCost).toLocaleString()}
                             </span>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                          <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full capitalize ${
                             booking.status === 'confirmed' ? 'bg-green-500/15 text-green-600' :
-                            booking.status === 'pending' ? 'bg-blue-500/15 text-blue-600' :
+                            booking.status === 'pending' ? 'bg-orange-500/15 text-orange-600' :
                             'bg-slate-500/15 text-slate-500'
                           }`}>{booking.status}</span>
                         </div>
@@ -6470,7 +6551,7 @@ function App() {
                   <button
                     onClick={handleRecalculateAccounts}
                     disabled={recalculatingAccounts}
-                    className="flex items-center space-x-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer transition-all disabled:opacity-50"
+                    className="flex items-center space-x-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer transition-all disabled:opacity-50"
                   >
                     <span>🔄</span>
                     <span>{recalculatingAccounts ? 'Recalculating...' : 'Recalculate Accounts'}</span>
@@ -6482,7 +6563,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                       <th className="p-4">Customer Name</th>
                       <th className="p-4 text-right">Credit Limit</th>
                       <th className="p-4 text-right">Outstanding Balance</th>
@@ -6507,7 +6588,7 @@ function App() {
                               <div className="flex items-center space-x-2">
                                 <span>{acc.customerName}</span>
                                 {acc.isOnWatchList && (
-                                  <span className="text-[9px] bg-red-500/10 border border-red-500/20 text-red-500 px-1.5 py-0.5 rounded-full font-bold">Watchlisted</span>
+                                  <span className="text-[11px] bg-red-500/10 border border-red-500/20 text-red-500 px-1.5 py-0.5 rounded-full font-bold">Watchlisted</span>
                                 )}
                               </div>
                             </td>
@@ -6525,17 +6606,17 @@ function App() {
                                 <div className="space-y-1">
                                   <div className="h-1.5 w-full bg-slate-200/20 rounded-full overflow-hidden">
                                     <div
-                                      className={`h-full rounded-full transition-all duration-300 ${isOverLimit ? 'bg-red-500' : utilPercent > 80 ? 'bg-amber-500' : 'bg-blue-600'}`}
+                                      className={`h-full rounded-full transition-all duration-300 ${isOverLimit ? 'bg-red-500' : utilPercent > 80 ? 'bg-amber-500' : 'bg-orange-600'}`}
                                       style={{ width: `${utilPercent}%` }}
                                     />
                                   </div>
-                                  <div className="flex items-center justify-between text-[9px] font-bold">
+                                  <div className="flex items-center justify-between text-[11px] font-bold">
                                     <span className={isOverLimit ? 'text-red-500' : 'text-slate-500'}>{utilPercent}% Used</span>
                                     <span>{companyCurrency} {outstanding.toLocaleString()} / {limit.toLocaleString()}</span>
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-slate-400 text-[10px]">Unlimited Credit</span>
+                                <span className="text-slate-400 text-[12px]">Unlimited Credit</span>
                               )}
                             </td>
                             <td className="p-4 text-right">
@@ -6545,7 +6626,7 @@ function App() {
                                     fetchAccountDetails(acc.customerId);
                                     setShowAccountModal(true);
                                   }}
-                                  className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all"
+                                  className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all"
                                 >
                                   View Ledger
                                 </button>
@@ -6559,7 +6640,7 @@ function App() {
                                       setActiveStatementToPrint(data);
                                     } catch (err: any) { alert(err.message); }
                                   }}
-                                  className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all"
+                                  className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all"
                                 >
                                   Print Statement
                                 </button>
@@ -6592,7 +6673,7 @@ function App() {
                     <span>🚨</span>
                     <span className="text-xs font-black uppercase tracking-wider">Pre-Event Equipment Shortage Warnings (2 Days to Event)</span>
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+                  <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
                     {functionAlerts.map(alert => (
                       <div key={alert.id} className="flex items-center space-x-1.5 font-medium">
                         <span>•</span>
@@ -6617,7 +6698,7 @@ function App() {
                       onClick={() => setSchedSubTab(sub.id)}
                       className={`px-4 py-2 rounded-xl text-xs font-bold transition-all active-shrink ${
                         schedSubTab === sub.id
-                          ? 'bg-blue-600 text-white shadow-lg'
+                          ? 'bg-orange-600 text-white shadow-lg'
                           : 'bg-neo shadow-neo-outset-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                       }`}
                     >
@@ -6646,7 +6727,7 @@ function App() {
                       </button>
                       <button
                         onClick={() => setShowEmployeeModal(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                        className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                       >
                         <Plus size={14} />
                         <span>Add Employee</span>
@@ -6664,7 +6745,7 @@ function App() {
                       </button>
                       <button
                         onClick={() => setShowSiteModal(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                        className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                       >
                         <Plus size={14} />
                         <span>Add Job Site</span>
@@ -6681,7 +6762,7 @@ function App() {
                       </button>
                       <button
                         onClick={() => setShowEventModal(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                        className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                       >
                         <Plus size={14} />
                         <span>Plan Event</span>
@@ -6696,7 +6777,7 @@ function App() {
                 <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] font-bold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200/10 text-[12px] font-bold uppercase text-slate-500">
                         <th className="px-4 py-3">Employee Name</th>
                         <th className="px-4 py-3">Roster Role</th>
                         <th className="px-4 py-3 text-right">Client Rate</th>
@@ -6714,7 +6795,7 @@ function App() {
                           <td className="px-4 py-3 text-right font-mono">UGX {Number(emp.payRate).toLocaleString()}</td>
                           <td className="px-4 py-3 text-slate-500">{emp.payStructure}</td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                            <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                               emp.isActive ? 'text-green-600 bg-green-500/10' : 'text-slate-500 bg-slate-500/10'
                             }`}>
                               {emp.isActive ? 'Active' : 'Inactive'}
@@ -6740,23 +6821,23 @@ function App() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-start">
                           <h4 className="text-xs font-black text-slate-800 dark:text-slate-200">{site.name}</h4>
-                          <span className="text-[9px] uppercase font-bold text-blue-600 bg-blue-500/10 px-2 py-0.5 rounded-full">Active Site</span>
+                          <span className="text-[11px] uppercase font-bold text-orange-600 bg-orange-500/10 px-2 py-0.5 rounded-full">Active Site</span>
                         </div>
-                        <p className="text-[11px] text-slate-500"><strong className="text-slate-700 dark:text-slate-400">Location:</strong> {site.location || '—'}</p>
-                        <p className="text-[11px] text-slate-500"><strong className="text-slate-700 dark:text-slate-400">Contact:</strong> {site.contactPerson} ({site.contactInfo || '—'})</p>
-                        {site.notes && <p className="text-[11px] bg-neo shadow-neo-inset-sm p-2 rounded-lg text-slate-500 italic mt-2">"{site.notes}"</p>}
+                        <p className="text-xs text-slate-500"><strong className="text-slate-700 dark:text-slate-400">Location:</strong> {site.location || '—'}</p>
+                        <p className="text-xs text-slate-500"><strong className="text-slate-700 dark:text-slate-400">Contact:</strong> {site.contactPerson} ({site.contactInfo || '—'})</p>
+                        {site.notes && <p className="text-xs bg-neo shadow-neo-inset-sm p-2 rounded-lg text-slate-500 italic mt-2">"{site.notes}"</p>}
                       </div>
 
                       <div className="border-t border-slate-200/10 pt-3">
-                        <p className="text-[10px] font-bold uppercase text-slate-400 mb-2">Assigned Staff</p>
+                        <p className="text-[12px] font-bold uppercase text-slate-400 mb-2">Assigned Staff</p>
                         <div className="flex flex-wrap gap-1.5">
                           {(site.siteAssignments || []).map((asn: any) => (
-                            <span key={asn.id} className="text-[10px] font-bold bg-neo shadow-neo-inset-sm px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">
+                            <span key={asn.id} className="text-[12px] font-bold bg-neo shadow-neo-inset-sm px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">
                               👤 {asn.employee?.name} {asn.isPrimary && '⭐'}
                             </span>
                           ))}
                           {(site.siteAssignments || []).length === 0 && (
-                            <span className="text-[10px] text-slate-400 italic">No assigned staff.</span>
+                            <span className="text-[12px] text-slate-400 italic">No assigned staff.</span>
                           )}
                         </div>
                         
@@ -6766,7 +6847,7 @@ function App() {
                               setAssignSiteId(site.id);
                               setShowAssignSiteModal(true);
                             }}
-                            className="text-[10px] font-bold text-blue-600 hover:text-blue-700 flex items-center space-x-1"
+                            className="text-[12px] font-bold text-orange-600 hover:text-orange-700 flex items-center space-x-1"
                           >
                             <Plus size={11} />
                             <span>Assign Employee</span>
@@ -6786,7 +6867,7 @@ function App() {
                 <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] font-bold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200/10 text-[12px] font-bold uppercase text-slate-500">
                         <th className="px-4 py-3">Event Ceremony</th>
                         <th className="px-4 py-3">Date & Time</th>
                         <th className="px-4 py-3">Location</th>
@@ -6802,33 +6883,33 @@ function App() {
                           <td className="px-4 py-3">
                             <div>
                               <p className="font-bold text-slate-800 dark:text-slate-200">{fn.name}</p>
-                              {fn.notes && <span className="text-[10px] text-slate-400 block truncate max-w-[200px]">{fn.notes}</span>}
+                              {fn.notes && <span className="text-[12px] text-slate-400 block truncate max-w-[200px]">{fn.notes}</span>}
                             </div>
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-bold text-slate-700 dark:text-slate-300">{fn.date}</p>
-                            <span className="text-[10px] text-slate-500 block">{fn.time}</span>
+                            <span className="text-[12px] text-slate-500 block">{fn.time}</span>
                           </td>
                           <td className="px-4 py-3 text-slate-500 truncate max-w-[150px]">{fn.location}</td>
                           <td className="px-4 py-3">
                             <p className="text-slate-700 dark:text-slate-300">{fn.clientName}</p>
-                            <span className="text-[10px] text-slate-500 block">{fn.clientContact}</span>
+                            <span className="text-[12px] text-slate-500 block">{fn.clientContact}</span>
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex flex-col space-y-1">
                               {(fn.functionAssignments || []).map((asn: any) => (
-                                <span key={asn.id} className="text-[10px] text-slate-600 dark:text-slate-400">
+                                <span key={asn.id} className="text-[12px] text-slate-600 dark:text-slate-400">
                                   <strong>{asn.role?.name}:</strong> {asn.employee?.name}
                                 </span>
                               ))}
                               {(fn.functionAssignments || []).length === 0 && (
-                                <span className="text-[10px] text-slate-400 italic">No staff assigned</span>
+                                <span className="text-[12px] text-slate-400 italic">No staff assigned</span>
                               )}
                             </div>
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                              fn.status === 'Scheduled' ? 'text-blue-600 bg-blue-500/10' :
+                            <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                              fn.status === 'Scheduled' ? 'text-orange-600 bg-orange-500/10' :
                               fn.status === 'Completed' ? 'text-green-600 bg-green-500/10' :
                               'text-red-500 bg-red-500/10'
                             }`}>
@@ -6839,7 +6920,7 @@ function App() {
                             <div className="flex items-center justify-end space-x-2">
                               <button
                                 onClick={() => fetchFunctionDetails(fn)}
-                                className="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-[10px] font-bold text-white rounded-lg active-shrink shadow-md transition-all cursor-pointer"
+                                className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-[12px] font-bold text-white rounded-lg active-shrink shadow-md transition-all cursor-pointer"
                               >
                                 🎯 Manage Event
                               </button>
@@ -6867,7 +6948,7 @@ function App() {
               {/* Analytics Header Cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="bg-neo shadow-neo-outset p-5 rounded-2xl border border-slate-200/5">
-                  <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider">Today's Inflow</span>
+                  <span className="text-[12px] text-slate-500 uppercase font-black tracking-wider">Today's Inflow</span>
                   <h3 className="text-lg font-black text-slate-800 dark:text-white mt-1 font-mono">
                     {activeCompany.currency || 'UGX'} {Number(incomeAnalytics?.todayTotal || 0).toLocaleString()}
                   </h3>
@@ -6876,25 +6957,25 @@ function App() {
                   </div>
                 </div>
                 <div className="bg-neo shadow-neo-outset p-5 rounded-2xl border border-slate-200/5">
-                  <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider">This Month</span>
+                  <span className="text-[12px] text-slate-500 uppercase font-black tracking-wider">This Month</span>
                   <h3 className="text-lg font-black text-slate-800 dark:text-white mt-1 font-mono">
                     {activeCompany.currency || 'UGX'} {Number(incomeAnalytics?.monthTotal || 0).toLocaleString()}
                   </h3>
                   <div className="w-full bg-slate-200/20 dark:bg-slate-800/20 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div className="bg-blue-500 h-full rounded-full w-[60%]" />
+                    <div className="bg-orange-500 h-full rounded-full w-[60%]" />
                   </div>
                 </div>
                 <div className="bg-neo shadow-neo-outset p-5 rounded-2xl border border-slate-200/5">
-                  <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider">This Year</span>
+                  <span className="text-[12px] text-slate-500 uppercase font-black tracking-wider">This Year</span>
                   <h3 className="text-lg font-black text-slate-800 dark:text-white mt-1 font-mono">
                     {activeCompany.currency || 'UGX'} {Number(incomeAnalytics?.yearTotal || 0).toLocaleString()}
                   </h3>
                   <div className="w-full bg-slate-200/20 dark:bg-slate-800/20 h-1.5 rounded-full mt-2 overflow-hidden">
-                    <div className="bg-indigo-500 h-full rounded-full w-[85%]" />
+                    <div className="bg-orange-500 h-full rounded-full w-[85%]" />
                   </div>
                 </div>
                 <div className="bg-neo shadow-neo-outset p-5 rounded-2xl border border-slate-200/5">
-                  <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider">All-Time Revenue</span>
+                  <span className="text-[12px] text-slate-500 uppercase font-black tracking-wider">All-Time Revenue</span>
                   <h3 className="text-lg font-black text-green-600 dark:text-green-400 mt-1 font-mono">
                     {activeCompany.currency || 'UGX'} {Number(incomeAnalytics?.allTimeTotal || 0).toLocaleString()}
                   </h3>
@@ -6932,11 +7013,11 @@ function App() {
                           <div className="w-full bg-slate-200/10 dark:bg-slate-800/10 h-2 rounded-full overflow-hidden">
                             <div 
                               className={`h-full rounded-full ${
-                                source === 'rental_order' ? 'bg-blue-500' :
+                                source === 'rental_order' ? 'bg-orange-500' :
                                 source === 'booking_deposit' ? 'bg-amber-500' :
                                 source === 'late_fee' ? 'bg-red-500' :
                                 source === 'damage_fee' ? 'bg-orange-500' :
-                                source === 'invoice_payment' ? 'bg-indigo-500' :
+                                source === 'invoice_payment' ? 'bg-orange-500' :
                                 'bg-slate-500'
                               }`} 
                               style={{ width: `${percent}%` }}
@@ -6978,8 +7059,8 @@ function App() {
                                 method === 'cash' ? 'bg-green-500' :
                                 method === 'check' ? 'bg-yellow-500' :
                                 method === 'credit_card' ? 'bg-purple-500' :
-                                method === 'bank_transfer' ? 'bg-blue-600' :
-                                method === 'stripe' ? 'bg-indigo-600' :
+                                method === 'bank_transfer' ? 'bg-orange-600' :
+                                method === 'stripe' ? 'bg-orange-600' :
                                 method === 'mobile_money' ? 'bg-rose-500' :
                                 'bg-slate-400'
                               }`} 
@@ -7068,14 +7149,14 @@ function App() {
                       type="date"
                       value={revenueStartDate}
                       onChange={e => setRevenueStartDate(e.target.value)}
-                      className="p-1.5 bg-neo shadow-neo-inset-sm border-none rounded-xl text-[10px] focus:outline-none cursor-pointer"
+                      className="p-1.5 bg-neo shadow-neo-inset-sm border-none rounded-xl text-[12px] focus:outline-none cursor-pointer"
                     />
                     <span>to</span>
                     <input
                       type="date"
                       value={revenueEndDate}
                       onChange={e => setRevenueEndDate(e.target.value)}
-                      className="p-1.5 bg-neo shadow-neo-inset-sm border-none rounded-xl text-[10px] focus:outline-none cursor-pointer"
+                      className="p-1.5 bg-neo shadow-neo-inset-sm border-none rounded-xl text-[12px] focus:outline-none cursor-pointer"
                     />
                   </div>
 
@@ -7090,7 +7171,7 @@ function App() {
                         setRevenueCategoryFilter('');
                         setRevenueCustomerFilter('');
                       }}
-                      className="text-[10px] font-bold text-red-500 hover:text-red-600 active-shrink transition-all px-2.5 py-1.5 rounded-xl bg-red-500/10 border border-red-500/25"
+                      className="text-[12px] font-bold text-red-500 hover:text-red-600 active-shrink transition-all px-2.5 py-1.5 rounded-xl bg-red-500/10 border border-red-500/25"
                     >
                       Clear
                     </button>
@@ -7107,7 +7188,7 @@ function App() {
                   </button>
                   <button
                     onClick={() => setShowManualIncomeModal(true)}
-                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
+                    className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
                   >
                     ➕ Record Miscellaneous Income
                   </button>
@@ -7119,7 +7200,7 @@ function App() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                      <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                         <th className="p-4">Payment Date</th>
                         <th className="p-4">Description</th>
                         <th className="p-4">Inflow Stream</th>
@@ -7134,13 +7215,13 @@ function App() {
                           <td className="p-4 font-mono">{new Date(rec.paymentDate).toLocaleDateString()}</td>
                           <td className="p-4 font-medium text-slate-700 dark:text-slate-200">{rec.description}</td>
                           <td className="p-4">
-                            <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                            <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                               rec.incomeSource === 'booking_deposit' ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20' :
                               rec.incomeSource === 'late_fee' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
                               rec.incomeSource === 'damage_fee' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
-                              rec.incomeSource === 'invoice_payment' ? 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20' :
+                              rec.incomeSource === 'invoice_payment' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
                               rec.incomeSource === 'manual' ? 'bg-slate-500/10 text-slate-500 border border-slate-500/20' :
-                              'bg-blue-500/10 text-blue-600 border border-blue-500/20'
+                              'bg-orange-500/10 text-orange-600 border border-orange-500/20'
                             }`}>
                               {rec.incomeSource.replace('_', ' ')}
                             </span>
@@ -7185,7 +7266,7 @@ function App() {
                       onClick={() => setBookkeepingSubTab(sub.id)}
                       className={`px-4 py-2 rounded-xl text-xs font-bold transition-all active-shrink ${
                         bookkeepingSubTab === sub.id
-                          ? 'bg-blue-600 text-white shadow-lg'
+                          ? 'bg-orange-600 text-white shadow-lg'
                           : 'bg-neo shadow-neo-outset-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                       }`}
                     >
@@ -7199,7 +7280,7 @@ function App() {
                   {bookkeepingSubTab === 'suppliers' && (
                     <button
                       onClick={() => setShowSupplierModal(true)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>Add Supplier</span>
@@ -7212,7 +7293,7 @@ function App() {
                         setNewPODate(new Date().toISOString().split('T')[0]);
                         setShowPOModal(true);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>Create PO</span>
@@ -7224,7 +7305,7 @@ function App() {
                         setNewExpDate(new Date().toISOString().split('T')[0]);
                         setShowExpenseModal(true);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>Log Expense</span>
@@ -7237,7 +7318,7 @@ function App() {
                         setNewPayrollEnd(new Date().toISOString().split('T')[0]);
                         setShowPayrollPeriodModal(true);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>Run Payroll</span>
@@ -7251,7 +7332,7 @@ function App() {
                 <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] font-bold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200/10 text-[12px] font-bold uppercase text-slate-500">
                         <th className="px-4 py-3">Supplier Name</th>
                         <th className="px-4 py-3">Contact Person</th>
                         <th className="px-4 py-3">Phone & Email</th>
@@ -7266,7 +7347,7 @@ function App() {
                           <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{sup.contactPerson || '—'}</td>
                           <td className="px-4 py-3 text-slate-500">
                             <p>{sup.phone || '—'}</p>
-                            <span className="text-[10px] block">{sup.email || ''}</span>
+                            <span className="text-[12px] block">{sup.email || ''}</span>
                           </td>
                           <td className="px-4 py-3 text-slate-500 truncate max-w-[200px]">{sup.address || '—'}</td>
                           <td className="px-4 py-3 text-slate-400 italic max-w-[200px] truncate">{sup.notes || '—'}</td>
@@ -7287,7 +7368,7 @@ function App() {
                 <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] font-bold uppercase text-slate-500">
+                      <tr className="border-b border-slate-200/10 text-[12px] font-bold uppercase text-slate-500">
                         <th className="px-4 py-3">PO Number</th>
                         <th className="px-4 py-3">Supplier</th>
                         <th className="px-4 py-3">Order Date</th>
@@ -7308,7 +7389,7 @@ function App() {
                           <td className="px-4 py-3">
                             <div className="flex flex-col space-y-1">
                               {(po.lineItems || []).map((li: any) => (
-                                <span key={li.id} className="text-[10px] text-slate-600 dark:text-slate-400">
+                                <span key={li.id} className="text-[12px] text-slate-600 dark:text-slate-400">
                                   {li.quantity}x {li.item?.name || li.description} (@ UGX {Number(li.unitCost).toLocaleString()})
                                 </span>
                               ))}
@@ -7318,7 +7399,7 @@ function App() {
                             UGX {Number(po.totalAmount).toLocaleString()}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                            <span className={`text-[12px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                               po.status === 'Received' ? 'text-green-600 bg-green-500/10 border border-green-500/20' :
                               po.status === 'Ordered' ? 'text-amber-500 bg-amber-500/10 border border-amber-500/20' :
                               po.status === 'Cancelled' ? 'text-red-500 bg-red-500/10 border border-red-500/20' :
@@ -7332,13 +7413,13 @@ function App() {
                               <>
                                 <button
                                   onClick={() => handleUpdatePOStatus(po.id, 'Received')}
-                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-green-600 rounded-lg active-shrink transition-all cursor-pointer"
+                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-green-600 rounded-lg active-shrink transition-all cursor-pointer"
                                 >
                                   Receive Items
                                 </button>
                                 <button
                                   onClick={() => handleUpdatePOStatus(po.id, 'Cancelled')}
-                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
+                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -7363,7 +7444,7 @@ function App() {
                   {/* Summary Metric Block */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl">
-                      <p className="text-[10px] uppercase font-bold text-slate-400">Total Operating Expenses</p>
+                      <p className="text-[12px] uppercase font-bold text-slate-400">Total Operating Expenses</p>
                       <h4 className="text-xl font-black text-slate-800 dark:text-white mt-1">
                         UGX {expenses.reduce((sum, exp) => sum + Number(exp.amount), 0).toLocaleString()}
                       </h4>
@@ -7373,7 +7454,7 @@ function App() {
                   <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200/10 text-[10px] font-bold uppercase text-slate-500">
+                        <tr className="border-b border-slate-200/10 text-[12px] font-bold uppercase text-slate-500">
                           <th className="px-4 py-3">Expense Category</th>
                           <th className="px-4 py-3">Supplier Reference</th>
                           <th className="px-4 py-3">Expense Date</th>
@@ -7389,7 +7470,7 @@ function App() {
                             <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{exp.supplier?.name || '— (Direct Out-of-pocket)'}</td>
                             <td className="px-4 py-3 font-mono">{exp.expenseDate}</td>
                             <td className="px-4 py-3">
-                              <span className="text-[10px] font-bold bg-neo shadow-neo-inset-sm px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-400">
+                              <span className="text-[12px] font-bold bg-neo shadow-neo-inset-sm px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-400">
                                 {exp.paymentMethod}
                               </span>
                             </td>
@@ -7420,19 +7501,19 @@ function App() {
                           <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase">
                             Payroll Cycle: {period.startDate} to {period.endDate}
                           </h4>
-                          <span className="text-[10px] text-slate-400">Created At: {period.createdAt?.split('T')[0] || ''}</span>
+                          <span className="text-[12px] text-slate-400">Created At: {period.createdAt?.split('T')[0] || ''}</span>
                         </div>
                         <div className="flex items-center space-x-3">
-                          <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                          <span className={`text-[12px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                             period.status === 'Paid' ? 'text-green-600 bg-green-500/10 border border-green-500/20' :
-                            'text-blue-600 bg-blue-500/10 border border-blue-500/20'
+                            'text-orange-600 bg-orange-500/10 border border-orange-500/20'
                           }`}>
                             {period.status}
                           </span>
                           {period.status === 'Open' && (
                             <button
                               onClick={() => handleUpdatePayrollPeriodStatus(period.id, 'Paid')}
-                              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] px-3 py-1 rounded-lg shadow active-shrink transition-all cursor-pointer"
+                              className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-[12px] px-3 py-1 rounded-lg shadow active-shrink transition-all cursor-pointer"
                             >
                               Approve & Close Period
                             </button>
@@ -7444,7 +7525,7 @@ function App() {
                       <div className="overflow-hidden">
                         <table className="w-full text-left">
                           <thead>
-                            <tr className="text-[9px] font-bold uppercase text-slate-400">
+                            <tr className="text-[11px] font-bold uppercase text-slate-400">
                               <th className="pb-2">Employee</th>
                               <th className="pb-2">Shift Duties / Calculation Breakdown</th>
                               <th className="pb-2 text-right">Earning Payout</th>
@@ -7456,12 +7537,12 @@ function App() {
                             {(period.payments || []).map((pay: any) => (
                               <tr key={pay.id}>
                                 <td className="py-2.5 font-bold text-slate-700 dark:text-slate-300">{pay.employee?.name}</td>
-                                <td className="py-2.5 text-[10px] text-slate-500 max-w-sm truncate italic">{pay.notes || '—'}</td>
+                                <td className="py-2.5 text-[12px] text-slate-500 max-w-sm truncate italic">{pay.notes || '—'}</td>
                                 <td className="py-2.5 text-right font-mono font-bold text-slate-800 dark:text-slate-200">
                                   UGX {Number(pay.amount).toLocaleString()}
                                 </td>
                                 <td className="py-2.5 text-center">
-                                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                                     pay.status === 'Paid' ? 'text-green-600 bg-green-500/10' : 'text-slate-500 bg-slate-500/10'
                                   }`}>
                                     {pay.status}
@@ -7475,7 +7556,7 @@ function App() {
                                         setPayEmployeeDate(new Date().toISOString().split('T')[0]);
                                         setShowPayEmployeeModal(true);
                                       }}
-                                      className="px-2 py-0.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-blue-600 rounded active-shrink transition-all cursor-pointer"
+                                      className="px-2 py-0.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-orange-600 rounded active-shrink transition-all cursor-pointer"
                                     >
                                       Record Pay
                                     </button>
@@ -7503,16 +7584,16 @@ function App() {
 
               {/* Hero Search Header */}
               <div className="relative bg-neo shadow-neo-outset rounded-3xl overflow-hidden p-8 text-center space-y-4">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 via-indigo-600/5 to-purple-600/10 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-600/10 via-orange-600/5 to-purple-600/10 pointer-events-none" />
                 <div className="relative z-10">
-                  <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600/15 border border-blue-500/20 mx-auto mb-3">
-                    <HelpCircle size={28} className="text-blue-500" />
+                  <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-600/15 border border-orange-500/20 mx-auto mb-3">
+                    <HelpCircle size={28} className="text-orange-500" />
                   </div>
                   <h2 className="text-xl font-black text-slate-800 dark:text-white">How can we help?</h2>
                   <p className="text-xs text-slate-500 mt-1">Search guides, documentation, and frequently asked questions</p>
                   <button
                     onClick={() => { setTutorialStep(0); setShowTutorial(true); }}
-                    className="mt-3 inline-flex items-center space-x-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink transition-all cursor-pointer"
+                    className="mt-3 inline-flex items-center space-x-1.5 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink transition-all cursor-pointer"
                   >
                     <span>▶</span><span>Take a Quick Tour</span>
                   </button>
@@ -7546,16 +7627,16 @@ function App() {
                     onClick={() => { setSelectedHelpCategory(null); setHelpSearch(''); }}
                     className={`p-4 rounded-2xl text-left space-y-2 active-shrink transition-all ${
                       selectedHelpCategory === null
-                        ? 'bg-blue-600 shadow-lg shadow-blue-500/25 text-white'
+                        ? 'bg-orange-600 shadow-lg shadow-orange-500/25 text-white'
                         : 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${selectedHelpCategory === null ? 'bg-white/20' : 'bg-neo shadow-neo-outset-sm'}`}>
-                      <Search size={16} className={selectedHelpCategory === null ? 'text-white' : 'text-blue-500'} />
+                      <Search size={16} className={selectedHelpCategory === null ? 'text-white' : 'text-orange-500'} />
                     </div>
                     <div>
                       <p className="text-xs font-black">All Guides</p>
-                      <p className={`text-[10px] ${selectedHelpCategory === null ? 'text-blue-100' : 'text-slate-500'}`}>{helpArticles.length} articles</p>
+                      <p className={`text-[12px] ${selectedHelpCategory === null ? 'text-orange-100' : 'text-slate-500'}`}>{helpArticles.length} articles</p>
                     </div>
                   </button>
 
@@ -7568,12 +7649,12 @@ function App() {
                         onClick={() => setSelectedHelpCategory(isActive ? null : cat.id)}
                         className={`p-4 rounded-2xl text-left space-y-2 active-shrink transition-all ${
                           isActive
-                            ? 'bg-blue-600 shadow-lg shadow-blue-500/25 text-white'
+                            ? 'bg-orange-600 shadow-lg shadow-orange-500/25 text-white'
                             : 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isActive ? 'bg-white/20' : 'bg-neo shadow-neo-outset-sm'}`}>
-                          {cat.icon === 'FileText' && <FileText size={16} className={isActive ? 'text-white' : 'text-blue-500'} />}
+                          {cat.icon === 'FileText' && <FileText size={16} className={isActive ? 'text-white' : 'text-orange-500'} />}
                           {cat.icon === 'Truck' && <Truck size={16} className={isActive ? 'text-white' : 'text-emerald-500'} />}
                           {cat.icon === 'CalendarRange' && <CalendarRange size={16} className={isActive ? 'text-white' : 'text-purple-500'} />}
                           {cat.icon === 'Building' && <Building size={16} className={isActive ? 'text-white' : 'text-amber-500'} />}
@@ -7581,7 +7662,7 @@ function App() {
                         </div>
                         <div>
                           <p className="text-xs font-black">{cat.name}</p>
-                          <p className={`text-[10px] ${isActive ? 'text-blue-100' : 'text-slate-500'}`}>{catCount} {catCount === 1 ? 'article' : 'articles'}</p>
+                          <p className={`text-[12px] ${isActive ? 'text-orange-100' : 'text-slate-500'}`}>{catCount} {catCount === 1 ? 'article' : 'articles'}</p>
                         </div>
                       </button>
                     );
@@ -7595,7 +7676,7 @@ function App() {
                   <h3 className="text-xs font-bold text-slate-500 uppercase">
                     {helpSearch ? `Search results for "${helpSearch}"` : selectedHelpCategory ? `${helpCategories.find(c => c.id === selectedHelpCategory)?.name || ''} Guides` : 'All Guides'}
                   </h3>
-                  <span className="text-[10px] text-slate-400 font-bold">{helpArticles.length} article{helpArticles.length !== 1 ? 's' : ''}</span>
+                  <span className="text-[12px] text-slate-400 font-bold">{helpArticles.length} article{helpArticles.length !== 1 ? 's' : ''}</span>
                 </div>
 
                 {helpArticles.length === 0 ? (
@@ -7616,18 +7697,18 @@ function App() {
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
-                              <p className="text-xs font-black text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{article.title}</p>
-                              <p className="text-[10px] text-slate-500 mt-1">{cat?.name || 'General'}</p>
+                              <p className="text-xs font-black text-slate-800 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">{article.title}</p>
+                              <p className="text-[12px] text-slate-500 mt-1">{cat?.name || 'General'}</p>
                             </div>
                             <div className="ml-3 w-7 h-7 rounded-lg bg-neo shadow-neo-outset-sm flex items-center justify-center shrink-0">
-                              <FileText size={12} className="text-blue-500" />
+                              <FileText size={12} className="text-orange-500" />
                             </div>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase">
                               Updated {new Date(article.updatedAt).toLocaleDateString()}
                             </span>
-                            <span className="text-[9px] text-blue-500 font-bold group-hover:underline">Read Guide →</span>
+                            <span className="text-[11px] text-orange-500 font-bold group-hover:underline">Read Guide →</span>
                           </div>
                         </button>
                       );
@@ -7681,7 +7762,7 @@ function App() {
               {supportConfigured && (
                 <div className="space-y-4">
                   <div className="flex items-center space-x-2">
-                    <LifeBuoy size={16} className="text-blue-500" />
+                    <LifeBuoy size={16} className="text-orange-500" />
                     <h3 className="text-xs font-bold text-slate-500 uppercase">Still stuck? Contact Support</h3>
                   </div>
 
@@ -7691,7 +7772,7 @@ function App() {
                     <div className="bg-neo shadow-neo-outset rounded-2xl p-5 space-y-3">
                       <div>
                         <p className="text-xs font-black text-slate-800 dark:text-white">Send us the issue</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">
+                        <p className="text-[12px] text-slate-500 mt-0.5">
                           You'll get a reference number instantly and an agent will follow up.
                           Your name, email and company are attached automatically.
                         </p>
@@ -7707,17 +7788,17 @@ function App() {
                           onChange={e => setSupportKbQuery(e.target.value)}
                           onKeyDown={e => { if (e.key === 'Enter') handleSupportKbSearch(); }}
                           onBlur={handleSupportKbSearch}
-                          className="w-full bg-neo shadow-neo-inset-sm border-none pl-8 pr-3 py-2.5 rounded-xl text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
+                          className="w-full bg-neo shadow-neo-inset-sm border-none pl-8 pr-3 py-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
                         />
                       </div>
                       {supportKbResults !== null && (
                         <div className="space-y-1.5">
                           {supportKbResults.length === 0 ? (
-                            <p className="text-[10px] text-slate-400 px-1">No known fix found — send us the details below.</p>
+                            <p className="text-[12px] text-slate-400 px-1">No known fix found — send us the details below.</p>
                           ) : supportKbResults.map((a: any) => (
                             <div key={a.id} className="bg-neo shadow-neo-inset-sm rounded-xl p-3">
-                              <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{a.title}</p>
-                              {a.solution && <p className="text-[10px] text-slate-500 mt-1 whitespace-pre-wrap">{a.solution}</p>}
+                              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{a.title}</p>
+                              {a.solution && <p className="text-[12px] text-slate-500 mt-1 whitespace-pre-wrap">{a.solution}</p>}
                             </div>
                           ))}
                         </div>
@@ -7728,20 +7809,20 @@ function App() {
                         placeholder="Subject"
                         value={supportSubject}
                         onChange={e => setSupportSubject(e.target.value)}
-                        className="w-full bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
+                        className="w-full bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
                       />
                       <textarea
                         placeholder="Describe what happened — include order or invoice numbers if relevant."
                         value={supportDescription}
                         onChange={e => setSupportDescription(e.target.value)}
                         rows={4}
-                        className="w-full bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
+                        className="w-full bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
                       />
                       <div className="flex items-center space-x-2">
                         <select
                           value={supportPriority}
                           onChange={e => setSupportPriority(e.target.value)}
-                          className="bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-[11px] text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
+                          className="bg-neo shadow-neo-inset-sm border-none px-3 py-2.5 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
                         >
                           <option value="LOW">Low</option>
                           <option value="NORMAL">Normal</option>
@@ -7751,7 +7832,7 @@ function App() {
                         <button
                           onClick={handleSubmitSupportTicket}
                           disabled={supportSubmitting}
-                          className="flex-1 flex items-center justify-center space-x-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[11px] font-bold rounded-xl active-shrink transition-all cursor-pointer"
+                          className="flex-1 flex items-center justify-center space-x-1.5 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl active-shrink transition-all cursor-pointer"
                         >
                           <Send size={12} />
                           <span>{supportSubmitting ? 'Sending...' : 'Send Request'}</span>
@@ -7763,7 +7844,7 @@ function App() {
                           {supportNotice.kind === 'ok'
                             ? <CheckCircle2 size={13} className="text-emerald-500 mt-0.5 shrink-0" />
                             : <AlertCircle size={13} className="text-red-500 mt-0.5 shrink-0" />}
-                          <p className={`text-[10px] ${supportNotice.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                          <p className={`text-[12px] ${supportNotice.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                             {supportNotice.text}
                           </p>
                         </div>
@@ -7774,7 +7855,7 @@ function App() {
                     <div className="bg-neo shadow-neo-outset rounded-2xl p-5 space-y-3">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-black text-slate-800 dark:text-white">My requests</p>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[12px] text-slate-400 font-bold">
                           {supportTickets.length} request{supportTickets.length !== 1 ? 's' : ''}
                         </span>
                       </div>
@@ -7782,7 +7863,7 @@ function App() {
                       {supportTickets.length === 0 ? (
                         <div className="text-center py-8">
                           <MessageSquare size={22} className="text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                          <p className="text-[10px] text-slate-400">No support requests yet.</p>
+                          <p className="text-[12px] text-slate-400">No support requests yet.</p>
                         </div>
                       ) : (
                         <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
@@ -7790,7 +7871,7 @@ function App() {
                             const isOpen = supportOpenRef === t.ref;
                             const statusTone =
                               t.status === 'RESOLVED' || t.status === 'CLOSED' ? 'text-emerald-500'
-                              : t.status === 'IN_PROGRESS' ? 'text-blue-500'
+                              : t.status === 'IN_PROGRESS' ? 'text-orange-500'
                               : t.status === 'WAITING' ? 'text-amber-500'
                               : 'text-slate-400';
                             return (
@@ -7801,12 +7882,12 @@ function App() {
                                 >
                                   <div className="flex items-start justify-between space-x-2">
                                     <div className="min-w-0">
-                                      <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">{t.subject}</p>
-                                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">{t.ref}</p>
+                                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{t.subject}</p>
+                                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">{t.ref}</p>
                                     </div>
                                     <div className="text-right shrink-0">
-                                      <p className={`text-[9px] font-black uppercase ${statusTone}`}>{String(t.status).replace('_', ' ')}</p>
-                                      <p className="text-[9px] text-slate-400 mt-0.5">{t.priority}</p>
+                                      <p className={`text-[11px] font-black uppercase ${statusTone}`}>{String(t.status).replace('_', ' ')}</p>
+                                      <p className="text-[11px] text-slate-400 mt-0.5">{t.priority}</p>
                                     </div>
                                   </div>
                                 </button>
@@ -7814,9 +7895,9 @@ function App() {
                                 {isOpen && (
                                   <div className="border-t border-slate-200/40 dark:border-slate-700/40 p-3 space-y-2">
                                     {supportThreadLoading ? (
-                                      <p className="text-[10px] text-slate-400 text-center py-3">Loading conversation...</p>
+                                      <p className="text-[12px] text-slate-400 text-center py-3">Loading conversation...</p>
                                     ) : !supportThread ? (
-                                      <p className="text-[10px] text-slate-400 text-center py-3">Could not load this conversation.</p>
+                                      <p className="text-[12px] text-slate-400 text-center py-3">Could not load this conversation.</p>
                                     ) : (
                                       <>
                                         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -7824,26 +7905,26 @@ function App() {
                                             <div
                                               key={i}
                                               className={`rounded-lg p-2.5 ${m.author === 'AGENT'
-                                                ? 'bg-blue-500/10 border border-blue-500/20'
+                                                ? 'bg-orange-500/10 border border-orange-500/20'
                                                 : m.author === 'SYSTEM'
                                                   ? 'bg-slate-500/5 border border-slate-500/10'
                                                   : 'bg-neo shadow-neo-outset-sm'}`}
                                             >
                                               <div className="flex items-center justify-between mb-1">
-                                                <p className="text-[9px] font-black uppercase text-slate-500">
+                                                <p className="text-[11px] font-black uppercase text-slate-500">
                                                   {m.author === 'REQUESTER' ? 'You' : m.author === 'AGENT' ? `Agent · ${m.name}` : 'Midway Support'}
                                                 </p>
-                                                <p className="text-[9px] text-slate-400">
+                                                <p className="text-[11px] text-slate-400">
                                                   {m.at ? new Date(m.at).toLocaleString() : ''}
                                                 </p>
                                               </div>
-                                              <p className="text-[10px] text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{m.body}</p>
+                                              <p className="text-[12px] text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{m.body}</p>
                                             </div>
                                           ))}
                                         </div>
 
                                         {supportThread.status === 'CLOSED' ? (
-                                          <p className="text-[10px] text-slate-400 text-center py-2">
+                                          <p className="text-[12px] text-slate-400 text-center py-2">
                                             This request is closed. Open a new one if you still need help.
                                           </p>
                                         ) : (
@@ -7854,12 +7935,12 @@ function App() {
                                               value={supportReply}
                                               onChange={e => setSupportReply(e.target.value)}
                                               onKeyDown={e => { if (e.key === 'Enter') handleSendSupportReply(); }}
-                                              className="flex-1 bg-neo shadow-neo-inset-sm border-none px-3 py-2 rounded-lg text-[10px] text-slate-800 dark:text-slate-200 focus:outline-none"
+                                              className="flex-1 bg-neo shadow-neo-inset-sm border-none px-3 py-2 rounded-lg text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none"
                                             />
                                             <button
                                               onClick={handleSendSupportReply}
                                               disabled={!supportReply.trim()}
-                                              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg active-shrink transition-all cursor-pointer"
+                                              className="px-3 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg active-shrink transition-all cursor-pointer"
                                             >
                                               <Send size={11} />
                                             </button>
@@ -7920,7 +8001,7 @@ function App() {
                       setIncidentSeverity('info');
                       setShowIncidentModal(true);
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer border-none"
+                    className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer border-none"
                   >
                     <Plus size={14} />
                     <span>Report Incident</span>
@@ -7936,27 +8017,27 @@ function App() {
                     degraded: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
                     partial_outage: 'text-orange-600 bg-orange-500/10 border-orange-500/20',
                     major_outage: 'text-red-600 bg-red-500/10 border-red-500/20',
-                    maintenance: 'text-blue-600 bg-blue-500/10 border-blue-500/20'
+                    maintenance: 'text-orange-600 bg-orange-500/10 border-orange-500/20'
                   };
                   return (
                     <div key={component.id} className="bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <h4 className="text-xs font-black text-slate-800 dark:text-white">{component.name}</h4>
-                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${statusColors[component.status] || 'text-slate-500'}`}>
+                          <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-full border ${statusColors[component.status] || 'text-slate-500'}`}>
                             {component.status.replace('_', ' ')}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{component.description}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{component.description}</p>
                       </div>
 
                       {/* Status Override Toggle */}
                       <div className="border-t border-slate-200/10 pt-3 flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Set Status</span>
+                        <span className="text-[12px] font-bold text-slate-400 uppercase">Set Status</span>
                         <select
                           value={component.status}
                           onChange={(e) => handleToggleComponentStatus(component.id, e.target.value)}
-                          className="text-[10px] font-bold p-1 px-2 rounded-lg bg-neo shadow-neo-outset border-none text-right focus:outline-none cursor-pointer text-slate-700 dark:text-slate-300"
+                          className="text-[12px] font-bold p-1 px-2 rounded-lg bg-neo shadow-neo-outset border-none text-right focus:outline-none cursor-pointer text-slate-700 dark:text-slate-300"
                         >
                           <option value="operational">Operational</option>
                           <option value="degraded">Degraded</option>
@@ -7975,13 +8056,13 @@ function App() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/10 pb-4">
                   <div>
                     <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Incidents Log & Diagnostics</h3>
-                    <p className="text-[10px] text-slate-500 mt-0.5">Historical and active system disruptions</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5">Historical and active system disruptions</p>
                   </div>
                   <div>
                     <select
                       value={selectedSystemComponent || ''}
                       onChange={(e) => setSelectedSystemComponent(e.target.value ? parseInt(e.target.value) : null)}
-                      className="bg-neo shadow-neo-outset-sm border-none p-2 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
+                      className="bg-neo shadow-neo-outset-sm border-none p-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
                     >
                       <option value="">All Components</option>
                       {systemComponents.map(c => (
@@ -7996,12 +8077,12 @@ function App() {
                     <div className="text-center py-8">
                       <CheckCircle2 className="text-green-500 mx-auto mb-2" size={24} />
                       <p className="text-xs font-bold text-slate-500">No incidents reported</p>
-                      <p className="text-[10px] text-slate-400">All components running smoothly.</p>
+                      <p className="text-[12px] text-slate-400">All components running smoothly.</p>
                     </div>
                   ) : (
                     systemIncidents.map(incident => {
                       const sevColors: Record<string, string> = {
-                        info: 'bg-blue-500/10 text-blue-600 border border-blue-500/20',
+                        info: 'bg-orange-500/10 text-orange-600 border border-orange-500/20',
                         warning: 'bg-amber-500/10 text-amber-600 border border-amber-500/20',
                         critical: 'bg-red-500/10 text-red-600 border border-red-500/20',
                         resolved: 'bg-green-500/10 text-green-600 border border-green-500/20'
@@ -8010,19 +8091,19 @@ function App() {
                         <div key={incident.id} className="bg-neo shadow-neo-inset-sm p-4 rounded-xl space-y-3">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div className="flex items-center space-x-2.5">
-                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${sevColors[incident.severity] || 'text-slate-500'}`}>
+                              <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-full ${sevColors[incident.severity] || 'text-slate-500'}`}>
                                 {incident.severity}
                               </span>
                               <h4 className="text-xs font-black text-slate-800 dark:text-slate-200">{incident.title}</h4>
                             </div>
-                            <span className="text-[10px] text-slate-500 font-mono">
+                            <span className="text-[12px] text-slate-500 font-mono">
                               {new Date(incident.createdAt).toLocaleString()}
                             </span>
                           </div>
 
                           <div className="space-y-1">
                             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{incident.message}</p>
-                            <div className="flex items-center justify-between text-[10px] text-slate-500 font-medium">
+                            <div className="flex items-center justify-between text-[12px] text-slate-500 font-medium">
                               <span>Component: <strong className="text-slate-700 dark:text-slate-300">{incident.component?.name || 'N/A'}</strong></span>
                               <span>Reporter: <strong className="text-slate-700 dark:text-slate-300 font-mono">{incident.reporter}</strong></span>
                             </div>
@@ -8032,7 +8113,7 @@ function App() {
                             <div className="border-t border-slate-200/5 pt-2.5 flex justify-end">
                               <button
                                 onClick={() => handleResolveIncident(incident.id)}
-                                className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset text-[9px] font-black text-green-600 rounded-lg active-shrink transition-all flex items-center space-x-1 border-none cursor-pointer"
+                                className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset text-[11px] font-black text-green-600 rounded-lg active-shrink transition-all flex items-center space-x-1 border-none cursor-pointer"
                               >
                                 <Check size={10} />
                                 <span>Mark Resolved</span>
@@ -8040,7 +8121,7 @@ function App() {
                             </div>
                           )}
                           {incident.severity === 'resolved' && incident.resolvedAt && (
-                            <div className="border-t border-slate-200/5 pt-2 text-[10px] text-green-600 dark:text-green-400 font-semibold flex items-center space-x-1">
+                            <div className="border-t border-slate-200/5 pt-2 text-[12px] text-green-600 dark:text-green-400 font-semibold flex items-center space-x-1">
                               <Check size={12} />
                               <span>Resolved at {new Date(incident.resolvedAt).toLocaleString()}</span>
                             </div>
@@ -8064,7 +8145,7 @@ function App() {
               <div className="space-y-8">
                 {SETTINGS_GROUPS.map(group => (
                   <div key={group.group}>
-                    <h2 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">{group.group}</h2>
+                    <h2 className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-3">{group.group}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                       {group.items.filter(item => item.key !== 'license' || !!licenseStatus?.enforced).map(item => {
                         const Icon = item.icon;
@@ -8079,9 +8160,9 @@ function App() {
                             </div>
                             <div className="min-w-0">
                               <p className="text-xs font-black text-slate-800 dark:text-white">{item.title}</p>
-                              <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">{item.description}</p>
+                              <p className="text-[12px] text-slate-500 mt-0.5 leading-snug">{item.description}</p>
                             </div>
-                            <ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-blue-500 transition-colors" />
+                            <ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-orange-500 transition-colors" />
                           </button>
                         );
                       })}
@@ -8093,7 +8174,7 @@ function App() {
               <div className="space-y-5 max-w-5xl">
                 <button
                   onClick={() => setSettingsSection(null)}
-                  className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 active-shrink transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 active-shrink transition-colors cursor-pointer"
                 >
                   <ArrowLeft size={13} /> All settings
                 </button>
@@ -8105,7 +8186,7 @@ function App() {
                 
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Default Currency</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Default Currency</label>
                     <select
                       value={bizSettings.currency}
                       onChange={e => setBizSettings(s => ({ ...s, currency: e.target.value }))}
@@ -8118,7 +8199,7 @@ function App() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Default Payment Terms</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Default Payment Terms</label>
                     <select
                       value={bizSettings.defaultPaymentTermsDays}
                       onChange={e => setBizSettings(s => ({ ...s, defaultPaymentTermsDays: parseInt(e.target.value) }))}
@@ -8131,56 +8212,56 @@ function App() {
 
                   {/* Return / reconciliation fee policy */}
                   <div className="border-t border-slate-200/10 pt-4">
-                    <p className="text-[10px] uppercase font-black text-slate-500 mb-3">Return &amp; Reconciliation Fee Policy</p>
+                    <p className="text-[12px] uppercase font-black text-slate-500 mb-3">Return &amp; Reconciliation Fee Policy</p>
                     <div className="grid grid-cols-3 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500 block">Late Fee /day (%)</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500 block">Late Fee /day (%)</label>
                         <input type="number" min={0} value={bizSettings.lateFeePercentPerDay}
                           onChange={e => setBizSettings(s => ({ ...s, lateFeePercentPerDay: Number(e.target.value) }))}
                           className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-center text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500 block">Damage Fee (%)</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500 block">Damage Fee (%)</label>
                         <input type="number" min={0} value={bizSettings.damageFeePercent}
                           onChange={e => setBizSettings(s => ({ ...s, damageFeePercent: Number(e.target.value) }))}
                           className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-center text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500 block">Lost Fee (%)</label>
+                        <label className="text-[11px] uppercase font-bold text-slate-500 block">Lost Fee (%)</label>
                         <input type="number" min={0} value={bizSettings.lostFeePercent}
                           onChange={e => setBizSettings(s => ({ ...s, lostFeePercent: Number(e.target.value) }))}
                           className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-center text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
                       </div>
                     </div>
-                    <p className="text-[9px] text-slate-400 mt-2 leading-relaxed">
+                    <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
                       Damage/Lost fees are a percentage of each item's <strong>replacement cost</strong> (e.g. a damaged item at 50% is charged half its replacement value). Late fee compounds per overdue day against the daily rate.
                     </p>
 
                     <label className="flex items-center justify-between mt-3 cursor-pointer">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">Restock returned assets to Available</span>
+                      <span className="text-[12px] uppercase font-bold text-slate-500">Restock returned assets to Available</span>
                       <input type="checkbox" checked={bizSettings.restockReturnedItems}
                         onChange={e => setBizSettings(s => ({ ...s, restockReturnedItems: e.target.checked }))}
-                        className="w-4 h-4 accent-blue-600 cursor-pointer" />
+                        className="w-4 h-4 accent-orange-600 cursor-pointer" />
                     </label>
                   </div>
 
                   <button
                     onClick={handleSaveBizSettings}
                     disabled={savingBizSettings}
-                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink transition-all cursor-pointer disabled:opacity-60">
+                    className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink transition-all cursor-pointer disabled:opacity-60">
                     {savingBizSettings ? 'Saving…' : 'Save Business Settings'}
                   </button>
 
                   <div className="border-t border-slate-200/10 pt-4 space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] uppercase font-bold text-slate-500">Subscription Status</span>
-                      <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-black uppercase">
+                      <span className="text-[12px] uppercase font-bold text-slate-500">Subscription Status</span>
+                      <span className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[12px] font-black uppercase">
                         {currentUser?.company?.plan?.name || "Enterprise Plan"}
                       </span>
                     </div>
 
                     <div className="bg-neo shadow-neo-inset-sm p-3.5 rounded-xl space-y-2 text-xs border border-transparent">
-                      <div className="flex justify-between text-[11px]">
+                      <div className="flex justify-between text-xs">
                         <span className="text-slate-500">Asset Catalog Items:</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">
                           {items.length} / {currentUser?.company?.plan?.maxItems || "5,000"}
@@ -8188,12 +8269,12 @@ function App() {
                       </div>
                       <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
                         <div 
-                          className="bg-blue-600 h-full rounded-full transition-all duration-500" 
+                          className="bg-orange-600 h-full rounded-full transition-all duration-500" 
                           style={{ width: `${Math.min(100, (items.length / (currentUser?.company?.plan?.maxItems || 5000)) * 100)}%` }}
                         />
                       </div>
 
-                      <div className="flex justify-between text-[11px] mt-1">
+                      <div className="flex justify-between text-xs mt-1">
                         <span className="text-slate-500">Users Registered:</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200">
                           {companies.length > 0 ? 1 : 1} / {currentUser?.company?.plan?.maxUsers || "50"}
@@ -8209,7 +8290,7 @@ function App() {
 
                     <button
                       onClick={() => setShowBillingModal(true)}
-                      className="w-full py-2.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-blue-600 dark:text-blue-400 rounded-xl active-shrink transition-all cursor-pointer border border-[#cbd5e1]/10 dark:border-slate-800/10"
+                      className="w-full py-2.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-orange-600 dark:text-orange-400 rounded-xl active-shrink transition-all cursor-pointer border border-[#cbd5e1]/10 dark:border-slate-800/10"
                     >
                       Manage Billing & Upgrade
                     </button>
@@ -8225,12 +8306,12 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl space-y-4">
                 <div>
                   <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase border-b border-slate-200/10 pb-2">Notifications &amp; Audit Log</h3>
-                  <p className="text-[10px] text-slate-500 mt-1">Choose which alerts appear in your bell, and review the system audit trail.</p>
+                  <p className="text-[12px] text-slate-500 mt-1">Choose which alerts appear in your bell, and review the system audit trail.</p>
                 </div>
 
                 {/* Per-user notification preferences */}
                 <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2 border border-transparent">
-                  <p className="text-[10px] uppercase font-black text-slate-500">My Alert Preferences</p>
+                  <p className="text-[12px] uppercase font-black text-slate-500">My Alert Preferences</p>
                   {([
                     ['overdue', 'Overdue rentals'],
                     ['lowStock', 'Low stock warnings'],
@@ -8239,12 +8320,12 @@ function App() {
                     ['bookings', 'New bookings'],
                   ] as const).map(([key, label]) => (
                     <label key={key} className="flex items-center justify-between cursor-pointer">
-                      <span className="text-[11px] text-slate-600 dark:text-slate-400">{label}</span>
+                      <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
                       <input
                         type="checkbox"
                         checked={notifPrefs[key] !== false}
                         onChange={e => saveNotifPref(key, e.target.checked)}
-                        className="w-4 h-4 accent-blue-600 cursor-pointer"
+                        className="w-4 h-4 accent-orange-600 cursor-pointer"
                       />
                     </label>
                   ))}
@@ -8258,14 +8339,14 @@ function App() {
                   ) : (
                     auditLogs.map((log) => (
                       <div key={log.id} className="bg-neo shadow-neo-inset-sm rounded-xl p-3 border border-transparent space-y-1.5 text-left text-xs">
-                        <div className="flex justify-between items-center text-[10px]">
-                          <span className="font-bold text-blue-600 dark:text-blue-400 uppercase">{log.action}</span>
+                        <div className="flex justify-between items-center text-[12px]">
+                          <span className="font-bold text-orange-600 dark:text-orange-400 uppercase">{log.action}</span>
                           <span className="text-slate-400">{new Date(log.createdAt).toLocaleString()}</span>
                         </div>
-                        <p className="text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
+                        <p className="text-slate-700 dark:text-slate-300 font-semibold text-xs">
                           Target: {log.modelName} ({log.objectRepr})
                         </p>
-                        <p className="text-[10px] text-slate-500 leading-relaxed font-mono bg-slate-200/10 p-1.5 rounded dark:bg-slate-800/10 select-all">
+                        <p className="text-[12px] text-slate-500 leading-relaxed font-mono bg-slate-200/10 p-1.5 rounded dark:bg-slate-800/10 select-all">
                           {log.additionalInfo}
                         </p>
                       </div>
@@ -8326,11 +8407,11 @@ function App() {
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                   <div>
                     <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Team &amp; Access</h3>
-                    <p className="text-[10px] text-slate-500 mt-0.5">Manage who can sign in and their access level. Admins see financials &amp; settings; Staff have restricted access.</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5">Manage who can sign in and their access level. Admins see financials &amp; settings; Staff have restricted access.</p>
                   </div>
                   <button
                     onClick={() => setShowAddUserModal(true)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                    className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>Add Team Member</span>
@@ -8340,7 +8421,7 @@ function App() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                      <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                         <th className="p-2.5">Name</th>
                         <th className="p-2.5">Username</th>
                         <th className="p-2.5">Email</th>
@@ -8354,7 +8435,7 @@ function App() {
                         <tr key={u.id} className="hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
                           <td className="p-2.5 font-bold text-slate-800 dark:text-slate-200">
                             {(u.firstName || '') + ' ' + (u.lastName || '')}
-                            {u.id === currentUser?.user?.id && <span className="ml-1.5 text-[9px] text-blue-500 font-black">(you)</span>}
+                            {u.id === currentUser?.user?.id && <span className="ml-1.5 text-[11px] text-orange-500 font-black">(you)</span>}
                           </td>
                           <td className="p-2.5 font-mono text-slate-500">{u.username}</td>
                           <td className="p-2.5 text-slate-500">{u.email}</td>
@@ -8362,7 +8443,7 @@ function App() {
                             <select
                               value={u.companyRoleId ?? ''}
                               onChange={(e) => handleUpdateUser(u.id, { companyRoleId: parseInt(e.target.value) })}
-                              className="bg-neo shadow-neo-inset-sm border-none px-2 py-1 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none font-bold cursor-pointer"
+                              className="bg-neo shadow-neo-inset-sm border-none px-2 py-1 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-bold cursor-pointer"
                             >
                               {!companyRoles.some(r => r.id === u.companyRoleId) && <option value="">{u.roleName || '—'}</option>}
                               {companyRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -8371,7 +8452,7 @@ function App() {
                           <td className="p-2.5 text-center">
                             <button
                               onClick={() => handleUpdateUser(u.id, { isActive: !u.isActive })}
-                              className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full cursor-pointer ${u.isActive ? 'text-green-600 bg-green-500/10 border border-green-500/20' : 'text-slate-500 bg-slate-400/10 border border-slate-400/20'}`}
+                              className={`text-[12px] font-extrabold uppercase px-2.5 py-0.5 rounded-full cursor-pointer ${u.isActive ? 'text-green-600 bg-green-500/10 border border-green-500/20' : 'text-slate-500 bg-slate-400/10 border border-slate-400/20'}`}
                             >
                               {u.isActive ? 'Active' : 'Disabled'}
                             </button>
@@ -8380,7 +8461,7 @@ function App() {
                             {u.id !== currentUser?.user?.id && (
                               <button
                                 onClick={() => handleRemoveUser(u.id, u.username)}
-                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
+                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
                               >
                                 Remove
                               </button>
@@ -8405,15 +8486,15 @@ function App() {
               <div className="lg:col-span-2 bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                   <div className="flex items-center gap-2">
-                    <ShieldAlert size={16} className="text-blue-600 dark:text-blue-400" />
+                    <ShieldAlert size={16} className="text-orange-600 dark:text-orange-400" />
                     <div>
                       <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Roles &amp; Permissions</h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Define what each role can see and do. Assign roles to team members above.</p>
+                      <p className="text-[12px] text-slate-500 mt-0.5">Define what each role can see and do. Assign roles to team members above.</p>
                     </div>
                   </div>
                   <button
                     onClick={() => openRoleEditor(null)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                    className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                   >
                     <Plus size={14} />
                     <span>New Role</span>
@@ -8429,26 +8510,26 @@ function App() {
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate flex items-center gap-1.5">
                               {r.name}
-                              {r.isSystemAdmin && <span className="text-[8px] font-black uppercase bg-blue-500/10 text-blue-600 px-1 rounded">built-in</span>}
+                              {r.isSystemAdmin && <span className="text-[11px] font-black uppercase bg-orange-500/10 text-orange-600 px-1 rounded">built-in</span>}
                             </p>
-                            <p className="text-[10px] text-slate-500 truncate">{r.description || (r.isSystemAdmin ? 'Full access to everything.' : 'Custom role')}</p>
+                            <p className="text-[12px] text-slate-500 truncate">{r.description || (r.isSystemAdmin ? 'Full access to everything.' : 'Custom role')}</p>
                           </div>
                         </div>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-[12px] text-slate-500">
                           {r.isSystemAdmin ? 'All permissions' : `${granted} permission${granted === 1 ? '' : 's'}`} · {r.memberCount} member{r.memberCount === 1 ? '' : 's'}
                         </p>
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => openRoleEditor(r)}
                             disabled={r.isSystemAdmin}
-                            className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {r.isSystemAdmin ? 'View only' : 'Edit'}
                           </button>
                           {!r.isSystemAdmin && (
                             <button
                               onClick={() => handleDeleteRole(r)}
-                              className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
+                              className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-red-500 rounded-lg active-shrink transition-all cursor-pointer"
                             >
                               Delete
                             </button>
@@ -8472,16 +8553,16 @@ function App() {
               <div className="lg:col-span-2 bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                   <div className="flex items-center gap-2">
-                    <Database size={16} className="text-blue-600 dark:text-blue-400" />
+                    <Database size={16} className="text-orange-600 dark:text-orange-400" />
                     <div>
                       <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Database Backup &amp; Restore</h3>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Automatic daily backups protect your data. Each backup is a separate timestamped file — new backups never overwrite old ones.</p>
+                      <p className="text-[12px] text-slate-500 mt-0.5">Automatic daily backups protect your data. Each backup is a separate timestamped file — new backups never overwrite old ones.</p>
                     </div>
                   </div>
                   <button
                     onClick={handleRunBackup}
                     disabled={backupBusy}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                    className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                   >
                     <Save size={14} />
                     <span>{backupBusy ? 'Working…' : 'Backup Now'}</span>
@@ -8494,23 +8575,23 @@ function App() {
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2 border border-transparent">
                         <label className="flex items-center justify-between cursor-pointer">
-                          <span className="text-[10px] uppercase font-black text-slate-500">Automatic Backup</span>
+                          <span className="text-[12px] uppercase font-black text-slate-500">Automatic Backup</span>
                           <input
                             type="checkbox"
                             checked={backupInfo.config.enabled}
                             onChange={e => handleSaveBackupConfig({ enabled: e.target.checked })}
-                            className="w-4 h-4 accent-blue-600 cursor-pointer"
+                            className="w-4 h-4 accent-orange-600 cursor-pointer"
                           />
                         </label>
-                        <p className="text-[10px] text-slate-500 leading-relaxed">Runs daily. If the app was closed at the scheduled time, it catches up next time you open it.</p>
+                        <p className="text-[12px] text-slate-500 leading-relaxed">Runs daily. If the app was closed at the scheduled time, it catches up next time you open it.</p>
                       </div>
                       <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-1 border border-transparent">
-                        <label className="text-[10px] uppercase font-black text-slate-500 flex items-center gap-1"><Clock size={11} /> Daily Time</label>
+                        <label className="text-[12px] uppercase font-black text-slate-500 flex items-center gap-1"><Clock size={11} /> Daily Time</label>
                         <select
                           value={backupInfo.config.hour}
                           onChange={e => handleSaveBackupConfig({ hour: parseInt(e.target.value) })}
                           disabled={!backupInfo.config.enabled}
-                          className="w-full bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none font-bold cursor-pointer disabled:opacity-40"
+                          className="w-full bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-bold cursor-pointer disabled:opacity-40"
                         >
                           {Array.from({ length: 24 }, (_, h) => (
                             <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>
@@ -8518,22 +8599,22 @@ function App() {
                         </select>
                       </div>
                       <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-1 border border-transparent">
-                        <label className="text-[10px] uppercase font-black text-slate-500">Keep Last</label>
+                        <label className="text-[12px] uppercase font-black text-slate-500">Keep Last</label>
                         <div className="flex items-center gap-2">
                           <input
                             type="number"
                             min={1}
                             value={backupInfo.config.retention}
                             onChange={e => handleSaveBackupConfig({ retention: Math.max(1, parseInt(e.target.value) || 1) })}
-                            className="w-16 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none font-bold"
+                            className="w-16 bg-neo shadow-neo-inset-sm border-none px-2 py-1.5 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-bold"
                           />
-                          <span className="text-[11px] text-slate-500">backups</span>
+                          <span className="text-xs text-slate-500">backups</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 leading-relaxed">Older backups beyond this are auto-removed. The most recent is always kept.</p>
+                        <p className="text-[12px] text-slate-500 leading-relaxed">Older backups beyond this are auto-removed. The most recent is always kept.</p>
                       </div>
                     </div>
 
-                    <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
+                    <p className="text-[12px] text-slate-500 flex items-center gap-1.5">
                       <span className="font-black uppercase">Folder:</span>
                       <span className="font-mono select-all break-all">{backupInfo.config.dir}</span>
                     </p>
@@ -8546,14 +8627,14 @@ function App() {
                         backupInfo.backups.map(b => (
                           <div key={b.name} className="bg-neo shadow-neo-inset-sm rounded-xl p-3 border border-transparent flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-300 truncate">{b.name}</p>
-                              <p className="text-[10px] text-slate-500">
+                              <p className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 truncate">{b.name}</p>
+                              <p className="text-[12px] text-slate-500">
                                 {new Date(b.createdAt).toLocaleString()} · {(b.size / 1024).toFixed(0)} KB
-                                <span className={`ml-2 uppercase font-black ${b.kind === 'auto' ? 'text-green-600 dark:text-green-400' : b.kind === 'prerestore' ? 'text-amber-500' : 'text-blue-500'}`}>{b.kind}</span>
+                                <span className={`ml-2 uppercase font-black ${b.kind === 'auto' ? 'text-green-600 dark:text-green-400' : b.kind === 'prerestore' ? 'text-amber-500' : 'text-orange-500'}`}>{b.kind}</span>
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <button onClick={() => handleDownloadBackup(b.name)} title="Download" className="p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-blue-500 active-shrink transition-all cursor-pointer"><Download size={13} /></button>
+                              <button onClick={() => handleDownloadBackup(b.name)} title="Download" className="p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-orange-500 active-shrink transition-all cursor-pointer"><Download size={13} /></button>
                               <button onClick={() => handleRestoreBackup(b.name)} disabled={backupBusy} title="Restore (overwrites current data)" className="p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-amber-500 active-shrink transition-all cursor-pointer disabled:opacity-40"><RotateCcw size={13} /></button>
                               <button onClick={() => handleDeleteBackup(b.name)} title="Delete" className="p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-red-500 active-shrink transition-all cursor-pointer"><Trash2 size={13} /></button>
                             </div>
@@ -8575,13 +8656,13 @@ function App() {
                 <div className="lg:col-span-2 bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                     <div className="flex items-center gap-2">
-                      <ShieldAlert size={16} className="text-blue-600 dark:text-blue-400" />
+                      <ShieldAlert size={16} className="text-orange-600 dark:text-orange-400" />
                       <div>
                         <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Desktop License</h3>
-                        <p className="text-[10px] text-slate-500 mt-0.5">This copy is licensed to one machine. {licenseStatus.message}</p>
+                        <p className="text-[12px] text-slate-500 mt-0.5">This copy is licensed to one machine. {licenseStatus.message}</p>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
+                    <span className={`text-[12px] font-black uppercase px-2.5 py-1 rounded-full ${
                       licenseStatus.state === 'licensed' ? 'text-green-600 bg-green-500/10 border border-green-500/20'
                       : licenseStatus.state === 'trial' || licenseStatus.state === 'grace' ? 'text-amber-600 bg-amber-500/10 border border-amber-500/20'
                       : 'text-red-500 bg-red-500/10 border border-red-500/20'}`}>
@@ -8591,14 +8672,14 @@ function App() {
 
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-1">
-                      <p className="text-[10px] uppercase font-black text-slate-500">Machine Fingerprint</p>
+                      <p className="text-[12px] uppercase font-black text-slate-500">Machine Fingerprint</p>
                       <div className="flex items-center justify-between gap-2">
-                        <code className="text-[11px] font-mono font-bold text-slate-800 dark:text-slate-200 select-all break-all">{licenseStatus.fingerprint}</code>
-                        <button onClick={copyFingerprint} title="Copy" className="shrink-0 p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-blue-500 active-shrink transition-all cursor-pointer"><Download size={13} /></button>
+                        <code className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 select-all break-all">{licenseStatus.fingerprint}</code>
+                        <button onClick={copyFingerprint} title="Copy" className="shrink-0 p-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-slate-500 hover:text-orange-500 active-shrink transition-all cursor-pointer"><Download size={13} /></button>
                       </div>
-                      <p className="text-[10px] text-slate-500">Give this to your vendor to get a key for this computer.</p>
+                      <p className="text-[12px] text-slate-500">Give this to your vendor to get a key for this computer.</p>
                     </div>
-                    <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-1.5 text-[11px]">
+                    <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-1.5 text-xs">
                       {licenseStatus.licensee && <div className="flex justify-between"><span className="text-slate-500">Licensed to</span><span className="font-bold text-slate-700 dark:text-slate-300">{licenseStatus.licensee}</span></div>}
                       {licenseStatus.plan && <div className="flex justify-between"><span className="text-slate-500">Plan</span><span className="font-bold text-slate-700 dark:text-slate-300">{licenseStatus.plan}</span></div>}
                       <div className="flex justify-between"><span className="text-slate-500">Expires</span><span className="font-bold text-slate-700 dark:text-slate-300">{licenseStatus.expiresAt ? new Date(licenseStatus.expiresAt).toLocaleDateString() : (licenseStatus.state === 'licensed' ? 'Never' : '—')}</span></div>
@@ -8606,7 +8687,7 @@ function App() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black text-slate-500">
+                    <label className="text-[12px] uppercase font-black text-slate-500">
                       {licenseStatus.state === 'licensed' ? 'Replace / renew license key' : 'Activate a license key'}
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -8615,12 +8696,12 @@ function App() {
                         onChange={e => setLicenseKeyInput(e.target.value)}
                         rows={2}
                         placeholder="Paste license key…"
-                        className="flex-1 bg-neo shadow-neo-inset-sm border-none rounded-xl p-3 text-[11px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
+                        className="flex-1 bg-neo shadow-neo-inset-sm border-none rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none resize-none"
                       />
                       <button
                         onClick={handleActivateLicense}
                         disabled={activatingLicense}
-                        className="sm:w-40 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink transition-all cursor-pointer"
+                        className="sm:w-40 py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink transition-all cursor-pointer"
                       >
                         {activatingLicense ? 'Activating…' : 'Activate'}
                       </button>
@@ -8650,7 +8731,7 @@ function App() {
                     onClick={() => setConsSubTab(tab.id)}
                     className={`px-4 py-2 text-xs font-bold rounded-xl active-shrink transition-all ${
                       consSubTab === tab.id 
-                        ? 'bg-neo shadow-neo-inset text-blue-600 dark:text-blue-400 font-bold' 
+                        ? 'bg-neo shadow-neo-inset text-orange-600 dark:text-orange-400 font-bold' 
                         : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
@@ -8665,7 +8746,7 @@ function App() {
                   {consSubTab === 'rentals' && (
                     <button 
                       onClick={() => setShowItemModal(true)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>New Bulk Item</span>
@@ -8676,14 +8757,14 @@ function App() {
                       onClick={() => setShowAssetModal(true)}
                       className="bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-800 dark:text-slate-200 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer border border-[#cbd5e1]/10 dark:border-slate-800/10"
                     >
-                      <Plus size={14} className="text-blue-500" />
+                      <Plus size={14} className="text-orange-500" />
                       <span>New Serialized Asset</span>
                     </button>
                   )}
                   {consSubTab === 'consumables' && (
                     <button 
                       onClick={() => setShowConsumableModal(true)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                      className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                     >
                       <Plus size={14} />
                       <span>New Consumable</span>
@@ -8722,7 +8803,7 @@ function App() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                        <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                           <th className="p-2">Name</th>
                           <th className="p-2">Category</th>
                           <th className="p-2 text-right">Daily Rate</th>
@@ -8763,7 +8844,7 @@ function App() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                        <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                           <th className="p-2">Asset Name</th>
                           <th className="p-2">Serial Number</th>
                           <th className="p-2 text-right">Daily Rate</th>
@@ -8788,9 +8869,9 @@ function App() {
                                 <select 
                                   value={asset.status} 
                                   onChange={(e) => handleUpdateAssetStatus(asset.id, e.target.value)}
-                                  className={`text-[10px] font-bold p-1 rounded-lg bg-neo shadow-neo-outset border-none text-center focus:outline-none cursor-pointer ${
+                                  className={`text-[12px] font-bold p-1 rounded-lg bg-neo shadow-neo-outset border-none text-center focus:outline-none cursor-pointer ${
                                     asset.status === 'Available' ? 'text-green-600' :
-                                    asset.status === 'Rented' ? 'text-blue-500' :
+                                    asset.status === 'Rented' ? 'text-orange-500' :
                                     asset.status === 'Maintenance' ? 'text-amber-500' :
                                     'text-red-500'
                                   }`}
@@ -8807,7 +8888,7 @@ function App() {
                                   {renderTaxUraCell({ kind: 'asset', ...(asset as any) })}
                                   <button
                                     onClick={() => handleOpenAssetMaintenance(asset)}
-                                    className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all"
+                                    className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all"
                                   >
                                     🔧 Maintenance
                                   </button>
@@ -8829,7 +8910,7 @@ function App() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                        <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                           <th className="p-2">Item Name</th>
                           <th className="p-2">SKU</th>
                           <th className="p-2">Category</th>
@@ -8873,7 +8954,7 @@ function App() {
                                 return (
                                   <div className="text-right leading-tight">
                                     <p className="font-bold text-slate-800 dark:text-slate-250">{currencySymbol} {Number(item.packagePrice).toLocaleString()} / {pkgAbbrev}</p>
-                                    <span className="text-[10px] text-slate-400 font-mono">({currencySymbol} {Number(item.unitPrice).toLocaleString()} / {pieceAbbrev})</span>
+                                    <span className="text-[12px] text-slate-400 font-mono">({currencySymbol} {Number(item.unitPrice).toLocaleString()} / {pieceAbbrev})</span>
                                   </div>
                                 );
                               }
@@ -8894,7 +8975,7 @@ function App() {
                                     {getStockQtyLabel()}
                                   </span>
                                   {isLowStock && (
-                                    <span className="text-[9px] text-red-500 block font-bold mt-1">
+                                    <span className="text-[11px] text-red-500 block font-bold mt-1">
                                       ⚠️ Low Stock Alert (Min: {item.restockLevel})
                                     </span>
                                   )}
@@ -8914,7 +8995,7 @@ function App() {
                                         setConsUseNotes('');
                                         setShowConsumableUseModal(true);
                                       }}
-                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-orange-600 rounded-lg active-shrink transition-all"
+                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-orange-600 rounded-lg active-shrink transition-all"
                                     >
                                       ✏️ Use Stock
                                     </button>
@@ -8926,7 +9007,7 @@ function App() {
                                         setConsRestockNotes('');
                                         setShowConsumableRestockModal(true);
                                       }}
-                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-blue-600 rounded-lg active-shrink transition-all"
+                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-orange-600 rounded-lg active-shrink transition-all"
                                     >
                                       📦 Restock
                                     </button>
@@ -8936,7 +9017,7 @@ function App() {
                                         await fetchConsumableLogs(item.id);
                                         setShowConsumableLogsModal(true);
                                       }}
-                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-slate-500 rounded-lg active-shrink transition-all"
+                                      className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-slate-500 rounded-lg active-shrink transition-all"
                                     >
                                       📋 Logs
                                     </button>
@@ -8966,7 +9047,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">New Employee</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Register a staff member in the directory</p>
+                <p className="text-xs text-slate-500 mt-0.5">Register a staff member in the directory</p>
               </div>
               <button
                 onClick={() => setShowEmployeeModal(false)}
@@ -8978,7 +9059,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Full Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Full Name *</label>
                 <input
                   type="text"
                   value={newEmpName}
@@ -8989,7 +9070,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Roster Designation / Role</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Roster Designation / Role</label>
                 <input
                   type="text"
                   value={newEmpRole}
@@ -9001,7 +9082,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Billing Rate to Client (UGX)</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Billing Rate to Client (UGX)</label>
                   <input
                     type="number"
                     value={newEmpBillingRate}
@@ -9010,7 +9091,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Pay Rate to Staff (UGX)</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Pay Rate to Staff (UGX)</label>
                   <input
                     type="number"
                     value={newEmpPayRate}
@@ -9021,7 +9102,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payroll Structure</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payroll Structure</label>
                 <select
                   value={newEmpPayStructure}
                   onChange={e => setNewEmpPayStructure(e.target.value)}
@@ -9043,7 +9124,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateEmployee}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Add Employee
               </button>
@@ -9059,7 +9140,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">New Job Site</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Register a job site or event location</p>
+                <p className="text-xs text-slate-500 mt-0.5">Register a job site or event location</p>
               </div>
               <button
                 onClick={() => setShowSiteModal(false)}
@@ -9071,7 +9152,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Site Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Site Name *</label>
                 <input
                   type="text"
                   value={newSiteName}
@@ -9082,7 +9163,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Address / Location</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Address / Location</label>
                 <input
                   type="text"
                   value={newSiteLocation}
@@ -9094,7 +9175,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Contact Person</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Person</label>
                   <input
                     type="text"
                     value={newSiteContactPerson}
@@ -9104,7 +9185,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Contact Tel / Email</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Tel / Email</label>
                   <input
                     type="text"
                     value={newSiteContactInfo}
@@ -9116,7 +9197,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Access Notes / Directions</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Access Notes / Directions</label>
                 <textarea
                   value={newSiteNotes}
                   onChange={e => setNewSiteNotes(e.target.value)}
@@ -9135,7 +9216,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateSite}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Add Site
               </button>
@@ -9151,7 +9232,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Assign Staff to Site</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Link an employee to this job site</p>
+                <p className="text-xs text-slate-500 mt-0.5">Link an employee to this job site</p>
               </div>
               <button
                 onClick={() => { setShowAssignSiteModal(false); setAssignSiteId(null); }}
@@ -9163,7 +9244,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Employee *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Employee *</label>
                 <select
                   value={assignSiteEmployeeId}
                   onChange={e => setAssignSiteEmployeeId(e.target.value)}
@@ -9182,15 +9263,15 @@ function App() {
                   id="primary_site"
                   checked={assignSiteIsPrimary}
                   onChange={e => setAssignSiteIsPrimary(e.target.checked)}
-                  className="accent-blue-600"
+                  className="accent-orange-600"
                 />
-                <label htmlFor="primary_site" className="text-[11px] font-bold text-slate-600 dark:text-slate-400 cursor-pointer">
+                <label htmlFor="primary_site" className="text-xs font-bold text-slate-600 dark:text-slate-400 cursor-pointer">
                   Mark as Primary Worksite
                 </label>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Assignment Notes</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Assignment Notes</label>
                 <input
                   type="text"
                   value={assignSiteNotes}
@@ -9210,7 +9291,7 @@ function App() {
               </button>
               <button
                 onClick={handleAssignSite}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Save Assignment
               </button>
@@ -9226,7 +9307,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Plan Event</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Schedule a ceremony or function setup</p>
+                <p className="text-xs text-slate-500 mt-0.5">Schedule a ceremony or function setup</p>
               </div>
               <button
                 onClick={() => setShowEventModal(false)}
@@ -9238,7 +9319,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Event / Ceremony Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Event / Ceremony Name *</label>
                 <input
                   type="text"
                   value={newEventName}
@@ -9250,7 +9331,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Scheduled Date *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Scheduled Date *</label>
                   <input
                     type="date"
                     value={newEventDate}
@@ -9259,7 +9340,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Scheduled Time</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Scheduled Time</label>
                   <input
                     type="text"
                     value={newEventTime}
@@ -9271,7 +9352,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Location / Worksite *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Location / Worksite *</label>
                 <input
                   type="text"
                   value={newEventLocation}
@@ -9283,7 +9364,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Client Contact Name</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Client Contact Name</label>
                   <input
                     type="text"
                     value={newEventClientName}
@@ -9293,7 +9374,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Client Phone / Email</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Client Phone / Email</label>
                   <input
                     type="text"
                     value={newEventClientContact}
@@ -9305,7 +9386,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Setup Instructions / Notes</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Setup Instructions / Notes</label>
                 <textarea
                   value={newEventNotes}
                   onChange={e => setNewEventNotes(e.target.value)}
@@ -9324,7 +9405,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateEvent}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Plan Event
               </button>
@@ -9340,7 +9421,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Assign Staff Role</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Assign employee shift to event</p>
+                <p className="text-xs text-slate-500 mt-0.5">Assign employee shift to event</p>
               </div>
               <button
                 onClick={() => { setShowAssignStaffModal(false); setAssignEventId(null); }}
@@ -9352,7 +9433,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Employee *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Employee *</label>
                 <select
                   value={assignEmployeeId}
                   onChange={e => setAssignEmployeeId(e.target.value)}
@@ -9366,7 +9447,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Function Role *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Function Role *</label>
                 <select
                   value={assignRoleId}
                   onChange={e => setAssignRoleId(e.target.value)}
@@ -9381,7 +9462,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Start Time</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Start Time</label>
                   <input
                     type="text"
                     value={assignStartTime}
@@ -9391,7 +9472,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">End Time</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">End Time</label>
                   <input
                     type="text"
                     value={assignEndTime}
@@ -9403,7 +9484,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Shift Instructions</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Shift Instructions</label>
                 <input
                   type="text"
                   value={assignNotes}
@@ -9423,7 +9504,7 @@ function App() {
               </button>
               <button
                 onClick={handleAssignStaff}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Assign Staff
               </button>
@@ -9439,7 +9520,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">New Supplier</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Register a supplier in the directory</p>
+                <p className="text-xs text-slate-500 mt-0.5">Register a supplier in the directory</p>
               </div>
               <button
                 onClick={() => setShowSupplierModal(false)}
@@ -9451,7 +9532,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Supplier Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Supplier Name *</label>
                 <input
                   type="text"
                   value={newSupplierName}
@@ -9462,7 +9543,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Contact Person</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Person</label>
                 <input
                   type="text"
                   value={newSupplierPerson}
@@ -9474,7 +9555,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Phone Number</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Phone Number</label>
                   <input
                     type="text"
                     value={newSupplierPhone}
@@ -9484,7 +9565,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Email Address</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Email Address</label>
                   <input
                     type="email"
                     value={newSupplierEmail}
@@ -9496,7 +9577,18 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Office Address</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Supplier TIN</label>
+                <input
+                  type="text"
+                  value={newSupplierTin}
+                  onChange={e => setNewSupplierTin(e.target.value)}
+                  placeholder="Needed when consumables bought from them are reported to URA"
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Office Address</label>
                 <input
                   type="text"
                   value={newSupplierAddress}
@@ -9507,7 +9599,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Notes / Terms</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Notes / Terms</label>
                 <textarea
                   value={newSupplierNotes}
                   onChange={e => setNewSupplierNotes(e.target.value)}
@@ -9526,7 +9618,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateSupplier}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Add Supplier
               </button>
@@ -9542,7 +9634,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Create Purchase Order</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Request catalog stock replenishment from supplier</p>
+                <p className="text-xs text-slate-500 mt-0.5">Request catalog stock replenishment from supplier</p>
               </div>
               <button
                 onClick={() => setShowPOModal(false)}
@@ -9555,7 +9647,7 @@ function App() {
             <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Supplier *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Supplier *</label>
                   <select
                     value={newPOSupplierId}
                     onChange={e => setNewPOSupplierId(e.target.value)}
@@ -9568,7 +9660,7 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">PO Number *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">PO Number *</label>
                   <input
                     type="text"
                     value={newPONumber}
@@ -9580,7 +9672,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Order Date *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Order Date *</label>
                   <input
                     type="date"
                     value={newPODate}
@@ -9589,7 +9681,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Estimated Delivery</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Estimated Delivery</label>
                   <input
                     type="date"
                     value={newPODeliveryDate}
@@ -9602,10 +9694,10 @@ function App() {
               {/* Line Items Builder */}
               <div className="border-t border-slate-200/10 pt-3 space-y-2">
                 <div className="flex justify-between items-center">
-                  <p className="text-[10px] font-bold uppercase text-slate-500">PO Line Items</p>
+                  <p className="text-[12px] font-bold uppercase text-slate-500">PO Line Items</p>
                   <button
                     onClick={() => setNewPOLineItems([...newPOLineItems, { itemId: '', description: '', quantity: 1, unitCost: 0 }])}
-                    className="text-[10px] font-bold text-blue-600 flex items-center space-x-1"
+                    className="text-[12px] font-bold text-orange-600 flex items-center space-x-1"
                   >
                     <Plus size={11} />
                     <span>Add Item Line</span>
@@ -9622,28 +9714,43 @@ function App() {
                     </button>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[9px] text-slate-400 font-bold block">Catalog Item (Optional)</label>
+                        <label className="text-[11px] text-slate-400 font-bold block">Catalog Item (Optional)</label>
                         <select
-                          value={li.itemId}
+                          value={li.consumableId ? `c:${li.consumableId}` : li.itemId ? `i:${li.itemId}` : ''}
                           onChange={e => {
-                            const val = e.target.value;
-                            const matched = items.find(it => it.id === parseInt(val));
-                            const desc = matched ? matched.name : li.description;
-                            const cost = matched ? Number(matched.unitCost) : li.unitCost;
+                            const [kind, id] = e.target.value.split(':');
                             const updated = [...newPOLineItems];
-                            updated[idx] = { ...li, itemId: val, description: desc, unitCost: cost };
+                            if (kind === 'c') {
+                              // Consumables bought in go into the stock register, and to URA as stock bought in.
+                              const c = consumables.find((x: any) => x.id === parseInt(id));
+                              updated[idx] = { ...li, itemId: '', consumableId: id, description: c ? c.name : li.description, unitCost: c ? Number(c.costPrice) || li.unitCost : li.unitCost };
+                            } else if (kind === 'i') {
+                              const matched = items.find(it => it.id === parseInt(id));
+                              updated[idx] = { ...li, itemId: id, consumableId: '', description: matched ? matched.name : li.description, unitCost: matched ? Number(matched.unitCost) : li.unitCost };
+                            } else {
+                              updated[idx] = { ...li, itemId: '', consumableId: '' };
+                            }
                             setNewPOLineItems(updated);
                           }}
-                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-[11px] text-slate-700 focus:outline-none"
+                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-xs text-slate-700 focus:outline-none"
                         >
                           <option value="">-- Direct Buy (No Catalog) --</option>
-                          {items.map(it => (
-                            <option key={it.id} value={it.id}>{it.name}</option>
-                          ))}
+                          <optgroup label="Hire items">
+                            {items.map(it => (
+                              <option key={`i${it.id}`} value={`i:${it.id}`}>{it.name}</option>
+                            ))}
+                          </optgroup>
+                          {consumables.length > 0 && (
+                            <optgroup label="Consumables">
+                              {consumables.map((c: any) => (
+                                <option key={`c${c.id}`} value={`c:${c.id}`}>{c.name}{c.efrisRegisteredAt ? ' · URA' : ''}</option>
+                              ))}
+                            </optgroup>
+                          )}
                         </select>
                       </div>
                       <div>
-                        <label className="text-[9px] text-slate-400 font-bold block">Description *</label>
+                        <label className="text-[11px] text-slate-400 font-bold block">Description *</label>
                         <input
                           type="text"
                           value={li.description}
@@ -9653,13 +9760,13 @@ function App() {
                             setNewPOLineItems(updated);
                           }}
                           placeholder="White plastic chairs..."
-                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-[11px] text-slate-700 focus:outline-none"
+                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-xs text-slate-700 focus:outline-none"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[9px] text-slate-400 font-bold block">Quantity *</label>
+                        <label className="text-[11px] text-slate-400 font-bold block">Quantity *</label>
                         <input
                           type="number"
                           value={li.quantity}
@@ -9668,11 +9775,11 @@ function App() {
                             updated[idx].quantity = parseInt(e.target.value) || 0;
                             setNewPOLineItems(updated);
                           }}
-                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-[11px] text-slate-700 focus:outline-none font-mono"
+                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-xs text-slate-700 focus:outline-none font-mono"
                         />
                       </div>
                       <div>
-                        <label className="text-[9px] text-slate-400 font-bold block">Unit Cost (UGX) *</label>
+                        <label className="text-[11px] text-slate-400 font-bold block">Unit Cost (UGX) *</label>
                         <input
                           type="number"
                           value={li.unitCost}
@@ -9681,7 +9788,7 @@ function App() {
                             updated[idx].unitCost = Number(e.target.value) || 0;
                             setNewPOLineItems(updated);
                           }}
-                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-[11px] text-slate-700 focus:outline-none font-mono"
+                          className="w-full bg-neo shadow-neo-outset border-none p-1.5 rounded-lg text-xs text-slate-700 focus:outline-none font-mono"
                         />
                       </div>
                     </div>
@@ -9690,7 +9797,7 @@ function App() {
               </div>
 
               <div className="space-y-1 border-t border-slate-200/10 pt-3">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">PO Notes / Instruction</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">PO Notes / Instruction</label>
                 <input
                   type="text"
                   value={newPONotes}
@@ -9710,7 +9817,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreatePO}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Create PO
               </button>
@@ -9726,7 +9833,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Log Expense</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Record business operating expenses</p>
+                <p className="text-xs text-slate-500 mt-0.5">Record business operating expenses</p>
               </div>
               <button
                 onClick={() => setShowExpenseModal(false)}
@@ -9739,7 +9846,7 @@ function App() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Expense Category *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Expense Category *</label>
                   <select
                     value={newExpCategory}
                     onChange={e => setNewExpCategory(e.target.value)}
@@ -9755,7 +9862,7 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Supplier Reference</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Supplier Reference</label>
                   <select
                     value={newExpSupplierId}
                     onChange={e => setNewExpSupplierId(e.target.value)}
@@ -9771,7 +9878,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Amount Paid (UGX) *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Amount Paid (UGX) *</label>
                   <input
                     type="number"
                     value={newExpAmount}
@@ -9780,7 +9887,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Expense Date *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Expense Date *</label>
                   <input
                     type="date"
                     value={newExpDate}
@@ -9791,7 +9898,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payment Method *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payment Method *</label>
                 <select
                   value={newExpPaymentMethod}
                   onChange={e => setNewExpPaymentMethod(e.target.value)}
@@ -9804,7 +9911,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Notes / Description</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Notes / Description</label>
                 <textarea
                   value={newExpNotes}
                   onChange={e => setNewExpNotes(e.target.value)}
@@ -9823,7 +9930,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateExpense}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Log Expense
               </button>
@@ -9839,7 +9946,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Run Payroll Period</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Aggregate employee shifts into a payroll run</p>
+                <p className="text-xs text-slate-500 mt-0.5">Aggregate employee shifts into a payroll run</p>
               </div>
               <button
                 onClick={() => setShowPayrollPeriodModal(false)}
@@ -9851,7 +9958,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Cycle Start Date *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Cycle Start Date *</label>
                 <input
                   type="date"
                   value={newPayrollStart}
@@ -9861,7 +9968,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Cycle End Date *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Cycle End Date *</label>
                 <input
                   type="date"
                   value={newPayrollEnd}
@@ -9880,7 +9987,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreatePayrollPeriod}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Run Shift Payroll
               </button>
@@ -9896,7 +10003,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Record Payout</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Pay worker shift wage</p>
+                <p className="text-xs text-slate-500 mt-0.5">Pay worker shift wage</p>
               </div>
               <button
                 onClick={() => { setShowPayEmployeeModal(false); setPayEmployeePaymentId(null); }}
@@ -9908,7 +10015,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payment Date *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payment Date *</label>
                 <input
                   type="date"
                   value={payEmployeeDate}
@@ -9918,7 +10025,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payout Channel *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payout Channel *</label>
                 <select
                   value={payEmployeeMethod}
                   onChange={e => setPayEmployeeMethod(e.target.value)}
@@ -9931,7 +10038,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Tx Reference / Notes</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Tx Reference / Notes</label>
                 <input
                   type="text"
                   value={payEmployeeNotes}
@@ -9951,7 +10058,7 @@ function App() {
               </button>
               <button
                 onClick={handlePayEmployee}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Confirm Payment
               </button>
@@ -9967,7 +10074,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Record Invoice Payment</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Log direct customer payout amount</p>
+                <p className="text-xs text-slate-500 mt-0.5">Log direct customer payout amount</p>
               </div>
               <button
                 onClick={() => { setShowPayInvoiceModal(false); setPayInvoiceId(null); }}
@@ -9979,7 +10086,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payment Date *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payment Date *</label>
                 <input
                   type="date"
                   value={payInvoiceDate}
@@ -9989,7 +10096,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Payment Channel *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Payment Channel *</label>
                 <select
                   value={payInvoiceMethod}
                   onChange={e => setPayInvoiceMethod(e.target.value)}
@@ -10002,7 +10109,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Amount received</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Amount received</label>
                 <input
                   type="number"
                   min={0}
@@ -10015,11 +10122,11 @@ function App() {
                   })()}
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
-                <p className="text-[9px] text-slate-400">Leave blank to settle the whole balance. A smaller figure records a part payment.</p>
+                <p className="text-[11px] text-slate-400">Leave blank to settle the whole balance. A smaller figure records a part payment.</p>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Tx Reference / notes</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Tx Reference / notes</label>
                 <input
                   type="text"
                   value={payInvoiceNotes}
@@ -10039,7 +10146,7 @@ function App() {
               </button>
               <button
                 onClick={handlePayInvoice}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Submit Payment
               </button>
@@ -10069,7 +10176,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Issue Credit Note</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Against {creditMemoInvoice.referenceNumber} · {fmtMoney(creditMemoInvoice.amount, bizSettings.currency)}
                 </p>
               </div>
@@ -10082,7 +10189,7 @@ function App() {
             </div>
 
             {creditMemoInvoice.efrisFDN && (
-              <p className="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-500/10 rounded-lg p-2.5 leading-relaxed">
+              <p className="text-[12px] text-orange-600 dark:text-orange-400 bg-orange-500/10 rounded-lg p-2.5 leading-relaxed">
                 This invoice was fiscalized with URA, so the credit note is reported to URA in the
                 same step — that is how a fiscalized invoice gets corrected.
               </p>
@@ -10090,7 +10197,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">URA reason *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">URA reason *</label>
                 <select
                   value={creditMemoCode}
                   onChange={e => setCreditMemoCode(e.target.value)}
@@ -10101,7 +10208,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Explanation</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Explanation</label>
                 <textarea
                   value={creditMemoReason}
                   onChange={e => setCreditMemoReason(e.target.value)}
@@ -10140,7 +10247,7 @@ function App() {
               <div className="flex gap-2">
                 <button
                   onClick={() => openServerPdf(`/api/invoices/${fiscalInvoice.id}/pdf`)}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white active-shrink cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white active-shrink cursor-pointer"
                 >
                   PDF
                 </button>
@@ -10171,7 +10278,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Upgrade Subscription Plan</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Select a subscription plan and complete Stripe simulation checkout</p>
+                <p className="text-xs text-slate-500 mt-0.5">Select a subscription plan and complete Stripe simulation checkout</p>
               </div>
               <button
                 onClick={() => { setShowBillingModal(false); setSelectedPlanToUpgrade(null); }}
@@ -10194,25 +10301,25 @@ function App() {
                     disabled={isActive}
                     className={`p-4 rounded-2xl text-left transition-all relative flex flex-col justify-between h-32 ${
                       isActive 
-                        ? 'bg-blue-600/5 border border-blue-500/30 shadow-none cursor-default opacity-85'
+                        ? 'bg-orange-600/5 border border-orange-500/30 shadow-none cursor-default opacity-85'
                         : isSelected
-                          ? 'bg-neo border-2 border-blue-600 shadow-neo-inset-sm'
+                          ? 'bg-neo border-2 border-orange-600 shadow-neo-inset-sm'
                           : 'bg-neo border border-transparent shadow-neo-outset hover:shadow-neo-inset-sm cursor-pointer'
                     }`}
                   >
                     {isActive && (
-                      <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-600 dark:text-blue-400 text-[8px] font-black uppercase">
+                      <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-600 dark:text-orange-400 text-[11px] font-black uppercase">
                         Active
                       </span>
                     )}
                     <div className="space-y-1">
-                      <h4 className="text-[11px] font-black text-slate-800 dark:text-white uppercase">{plan.name}</h4>
-                      <p className="text-xs font-black text-blue-600 dark:text-blue-400">
+                      <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase">{plan.name}</h4>
+                      <p className="text-xs font-black text-orange-600 dark:text-orange-400">
                         {plan.priceMonthly === 0 ? 'Free' : `UGX ${Number(plan.priceMonthly).toLocaleString()}/mo`}
                       </p>
                     </div>
 
-                    <div className="mt-2 pt-2 border-t border-slate-200/5 text-[9px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                    <div className="mt-2 pt-2 border-t border-slate-200/5 text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
                       <div>• Up to <strong className="text-slate-700 dark:text-slate-300">{plan.maxUsers || 'Unlimited'}</strong> Users</div>
                       <div>• Up to <strong className="text-slate-700 dark:text-slate-300">{plan.maxItems || 'Unlimited'}</strong> Items</div>
                     </div>
@@ -10224,13 +10331,13 @@ function App() {
             {selectedPlanToUpgrade && (
               <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-5 border border-transparent space-y-4 animate-fade-in text-left">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-slate-500">Stripe Secure Test Checkout</span>
-                  <span className="text-[9px] text-slate-400 font-medium">💳 Card Payment</span>
+                  <span className="text-[12px] uppercase font-bold text-slate-500">Stripe Secure Test Checkout</span>
+                  <span className="text-[11px] text-slate-400 font-medium">💳 Card Payment</span>
                 </div>
 
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">Cardholder Name</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">Cardholder Name</label>
                     <input
                       type="text"
                       value={stripeCardName}
@@ -10241,7 +10348,7 @@ function App() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[9px] uppercase font-bold text-slate-400">Card Number</label>
+                    <label className="text-[11px] uppercase font-bold text-slate-400">Card Number</label>
                     <div className="relative">
                       <input
                         type="text"
@@ -10251,7 +10358,7 @@ function App() {
                         maxLength={19}
                         className="w-full bg-neo shadow-neo-outset border border-slate-200/5 p-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono tracking-widest"
                       />
-                      <span className="absolute right-3 top-2 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                      <span className="absolute right-3 top-2 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                         Stripe
                       </span>
                     </div>
@@ -10259,7 +10366,7 @@ function App() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-slate-400">Expiration</label>
+                      <label className="text-[11px] uppercase font-bold text-slate-400">Expiration</label>
                       <input
                         type="text"
                         value={stripeCardExpiry}
@@ -10270,7 +10377,7 @@ function App() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-slate-400">CVC</label>
+                      <label className="text-[11px] uppercase font-bold text-slate-400">CVC</label>
                       <input
                         type="password"
                         value={stripeCardCVC}
@@ -10283,7 +10390,7 @@ function App() {
                   </div>
                 </div>
 
-                <div className="text-[10px] text-slate-500 bg-blue-500/5 p-3 rounded-xl border border-blue-500/10 leading-relaxed">
+                <div className="text-[12px] text-slate-500 bg-orange-500/5 p-3 rounded-xl border border-orange-500/10 leading-relaxed">
                   💡 <strong>Test Mode:</strong> You can use any test card details (e.g. Card: <code>4242...</code>, CVC: <code>123</code>, Exp: <code>12/28</code>) to complete the simulation upgrade.
                 </div>
               </div>
@@ -10342,7 +10449,7 @@ function App() {
                       alert(`Upgrade error: ${e.message}`);
                     }
                   }}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                  className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
                 >
                   Pay and Upgrade
                 </button>
@@ -10359,7 +10466,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white capitalize">Import {importTarget}</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Bulk import records from CSV file</p>
+                <p className="text-xs text-slate-500 mt-0.5">Bulk import records from CSV file</p>
               </div>
               <button
                 onClick={() => setShowImportModal(false)}
@@ -10370,26 +10477,26 @@ function App() {
             </div>
 
             <div className="space-y-4">
-              <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 text-[11px] text-slate-500 dark:text-slate-400 space-y-1.5 border border-transparent">
+              <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 text-xs text-slate-500 dark:text-slate-400 space-y-1.5 border border-transparent">
                 <p className="font-bold text-slate-700 dark:text-slate-300">Expected Column Headings (CSV):</p>
-                <code className="block font-mono text-[10px] bg-slate-200/20 p-1.5 rounded dark:bg-slate-800/20 text-blue-600 dark:text-blue-400 overflow-x-auto">
+                <code className="block font-mono text-[12px] bg-slate-200/20 p-1.5 rounded dark:bg-slate-800/20 text-orange-600 dark:text-orange-400 overflow-x-auto">
                   {importTarget === 'customers' && 'name,contactInfo,watchListReason,isOnWatchList'}
                   {importTarget === 'items' && 'name,category,unitOfMeasure,unitCost,unitReplacementCost,dailyRentalRate,currentStock,lowStockThreshold'}
                   {importTarget === 'assets' && 'name,assetType,serialNumber,costPrice,dailyRentalRate,replacementCost,status'}
                   {importTarget === 'consumables' && 'name,category,stockQty,restockLevel,unitPrice,costPrice,sku'}
                   {importTarget === 'employees' && 'name,role,billingRateToClient,payStructure,payRate,isActive'}
                 </code>
-                <span className="italic block mt-1 text-[10px]">Note: The first row must be the exact header row. True or false values are supported for boolean columns.</span>
+                <span className="italic block mt-1 text-[12px]">Note: The first row must be the exact header row. True or false values are supported for boolean columns.</span>
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Select CSV File</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Select CSV File</label>
                 <div className="flex items-center justify-center border border-dashed border-[#cbd5e1]/30 dark:border-slate-800/30 rounded-xl p-6 bg-neo shadow-neo-inset-sm">
                   <input
                     type="file"
                     accept=".csv,.txt"
                     onChange={handleImportFileChange}
-                    className="text-xs text-slate-500 cursor-pointer focus:outline-none file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 active-shrink"
+                    className="text-xs text-slate-500 cursor-pointer focus:outline-none file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700 active-shrink"
                   />
                 </div>
               </div>
@@ -10412,7 +10519,7 @@ function App() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => setShowCompleteFunctionModal(false)}>
           <div className="bg-neo shadow-neo-outset rounded-2xl p-6 w-full max-w-md space-y-4" onClick={e => e.stopPropagation()}>
             <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase">Mark Function Complete</h3>
-            <p className="text-[11px] text-slate-500">Add a post-event completion summary (optional). This locks the event status as Completed.</p>
+            <p className="text-xs text-slate-500">Add a post-event completion summary (optional). This locks the event status as Completed.</p>
             <textarea
               value={completionNotesInput}
               onChange={e => setCompletionNotesInput(e.target.value)}
@@ -10437,7 +10544,7 @@ function App() {
               <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase">Capture Signature</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Confirmation Type</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Confirmation Type</label>
                   <select value={signatureType} onChange={e => setSignatureType(e.target.value)}
                     className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
                     <option value="pickup">Items Pickup</option>
@@ -10446,25 +10553,25 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Signee Name</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Signee Name</label>
                   <input value={signeeName} onChange={e => setSigneeName(e.target.value)}
                     className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Signee Contact (optional)</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Signee Contact (optional)</label>
                 <input value={signeeContact} onChange={e => setSigneeContact(e.target.value)}
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Sign below</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Sign below</label>
                 <SignaturePad onChange={val => { pendingSignature = val; }} />
               </div>
               <div className="flex justify-end space-x-2">
                 <button onClick={() => setShowSignatureModal(false)} className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer">Cancel</button>
                 <button
                   onClick={() => { if (!pendingSignature) return alert('Please draw a signature first.'); handleSaveSignature(pendingSignature); }}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer"
                 >
                   Save Signature
                 </button>
@@ -10481,10 +10588,10 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase">Function Templates</h3>
-                <p className="text-[10px] text-slate-500 mt-0.5">Reusable event blueprints — save common setups and spin up new events instantly.</p>
+                <p className="text-[12px] text-slate-500 mt-0.5">Reusable event blueprints — save common setups and spin up new events instantly.</p>
               </div>
               <div className="flex items-center space-x-2">
-                <button onClick={() => setShowCreateTemplateModal(true)} className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">+ New Template</button>
+                <button onClick={() => setShowCreateTemplateModal(true)} className="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">+ New Template</button>
                 <button onClick={() => { setShowTemplatesModal(false); setCreateFromTemplateId(null); }} className="p-2 rounded-xl bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 active-shrink cursor-pointer"><X size={14} /></button>
               </div>
             </div>
@@ -10498,10 +10605,10 @@ function App() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-black text-slate-800 dark:text-slate-200">{t.name}</p>
-                        {t.description && <p className="text-[10px] text-slate-500">{t.description}</p>}
+                        {t.description && <p className="text-[12px] text-slate-500">{t.description}</p>}
                       </div>
                       <div className="flex items-center space-x-2">
-                        <button onClick={() => setCreateFromTemplateId(createFromTemplateId === t.id ? null : t.id)} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg active-shrink cursor-pointer">Use Template</button>
+                        <button onClick={() => setCreateFromTemplateId(createFromTemplateId === t.id ? null : t.id)} className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-[12px] font-bold rounded-lg active-shrink cursor-pointer">Use Template</button>
                         <button onClick={() => handleDeleteTemplate(t.id)} className="text-red-400 hover:text-red-600 cursor-pointer"><Trash2 size={14} /></button>
                       </div>
                     </div>
@@ -10509,7 +10616,7 @@ function App() {
                     {/* Template items */}
                     <div className="space-y-1.5">
                       {(t.items || []).map((ti: any) => (
-                        <div key={ti.id} className="flex items-center justify-between bg-neo shadow-neo-outset-sm px-2.5 py-1.5 rounded-lg text-[10px]">
+                        <div key={ti.id} className="flex items-center justify-between bg-neo shadow-neo-outset-sm px-2.5 py-1.5 rounded-lg text-[12px]">
                           <span className="text-slate-700 dark:text-slate-300">{ti.item?.name || ti.asset?.name} <span className="text-slate-400">x{ti.quantity}</span></span>
                           <button onClick={() => handleDeleteTemplateItem(ti.id)} className="text-red-400 hover:text-red-600 cursor-pointer"><X size={11} /></button>
                         </div>
@@ -10538,18 +10645,18 @@ function App() {
           <div className="bg-neo shadow-neo-outset rounded-2xl p-6 w-full max-w-sm space-y-4" onClick={e => e.stopPropagation()}>
             <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase">New Template</h3>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">Template Name</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Template Name</label>
               <input value={newTemplateName} onChange={e => setNewTemplateName(e.target.value)} placeholder="e.g. Standard Memorial Service"
                 className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">Description (optional)</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Description (optional)</label>
               <textarea value={newTemplateDesc} onChange={e => setNewTemplateDesc(e.target.value)} rows={2}
                 className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
             </div>
             <div className="flex justify-end space-x-2">
               <button onClick={() => setShowCreateTemplateModal(false)} className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer">Cancel</button>
-              <button onClick={handleCreateTemplate} className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Create</button>
+              <button onClick={handleCreateTemplate} className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Create</button>
             </div>
           </div>
         </div>
@@ -10563,11 +10670,11 @@ function App() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => setShowTutorial(false)}>
             <div className="bg-neo shadow-neo-outset border border-slate-200/10 rounded-2xl w-full max-w-md p-6 space-y-5 animate-fade-in" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase text-blue-500">Step {tutorialStep + 1} of {TUTORIAL_SLIDES.length}</span>
+                <span className="text-[12px] font-black uppercase text-orange-500">Step {tutorialStep + 1} of {TUTORIAL_SLIDES.length}</span>
                 <button onClick={() => setShowTutorial(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={16} /></button>
               </div>
               <div className="w-full bg-slate-200/20 dark:bg-slate-800/20 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-blue-500 h-full rounded-full transition-all duration-300" style={{ width: `${((tutorialStep + 1) / TUTORIAL_SLIDES.length) * 100}%` }} />
+                <div className="bg-orange-500 h-full rounded-full transition-all duration-300" style={{ width: `${((tutorialStep + 1) / TUTORIAL_SLIDES.length) * 100}%` }} />
               </div>
               <div className="space-y-2 min-h-[80px]">
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">{slide.title}</h3>
@@ -10587,7 +10694,7 @@ function App() {
                     setActiveTab(slide.tab);
                     setTutorialStep(s => s + 1);
                   }}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer"
+                  className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer"
                 >
                   {isLast ? 'Finish' : 'Next'}
                 </button>
@@ -10604,31 +10711,31 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase">Add Team Member</h3>
-                <p className="text-[10px] text-slate-500 mt-0.5">They can sign in immediately with these credentials.</p>
+                <p className="text-[12px] text-slate-500 mt-0.5">They can sign in immediately with these credentials.</p>
               </div>
               <button onClick={() => setShowAddUserModal(false)} className="p-2 rounded-xl bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 active-shrink cursor-pointer"><X size={14} /></button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">First Name</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">First Name</label>
                 <input value={newUser.firstName} onChange={e => setNewUser(s => ({ ...s, firstName: e.target.value }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Last Name</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Last Name</label>
                 <input value={newUser.lastName} onChange={e => setNewUser(s => ({ ...s, lastName: e.target.value }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">Email</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Email</label>
               <input type="email" value={newUser.email} onChange={e => setNewUser(s => ({ ...s, email: e.target.value }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Username</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Username</label>
                 <input value={newUser.username} onChange={e => setNewUser(s => ({ ...s, username: e.target.value }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Role</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Role</label>
                 <select value={newUser.companyRoleId ?? ''} onChange={e => setNewUser(s => ({ ...s, companyRoleId: e.target.value ? parseInt(e.target.value) : null }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer">
                   <option value="">— Select role —</option>
                   {companyRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -10636,12 +10743,12 @@ function App() {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] uppercase font-bold text-slate-500 block">Temporary Password (min 8 chars)</label>
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Temporary Password (min 8 chars)</label>
               <input type="text" value={newUser.password} onChange={e => setNewUser(s => ({ ...s, password: e.target.value }))} className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono" />
             </div>
             <div className="flex justify-end space-x-2 border-t border-slate-200/10 pt-4">
               <button onClick={() => setShowAddUserModal(false)} disabled={savingUser} className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer disabled:opacity-50">Cancel</button>
-              <button onClick={handleAddUser} disabled={savingUser} className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer disabled:opacity-60">{savingUser ? 'Adding…' : 'Add Member'}</button>
+              <button onClick={handleAddUser} disabled={savingUser} className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer disabled:opacity-60">{savingUser ? 'Adding…' : 'Add Member'}</button>
             </div>
           </div>
         </div>
@@ -10658,27 +10765,27 @@ function App() {
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Role Name</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Role Name</label>
                 <input value={roleDraft.name} onChange={e => setRoleDraft(d => ({ ...d, name: e.target.value }))} placeholder="e.g. Cashier, Store Manager" className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Description</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Description</label>
                 <input value={roleDraft.description} onChange={e => setRoleDraft(d => ({ ...d, description: e.target.value }))} placeholder="Short description" className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Permissions</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Permissions</label>
                 <div className="flex gap-2">
-                  <button onClick={() => setRoleDraft(d => { const p: any = {}; for (const m of permCatalog) { p[m.key] = {}; for (const a of m.actions) p[m.key][a] = true; } return { ...d, permissions: p }; })} className="text-[10px] font-bold text-blue-600 dark:text-blue-400 cursor-pointer hover:underline">Select all</button>
-                  <button onClick={() => setRoleDraft(d => ({ ...d, permissions: emptyMatrix() }))} className="text-[10px] font-bold text-slate-500 cursor-pointer hover:underline">Clear all</button>
+                  <button onClick={() => setRoleDraft(d => { const p: any = {}; for (const m of permCatalog) { p[m.key] = {}; for (const a of m.actions) p[m.key][a] = true; } return { ...d, permissions: p }; })} className="text-[12px] font-bold text-orange-600 dark:text-orange-400 cursor-pointer hover:underline">Select all</button>
+                  <button onClick={() => setRoleDraft(d => ({ ...d, permissions: emptyMatrix() }))} className="text-[12px] font-bold text-slate-500 cursor-pointer hover:underline">Clear all</button>
                 </div>
               </div>
               <div className="bg-neo shadow-neo-inset-sm rounded-xl p-2 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="text-[9px] text-slate-500 uppercase font-black">
+                    <tr className="text-[11px] text-slate-500 uppercase font-black">
                       <th className="p-2">Module</th>
                       {['view', 'create', 'edit', 'delete', 'manage'].map(a => <th key={a} className="p-2 text-center">{a}</th>)}
                     </tr>
@@ -10688,7 +10795,7 @@ function App() {
                       <tr key={mod.key} className="hover:bg-slate-200/5">
                         <td className="p-2 font-bold text-slate-700 dark:text-slate-300">
                           {mod.label}
-                          {mod.financial && <span className="ml-1 text-[8px] font-black uppercase text-amber-500">$</span>}
+                          {mod.financial && <span className="ml-1 text-[11px] font-black uppercase text-amber-500">$</span>}
                         </td>
                         {['view', 'create', 'edit', 'delete', 'manage'].map(a => (
                           <td key={a} className="p-2 text-center">
@@ -10697,7 +10804,7 @@ function App() {
                                 type="checkbox"
                                 checked={!!roleDraft.permissions[mod.key]?.[a]}
                                 onChange={() => toggleRolePerm(mod.key, a)}
-                                className="w-4 h-4 accent-blue-600 cursor-pointer"
+                                className="w-4 h-4 accent-orange-600 cursor-pointer"
                               />
                             ) : (
                               <span className="text-slate-300 dark:text-slate-700">·</span>
@@ -10709,12 +10816,12 @@ function App() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-[10px] text-slate-500 mt-1"><span className="text-amber-500 font-black">$</span> = financial module. Users without <strong>view</strong> see “Restricted” in place of figures.</p>
+              <p className="text-[12px] text-slate-500 mt-1"><span className="text-amber-500 font-black">$</span> = financial module. Users without <strong>view</strong> see “Restricted” in place of figures.</p>
             </div>
 
             <div className="flex justify-end space-x-2 border-t border-slate-200/10 pt-4">
               <button onClick={() => setShowRoleEditor(false)} disabled={savingRole} className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer disabled:opacity-50">Cancel</button>
-              <button onClick={handleSaveRole} disabled={savingRole} className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer disabled:opacity-60">{savingRole ? 'Saving…' : (editingRole ? 'Save Changes' : 'Create Role')}</button>
+              <button onClick={handleSaveRole} disabled={savingRole} className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer disabled:opacity-60">{savingRole ? 'Saving…' : (editingRole ? 'Save Changes' : 'Create Role')}</button>
             </div>
           </div>
         </div>
@@ -10730,13 +10837,13 @@ function App() {
               </div>
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Inactivity Warning</h3>
-                <p className="text-[11px] text-slate-500 mt-1">Your session is about to expire due to inactivity.</p>
+                <p className="text-xs text-slate-500 mt-1">Your session is about to expire due to inactivity.</p>
               </div>
             </div>
 
             <div className="bg-neo shadow-neo-inset-sm rounded-2xl p-4 border border-transparent">
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Logging out in</span>
-              <p className="text-2xl font-black font-mono text-blue-600 dark:text-blue-400 mt-1">
+              <span className="text-[12px] text-slate-400 font-bold uppercase tracking-wider block">Logging out in</span>
+              <p className="text-2xl font-black font-mono text-orange-600 dark:text-orange-400 mt-1">
                 {warningCountdown} seconds
               </p>
             </div>
@@ -10747,7 +10854,7 @@ function App() {
                   window.dispatchEvent(new Event('mousemove'));
                   setShowTimeoutWarning(false);
                 }}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer transition-all font-medium"
+                className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer transition-all font-medium"
               >
                 Stay Logged In
               </button>
@@ -10772,7 +10879,7 @@ function App() {
                 <h3 className="text-base font-black text-slate-800 dark:text-white">
                   Account Ledger: {selectedAccountDetails.customerName}
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Contact Info: {selectedAccountDetails.contactInfo || 'None provided'}
                 </p>
               </div>
@@ -10781,7 +10888,7 @@ function App() {
                   onClick={() => {
                     setActiveStatementToPrint(selectedAccountDetails);
                   }}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all"
+                  className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all"
                 >
                   Print Statement
                 </button>
@@ -10801,19 +10908,19 @@ function App() {
             {/* Account Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="bg-neo shadow-neo-inset-sm p-4 rounded-2xl">
-                <p className="text-[10px] text-slate-400 font-bold uppercase">Outstanding Balance</p>
+                <p className="text-[12px] text-slate-400 font-bold uppercase">Outstanding Balance</p>
                 <p className={`text-xl font-black font-mono mt-1 ${Number(selectedAccountDetails.account.totalOutstanding) > 0 ? 'text-red-500' : 'text-green-600'}`}>
                   {companyCurrency} {Number(selectedAccountDetails.account.totalOutstanding).toLocaleString()}
                 </p>
               </div>
               <div className="bg-neo shadow-neo-inset-sm p-4 rounded-2xl">
-                <p className="text-[10px] text-slate-400 font-bold uppercase">Overdue Balance</p>
+                <p className="text-[12px] text-slate-400 font-bold uppercase">Overdue Balance</p>
                 <p className={`text-xl font-black font-mono mt-1 ${Number(selectedAccountDetails.account.totalOverdue) > 0 ? 'text-amber-500' : 'text-slate-400'}`}>
                   {companyCurrency} {Number(selectedAccountDetails.account.totalOverdue).toLocaleString()}
                 </p>
               </div>
               <div className="bg-neo shadow-neo-inset-sm p-4 rounded-2xl">
-                <p className="text-[10px] text-slate-400 font-bold uppercase">Credit Limit & Utilization</p>
+                <p className="text-[12px] text-slate-400 font-bold uppercase">Credit Limit & Utilization</p>
                 <p className="text-xl font-black font-mono mt-1 text-slate-800 dark:text-slate-200">
                   {Number(selectedAccountDetails.account.creditLimit) > 0 
                     ? `${companyCurrency} ${Number(selectedAccountDetails.account.creditLimit).toLocaleString()}` 
@@ -10828,16 +10935,16 @@ function App() {
               
               {/* Aging Breakdown Bar */}
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[10px] font-bold text-slate-500">
+                <div className="flex justify-between text-[12px] font-bold text-slate-500">
                   <span>Aging Analysis</span>
                   <span>Total outstanding: {companyCurrency} {Number(selectedAccountDetails.account.totalOutstanding).toLocaleString()}</span>
                 </div>
-                <div className="h-4 w-full bg-slate-200/20 rounded-full overflow-hidden flex font-bold text-[9px] text-white text-center">
+                <div className="h-4 w-full bg-slate-200/20 rounded-full overflow-hidden flex font-bold text-[11px] text-white text-center">
                   {Number(selectedAccountDetails.account.totalOutstanding) > 0 ? (
                     <>
                       {Number(selectedAccountDetails.account.currentBalance) > 0 && (
                         <div
-                          className="bg-blue-500 flex items-center justify-center transition-all"
+                          className="bg-orange-500 flex items-center justify-center transition-all"
                           style={{ width: `${(Number(selectedAccountDetails.account.currentBalance) / Number(selectedAccountDetails.account.totalOutstanding)) * 100}%` }}
                           title={`Current: ${Number(selectedAccountDetails.account.currentBalance).toLocaleString()}`}
                         >
@@ -10878,9 +10985,9 @@ function App() {
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-4 gap-2 pt-1.5 text-[10px] font-bold text-slate-500 text-center">
+                <div className="grid grid-cols-4 gap-2 pt-1.5 text-[12px] font-bold text-slate-500 text-center">
                   <div className="flex flex-col border-r border-slate-200/10">
-                    <span className="text-blue-500">Current (0-30d)</span>
+                    <span className="text-orange-500">Current (0-30d)</span>
                     <span className="font-mono text-slate-700 dark:text-slate-300">{companyCurrency} {Number(selectedAccountDetails.account.currentBalance).toLocaleString()}</span>
                   </div>
                   <div className="flex flex-col border-r border-slate-200/10">
@@ -10905,13 +11012,13 @@ function App() {
                 <div className="flex space-x-3">
                   <button
                     onClick={() => setEditingSettings(false)}
-                    className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${!editingSettings ? 'bg-neo shadow-neo-inset text-blue-600 dark:text-blue-400' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${!editingSettings ? 'bg-neo shadow-neo-inset text-orange-600 dark:text-orange-400' : 'text-slate-500 hover:text-slate-700'}`}
                   >
                     Ledger Transactions
                   </button>
                   <button
                     onClick={() => setEditingSettings(true)}
-                    className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${editingSettings ? 'bg-neo shadow-neo-inset text-blue-600 dark:text-blue-400' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${editingSettings ? 'bg-neo shadow-neo-inset text-orange-600 dark:text-orange-400' : 'text-slate-500 hover:text-slate-700'}`}
                   >
                     Account Settings
                   </button>
@@ -10931,7 +11038,7 @@ function App() {
                 <div className="bg-neo shadow-neo-inset-sm border border-slate-200/5 rounded-2xl overflow-hidden max-h-96 overflow-y-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                      <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                         <th className="p-3">Date</th>
                         <th className="p-3">Type</th>
                         <th className="p-3">Reference</th>
@@ -10949,14 +11056,14 @@ function App() {
 
                         return (
                           <tr key={tx.id} className="hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
-                            <td className="p-3 font-mono text-[10px]">
+                            <td className="p-3 font-mono text-[12px]">
                               {new Date(tx.createdAt).toLocaleDateString()}
                             </td>
                             <td className="p-3">
-                              <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                                tx.transactionType === 'invoice' ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20' :
+                              <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                                tx.transactionType === 'invoice' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
                                 tx.transactionType === 'payment' ? 'bg-green-500/10 text-green-500 border border-green-500/20' :
-                                tx.transactionType === 'credit_memo' ? 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20' :
+                                tx.transactionType === 'credit_memo' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
                                 tx.transactionType === 'booking_deposit' ? 'bg-green-500/10 text-green-500 border border-green-500/20' :
                                 tx.transactionType === 'late_fee' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' :
                                 'bg-slate-500/10 text-slate-500 border border-slate-500/20'
@@ -10964,7 +11071,7 @@ function App() {
                                 {tx.transactionType.replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="p-3 font-mono text-[10px]">{tx.referenceNumber || '—'}</td>
+                            <td className="p-3 font-mono text-[12px]">{tx.referenceNumber || '—'}</td>
                             <td className="p-3 text-slate-600 dark:text-slate-300 font-medium">{tx.description}</td>
                             <td className="p-3 text-right font-mono text-red-500 font-bold">
                               {isDebit ? `${companyCurrency} ${amount.toLocaleString()}` : ''}
@@ -10994,7 +11101,7 @@ function App() {
                   <h4 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">Account Configurations</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Credit Limit ({companyCurrency})</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Credit Limit ({companyCurrency})</label>
                       <input
                         type="number"
                         placeholder="0 = Unlimited Credit Limit"
@@ -11004,7 +11111,7 @@ function App() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Payment Terms (Net Days)</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Payment Terms (Net Days)</label>
                       <input
                         type="number"
                         placeholder="e.g. 30 for Net 30"
@@ -11023,7 +11130,7 @@ function App() {
                     </button>
                     <button
                       onClick={handleUpdateAccountSettings}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all"
+                      className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all"
                     >
                       Save Configuration
                     </button>
@@ -11042,7 +11149,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Post Account Adjustment</h3>
-                <p className="text-[10px] text-slate-500 mt-0.5">Applies a debit or credit directly to the customer ledger</p>
+                <p className="text-[12px] text-slate-500 mt-0.5">Applies a debit or credit directly to the customer ledger</p>
               </div>
               <button
                 onClick={() => setShowManualAdjustmentModal(false)}
@@ -11054,7 +11161,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Adjustment Type</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Adjustment Type</label>
                 <select
                   value={adjType}
                   onChange={e => setAdjType(e.target.value as any)}
@@ -11071,7 +11178,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Amount ({companyCurrency}) *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Amount ({companyCurrency}) *</label>
                 <input
                   type="number"
                   placeholder="e.g. 50000"
@@ -11082,7 +11189,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Description *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Description *</label>
                 <input
                   type="text"
                   placeholder="Reason for adjustment…"
@@ -11094,7 +11201,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Reference #</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Reference #</label>
                   <input
                     type="text"
                     placeholder="e.g. ADJ-901"
@@ -11104,7 +11211,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Due Date (Debits only)</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Due Date (Debits only)</label>
                   <input
                     type="date"
                     value={adjDueDate}
@@ -11142,7 +11249,7 @@ function App() {
             <div className="flex space-x-3">
               <button
                 onClick={() => window.print()}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink cursor-pointer transition-all"
+                className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg active-shrink cursor-pointer transition-all"
               >
                 🖨 Print Statement
               </button>
@@ -11160,7 +11267,7 @@ function App() {
             {/* Header info */}
             <div className="flex justify-between items-start border-b border-slate-300 dark:border-slate-800 pb-6">
               <div className="space-y-1">
-                <div className="text-2xl font-black text-blue-600">{activeCompany.name}</div>
+                <div className="text-2xl font-black text-orange-600">{activeCompany.name}</div>
                 <p className="text-xs text-slate-500">Corporate Rental & Assets Engine</p>
                 <p className="text-xs text-slate-500">Locale: {currentUser?.company?.country || 'UG'}</p>
               </div>
@@ -11174,12 +11281,12 @@ function App() {
             {/* Billing Address Details */}
             <div className="grid grid-cols-2 gap-6 text-xs">
               <div>
-                <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">Statement Issued To</p>
+                <p className="text-[12px] text-slate-400 font-black uppercase tracking-wider">Statement Issued To</p>
                 <div className="font-bold mt-1 text-slate-900 dark:text-slate-100">{activeStatementToPrint.customerName}</div>
                 <p className="mt-1 text-slate-500 font-medium">{activeStatementToPrint.contactInfo || 'No contact details available'}</p>
               </div>
               <div>
-                <p className="text-[10px] text-slate-400 font-black uppercase tracking-wider">Account Terms Summary</p>
+                <p className="text-[12px] text-slate-400 font-black uppercase tracking-wider">Account Terms Summary</p>
                 <div className="grid grid-cols-2 gap-y-1 mt-1 text-slate-500">
                   <span>Base Currency:</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">{companyCurrency}</span>
@@ -11198,19 +11305,19 @@ function App() {
             {/* Financial Summary */}
             <div className="grid grid-cols-3 gap-4 bg-slate-100/50 dark:bg-slate-800/30 p-4 rounded-xl text-center border border-slate-200/10">
               <div>
-                <div className="text-[10px] text-slate-400 uppercase font-black">Outstanding Balance</div>
+                <div className="text-[12px] text-slate-400 uppercase font-black">Outstanding Balance</div>
                 <div className={`text-base font-black font-mono mt-1 ${Number(activeStatementToPrint.account.totalOutstanding) > 0 ? 'text-red-500' : 'text-green-600'}`}>
                   {companyCurrency} {Number(activeStatementToPrint.account.totalOutstanding).toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 uppercase font-black">Overdue Balance</div>
+                <div className="text-[12px] text-slate-400 uppercase font-black">Overdue Balance</div>
                 <div className={`text-base font-black font-mono mt-1 ${Number(activeStatementToPrint.account.totalOverdue) > 0 ? 'text-amber-500' : 'text-slate-400'}`}>
                   {companyCurrency} {Number(activeStatementToPrint.account.totalOverdue).toLocaleString()}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400 uppercase font-black">Last Payment Received</div>
+                <div className="text-[12px] text-slate-400 uppercase font-black">Last Payment Received</div>
                 <div className="text-base font-black font-mono mt-1 text-slate-800 dark:text-slate-200">
                   {activeStatementToPrint.account.lastPaymentDate 
                     ? `${companyCurrency} ${Number(activeStatementToPrint.account.lastPaymentAmount).toLocaleString()}` 
@@ -11221,22 +11328,22 @@ function App() {
 
             {/* Aging breakdown table */}
             <div className="space-y-2">
-              <h4 className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Balances Aging Bucket Analysis</h4>
+              <h4 className="text-[12px] text-slate-400 uppercase font-black tracking-wider">Balances Aging Bucket Analysis</h4>
               <div className="grid grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-800/10 p-3 rounded-lg border border-slate-200/10 text-center text-xs font-medium">
                 <div className="flex flex-col border-r border-slate-200/10">
-                  <span className="text-blue-500 text-[10px] font-bold">Current (0-30d)</span>
+                  <span className="text-orange-500 text-[12px] font-bold">Current (0-30d)</span>
                   <span className="font-mono mt-0.5 text-slate-700 dark:text-slate-300 font-bold">{companyCurrency} {Number(activeStatementToPrint.account.currentBalance).toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col border-r border-slate-200/10">
-                  <span className="text-amber-500 text-[10px] font-bold">31-60 Days</span>
+                  <span className="text-amber-500 text-[12px] font-bold">31-60 Days</span>
                   <span className="font-mono mt-0.5 text-slate-700 dark:text-slate-300 font-bold">{companyCurrency} {Number(activeStatementToPrint.account.balance31_60).toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col border-r border-slate-200/10">
-                  <span className="text-orange-500 text-[10px] font-bold">61-90 Days</span>
+                  <span className="text-orange-500 text-[12px] font-bold">61-90 Days</span>
                   <span className="font-mono mt-0.5 text-slate-700 dark:text-slate-300 font-bold">{companyCurrency} {Number(activeStatementToPrint.account.balance61_90).toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-red-500 text-[10px] font-bold">90+ Days</span>
+                  <span className="text-red-500 text-[12px] font-bold">90+ Days</span>
                   <span className="font-mono mt-0.5 text-slate-700 dark:text-slate-300 font-bold">{companyCurrency} {Number(activeStatementToPrint.account.balanceOver90).toLocaleString()}</span>
                 </div>
               </div>
@@ -11244,10 +11351,10 @@ function App() {
 
             {/* Itemized transaction list */}
             <div className="space-y-3">
-              <h4 className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Itemized Transactions Details</h4>
+              <h4 className="text-[12px] text-slate-400 uppercase font-black tracking-wider">Itemized Transactions Details</h4>
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-300 text-slate-400 font-black uppercase text-[9px]">
+                  <tr className="border-b border-slate-300 text-slate-400 font-black uppercase text-[11px]">
                     <th className="py-2">Date</th>
                     <th className="py-2">Type</th>
                     <th className="py-2">Reference</th>
@@ -11262,9 +11369,9 @@ function App() {
                     const amount = Number(tx.amount);
                     return (
                       <tr key={tx.id} className="text-slate-700 dark:text-slate-300">
-                        <td className="py-2.5 font-mono text-[10px]">{new Date(tx.createdAt).toLocaleDateString()}</td>
-                        <td className="py-2.5 uppercase font-bold text-[9px]">{tx.transactionType.replace('_', ' ')}</td>
-                        <td className="py-2.5 font-mono text-[10px]">{tx.referenceNumber || '—'}</td>
+                        <td className="py-2.5 font-mono text-[12px]">{new Date(tx.createdAt).toLocaleDateString()}</td>
+                        <td className="py-2.5 uppercase font-bold text-[11px]">{tx.transactionType.replace('_', ' ')}</td>
+                        <td className="py-2.5 font-mono text-[12px]">{tx.referenceNumber || '—'}</td>
                         <td className="py-2.5 text-slate-500 font-medium">{tx.description}</td>
                         <td className="py-2.5 text-right font-mono font-bold text-red-500">
                           {amount > 0 ? `${companyCurrency} ${amount.toLocaleString()}` : ''}
@@ -11283,7 +11390,7 @@ function App() {
             </div>
 
             {/* Corporate footer details */}
-            <div className="border-t border-slate-300 dark:border-slate-800 pt-6 text-[10px] text-slate-400 text-center">
+            <div className="border-t border-slate-300 dark:border-slate-800 pt-6 text-[12px] text-slate-400 text-center">
               <p>For any queries regarding this account statement, please contact the finance division of {activeCompany.name}.</p>
               <p className="mt-1">Generated dynamically using YourHires Rebuild Core accounting ledger database modules.</p>
             </div>
@@ -11300,7 +11407,7 @@ function App() {
                 <h3 className="text-base font-black text-slate-800 dark:text-white">
                   Asset Maintenance Log: {selectedAssetForMaintenance.name}
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Serial Number: {selectedAssetForMaintenance.serialNumber} | Current Status: <strong className="text-amber-500">{selectedAssetForMaintenance.status}</strong>
                 </p>
               </div>
@@ -11321,7 +11428,7 @@ function App() {
                 <h4 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">Schedule Servicing</h4>
                 <div className="space-y-3 text-xs">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500">Event Title *</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500">Event Title *</label>
                     <input
                       type="text"
                       placeholder="e.g. Annual Calibration"
@@ -11331,7 +11438,7 @@ function App() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500">Description</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500">Description</label>
                     <textarea
                       placeholder="Details of repair work…"
                       value={maintDescription}
@@ -11342,27 +11449,27 @@ function App() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500">Start Time *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500">Start Time *</label>
                       <input
                         type="datetime-local"
                         value={maintStartTime}
                         onChange={e => setMaintStartTime(e.target.value)}
-                        className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[10px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                        className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500">End Time *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500">End Time *</label>
                       <input
                         type="datetime-local"
                         value={maintEndTime}
                         onChange={e => setMaintEndTime(e.target.value)}
-                        className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[10px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                        className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500">Initial Status</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500">Initial Status</label>
                       <select
                         value={maintStatus}
                         onChange={e => setMaintStatus(e.target.value)}
@@ -11373,7 +11480,7 @@ function App() {
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500">Est. Cost (UGX)</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500">Est. Cost (UGX)</label>
                       <input
                         type="number"
                         placeholder="0"
@@ -11384,7 +11491,7 @@ function App() {
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500">Notes</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500">Notes</label>
                     <input
                       type="text"
                       placeholder="e.g. Send to technician"
@@ -11395,7 +11502,7 @@ function App() {
                   </div>
                   <button
                     onClick={handleScheduleMaintenance}
-                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all mt-2"
+                    className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all mt-2"
                   >
                     Log Servicing Event
                   </button>
@@ -11410,7 +11517,7 @@ function App() {
                     <div key={evt.id} className="bg-neo shadow-neo-inset-sm p-4 rounded-xl border border-slate-200/5 text-xs space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800 dark:text-slate-200">{evt.title}</span>
-                        <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                        <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                           evt.status === 'Completed' ? 'bg-green-500/10 text-green-600 border border-green-500/20' :
                           evt.status === 'in_progress' ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20' :
                           'bg-slate-500/10 text-slate-600 border border-slate-500/20'
@@ -11419,7 +11526,7 @@ function App() {
                         </span>
                       </div>
                       <p className="text-slate-500">{evt.description || 'No description provided.'}</p>
-                      <div className="grid grid-cols-2 gap-y-1 text-[10px] text-slate-400 font-medium">
+                      <div className="grid grid-cols-2 gap-y-1 text-[12px] text-slate-400 font-medium">
                         <span>Start: {new Date(evt.startTime).toLocaleString()}</span>
                         <span>End: {new Date(evt.endTime).toLocaleString()}</span>
                         <span>Cost: <strong className="text-slate-600 dark:text-slate-300 font-mono">UGX {Number(evt.cost).toLocaleString()}</strong></span>
@@ -11429,7 +11536,7 @@ function App() {
                         <div className="flex justify-end pt-1">
                           <button
                             onClick={() => handleCompleteMaintenance(evt.id)}
-                            className="px-3 py-1 bg-green-600 hover:bg-green-700 text-[10px] text-white font-bold rounded-lg active-shrink transition-all"
+                            className="px-3 py-1 bg-green-600 hover:bg-green-700 text-[12px] text-white font-bold rounded-lg active-shrink transition-all"
                           >
                             Mark Completed
                           </button>
@@ -11455,9 +11562,9 @@ function App() {
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-4 shrink-0">
               <div>
-                <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider">Event Cockpit View</span>
+                <span className="text-[12px] text-orange-600 dark:text-orange-400 font-bold uppercase tracking-wider">Event Cockpit View</span>
                 <h3 className="text-base font-black text-slate-800 dark:text-white mt-0.5">{selectedFunctionEvent.name}</h3>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-xs text-slate-500 font-medium">
                   {selectedFunctionEvent.date} @ {selectedFunctionEvent.time} | Client: {selectedFunctionEvent.clientName} ({selectedFunctionEvent.clientContact})
                 </p>
               </div>
@@ -11465,7 +11572,7 @@ function App() {
                 {selectedFunctionEvent.status !== 'Completed' && selectedFunctionEvent.status !== 'Cancelled' && (
                   <button
                     onClick={() => setShowCompleteFunctionModal(true)}
-                    className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-[11px] font-bold rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                    className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                   >
                     <CheckCircle2 size={14} />
                     <span>Mark Complete</span>
@@ -11473,14 +11580,14 @@ function App() {
                 )}
                 <button
                   onClick={() => { setSignatureType('function'); setShowSignatureModal(true); }}
-                  className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset text-[11px] font-bold text-slate-600 dark:text-slate-400 rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                  className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset text-xs font-bold text-slate-600 dark:text-slate-400 rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                 >
                   <span>✍️</span>
                   <span>Capture Signature</span>
                 </button>
                 <button
                   onClick={handlePrintBEO}
-                  className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset text-[11px] font-bold text-blue-600 dark:text-blue-400 rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
+                  className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset text-xs font-bold text-orange-600 dark:text-orange-400 rounded-xl flex items-center space-x-1.5 active-shrink transition-all cursor-pointer"
                 >
                   <span>📋</span>
                   <span>Print BEO Sheet</span>
@@ -11498,7 +11605,7 @@ function App() {
             </div>
 
             {selectedFunctionEvent.status === 'Completed' && (
-              <div className="flex items-center space-x-2 bg-green-500/10 border border-green-500/20 rounded-xl p-3 text-[11px] text-green-700 dark:text-green-400 shrink-0">
+              <div className="flex items-center space-x-2 bg-green-500/10 border border-green-500/20 rounded-xl p-3 text-xs text-green-700 dark:text-green-400 shrink-0">
                 <CheckCircle2 size={14} className="shrink-0" />
                 <span>Completed {selectedFunctionEvent.completedAt ? `on ${new Date(selectedFunctionEvent.completedAt).toLocaleDateString()}` : ''}{selectedFunctionEvent.completionNotes ? ` — ${selectedFunctionEvent.completionNotes}` : ''}</span>
               </div>
@@ -11519,7 +11626,7 @@ function App() {
                   onClick={() => setActiveFunctionTab(tab.id)}
                   className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                     activeFunctionTab === tab.id 
-                      ? 'bg-neo shadow-neo-inset text-blue-600 dark:text-blue-400' 
+                      ? 'bg-neo shadow-neo-inset text-orange-600 dark:text-orange-400' 
                       : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >
@@ -11541,7 +11648,7 @@ function App() {
                         setAssignEventId(selectedFunctionEvent.id);
                         setShowAssignStaffModal(true);
                       }}
-                      className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer"
+                      className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer"
                     >
                       Assign Staff Member
                     </button>
@@ -11550,7 +11657,7 @@ function App() {
                   <div className="bg-neo shadow-neo-inset-sm border border-slate-200/5 rounded-2xl overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                        <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                           <th className="p-3">Staff Name</th>
                           <th className="p-3">Assigned Role</th>
                           <th className="p-3">Status</th>
@@ -11563,7 +11670,7 @@ function App() {
                             <td className="p-3 font-bold text-slate-700 dark:text-slate-300">{asn.employee?.name}</td>
                             <td className="p-3 font-medium text-slate-500">{asn.role?.name}</td>
                             <td className="p-3">
-                              <span className="text-[10px] font-bold text-slate-600">{asn.status}</span>
+                              <span className="text-[12px] font-bold text-slate-600">{asn.status}</span>
                             </td>
                             <td className="p-3 text-right">
                               <button
@@ -11607,7 +11714,7 @@ function App() {
                     <h4 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">Reserve Equipment & Fleet Assets</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Inventory Type</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Inventory Type</label>
                         <select
                           value={reserveType}
                           onChange={e => setReserveType(e.target.value as any)}
@@ -11621,7 +11728,7 @@ function App() {
 
                       {reserveType === 'item' ? (
                         <div className="space-y-1">
-                          <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Item</label>
+                          <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Item</label>
                           <select
                             value={reserveItemId}
                             onChange={e => setReserveItemId(e.target.value)}
@@ -11635,7 +11742,7 @@ function App() {
                         </div>
                       ) : reserveType === 'asset' ? (
                         <div className="space-y-1">
-                          <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Serialized Asset</label>
+                          <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Serialized Asset</label>
                           <select
                             value={reserveAssetId}
                             onChange={e => setReserveAssetId(e.target.value)}
@@ -11650,7 +11757,7 @@ function App() {
                       ) : (
                         <>
                           <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Consumable</label>
+                            <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Consumable</label>
                             <select
                               value={reserveConsumableId}
                               onChange={e => {
@@ -11675,7 +11782,7 @@ function App() {
                             if (!selectedCons) return null;
                             return (
                               <div className="space-y-1 col-span-1 md:col-span-2">
-                                <label className="text-[10px] uppercase font-bold text-slate-500 block">Select Unit of Measure</label>
+                                <label className="text-[12px] uppercase font-bold text-slate-500 block">Select Unit of Measure</label>
                                 <select
                                   value={reserveUomId}
                                   onChange={e => setReserveUomId(e.target.value)}
@@ -11697,7 +11804,7 @@ function App() {
                       )}
 
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Quantity (Items only)</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Quantity (Items only)</label>
                         <input
                           type="number"
                           value={reserveQuantity}
@@ -11708,7 +11815,7 @@ function App() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500 block">Notes / Handover Instructions</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500 block">Notes / Handover Instructions</label>
                         <input
                           type="text"
                           placeholder="Special instructions…"
@@ -11721,7 +11828,7 @@ function App() {
                     <div className="flex justify-end pt-1">
                       <button
                         onClick={handleReserveItem}
-                        className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl active-shrink transition-all shadow-md"
+                        className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl active-shrink transition-all shadow-md"
                       >
                         Add to Event Equipment list
                       </button>
@@ -11734,7 +11841,7 @@ function App() {
                     <div className="bg-neo shadow-neo-inset-sm border border-slate-200/5 rounded-2xl overflow-hidden">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                          <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                             <th className="p-3">Item/Asset Name</th>
                             <th className="p-3">Type</th>
                             <th className="p-3 text-center">Qty</th>
@@ -11754,14 +11861,14 @@ function App() {
                             return (
                               <tr key={assign.id} className="hover:bg-slate-200/5">
                                 <td className="p-3 font-bold text-slate-700 dark:text-slate-300">
-                                  {name} <span className="text-[10px] text-slate-400 font-normal">{detail}</span>
+                                  {name} <span className="text-[12px] text-slate-400 font-normal">{detail}</span>
                                 </td>
                                 <td className="p-3 capitalize text-slate-500 font-medium">{assign.itemType}</td>
                                 <td className="p-3 text-center font-mono font-bold">{assign.quantity}</td>
                                 <td className="p-3 text-center">
-                                  <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                                  <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                                     assign.status === 'returned' ? 'bg-green-500/10 text-green-600 border border-green-500/20' :
-                                    assign.status === 'dispatched' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
+                                    assign.status === 'dispatched' ? 'bg-orange-500/10 text-orange-600 border border-orange-500/20' :
                                     'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                                   }`}>
                                     {assign.status}
@@ -11773,13 +11880,13 @@ function App() {
                                       <>
                                         <button
                                           onClick={() => handleDispatchReservation(assign.id)}
-                                          className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink"
+                                          className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink"
                                         >
                                           Dispatch
                                         </button>
                                         <button
                                           onClick={() => handleCancelReservation(assign.id)}
-                                          className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-red-500 rounded-lg active-shrink"
+                                          className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-red-500 rounded-lg active-shrink"
                                         >
                                           Cancel
                                         </button>
@@ -11788,13 +11895,13 @@ function App() {
                                     {assign.status === 'dispatched' && (
                                       <button
                                         onClick={() => handleReturnReservation(assign.id)}
-                                        className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[9px] font-bold text-green-600 dark:text-green-400 rounded-lg active-shrink"
+                                        className="px-2 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[11px] font-bold text-green-600 dark:text-green-400 rounded-lg active-shrink"
                                       >
                                         Return Stock
                                       </button>
                                     )}
                                     {assign.status === 'returned' && (
-                                      <span className="text-[10px] text-slate-400 italic">Completed</span>
+                                      <span className="text-[12px] text-slate-400 italic">Completed</span>
                                     )}
                                   </div>
                                 </td>
@@ -11843,7 +11950,7 @@ function App() {
                     </select>
                     <button
                       onClick={handleCreateChecklistItem}
-                      className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all shrink-0"
+                      className="px-4 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all shrink-0"
                     >
                       Add Task
                     </button>
@@ -11862,20 +11969,20 @@ function App() {
                             type="checkbox"
                             checked={item.isCompleted}
                             readOnly
-                            className="w-4 h-4 rounded border-none bg-neo shadow-neo-inset-sm cursor-pointer accent-blue-600"
+                            className="w-4 h-4 rounded border-none bg-neo shadow-neo-inset-sm cursor-pointer accent-orange-600"
                           />
                           <span className={`font-medium ${item.isCompleted ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}`}>
                             {item.itemText}
                           </span>
                           {item.assignedEmployee && (
-                            <span className="text-[10px] bg-blue-600/10 text-blue-600 dark:text-blue-400 font-bold px-2 py-0.5 rounded-lg border border-blue-500/10 inline-flex items-center space-x-1 shrink-0 ml-2">
+                            <span className="text-[12px] bg-orange-600/10 text-orange-600 dark:text-orange-400 font-bold px-2 py-0.5 rounded-lg border border-orange-500/10 inline-flex items-center space-x-1 shrink-0 ml-2">
                               <span>👤</span>
                               <span>{item.assignedEmployee.name}</span>
                             </span>
                           )}
                         </div>
                         {item.isCompleted && item.completedAt && (
-                          <span className="text-[9px] text-slate-400 font-mono">
+                          <span className="text-[11px] text-slate-400 font-mono">
                             Done: {new Date(item.completedAt).toLocaleTimeString()}
                           </span>
                         )}
@@ -11897,7 +12004,7 @@ function App() {
                     <h4 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">Report Operational Incident</h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="space-y-1 md:col-span-2">
-                        <label className="text-[10px] uppercase font-bold text-slate-500">Incident Title *</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500">Incident Title *</label>
                         <input
                           type="text"
                           placeholder="e.g. Audio cables damaged on site"
@@ -11907,7 +12014,7 @@ function App() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500">Severity</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500">Severity</label>
                         <select
                           value={newIssueSeverity}
                           onChange={e => setNewIssueSeverity(e.target.value as any)}
@@ -11921,7 +12028,7 @@ function App() {
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase font-bold text-slate-500">Problem Description *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500">Problem Description *</label>
                       <textarea
                         placeholder="Detail the issue..."
                         value={newIssueDescription}
@@ -11949,16 +12056,16 @@ function App() {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center space-x-2">
                               <span className="font-bold text-slate-800 dark:text-slate-200">{issue.title}</span>
-                              <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                              <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                                 issue.severity === 'Critical' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
                                 issue.severity === 'High' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
                                 issue.severity === 'Medium' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' :
-                                'bg-blue-500/10 text-blue-500 border border-blue-500/20'
+                                'bg-orange-500/10 text-orange-500 border border-orange-500/20'
                               }`}>
                                 {issue.severity}
                               </span>
                             </div>
-                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                               issue.status === 'Resolved' ? 'bg-green-500/10 text-green-600' : 'bg-slate-500/10 text-slate-500'
                             }`}>
                               {issue.status}
@@ -11966,7 +12073,7 @@ function App() {
                           </div>
                           <p className="text-slate-500 font-medium">{issue.description}</p>
                           {issue.resolutionNotes && (
-                            <div className="bg-neo shadow-neo-inset-sm p-2.5 rounded-lg border border-slate-200/5 text-[11px] text-slate-600 dark:text-slate-400">
+                            <div className="bg-neo shadow-neo-inset-sm p-2.5 rounded-lg border border-slate-200/5 text-xs text-slate-600 dark:text-slate-400">
                               <strong>Resolution notes:</strong> {issue.resolutionNotes}
                             </div>
                           )}
@@ -11974,7 +12081,7 @@ function App() {
                             <div className="flex justify-end pt-1">
                               <button
                                 onClick={() => handleUpdateIssueStatus(issue.id, 'Resolved')}
-                                className="px-2.5 py-1 bg-green-600 hover:bg-green-700 text-[10px] text-white font-bold rounded-lg active-shrink transition-all"
+                                className="px-2.5 py-1 bg-green-600 hover:bg-green-700 text-[12px] text-white font-bold rounded-lg active-shrink transition-all"
                               >
                                 Mark Resolved
                               </button>
@@ -12001,16 +12108,16 @@ function App() {
                       <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Function Profit &amp; Loss</h4>
                       <div className="grid grid-cols-3 gap-3">
                         <div className="bg-neo shadow-neo-outset p-4 rounded-2xl">
-                          <p className="text-[9px] uppercase font-black text-slate-500">Revenue</p>
+                          <p className="text-[11px] uppercase font-black text-slate-500">Revenue</p>
                           <p className="text-sm font-black font-mono text-green-600 dark:text-green-400">{companyCurrency} {totalRevenue.toLocaleString()}</p>
-                          {selectedFunctionEvent.revenuePaid && <p className="text-[9px] text-green-500 mt-0.5">✓ Paid</p>}
+                          {selectedFunctionEvent.revenuePaid && <p className="text-[11px] text-green-500 mt-0.5">✓ Paid</p>}
                         </div>
                         <div className="bg-neo shadow-neo-outset p-4 rounded-2xl">
-                          <p className="text-[9px] uppercase font-black text-slate-500">Expenses</p>
+                          <p className="text-[11px] uppercase font-black text-slate-500">Expenses</p>
                           <p className="text-sm font-black font-mono text-red-500">{companyCurrency} {totalExpenses.toLocaleString()}</p>
                         </div>
                         <div className="bg-neo shadow-neo-outset p-4 rounded-2xl">
-                          <p className="text-[9px] uppercase font-black text-slate-500">Net Profit</p>
+                          <p className="text-[11px] uppercase font-black text-slate-500">Net Profit</p>
                           <p className={`text-sm font-black font-mono ${netProfit >= 0 ? 'text-slate-800 dark:text-slate-200' : 'text-red-500'}`}>{companyCurrency} {netProfit.toLocaleString()}</p>
                         </div>
                       </div>
@@ -12033,7 +12140,7 @@ function App() {
                         <input type="text" placeholder="Reference #" value={newRevRef} onChange={e => setNewRevRef(e.target.value)}
                           className="bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                         <button onClick={handleRecordFunctionRevenue}
-                          className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Record</button>
+                          className="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Record</button>
                       </div>
                       <input type="text" placeholder="Notes (optional)" value={newRevNotes} onChange={e => setNewRevNotes(e.target.value)}
                         className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
@@ -12059,14 +12166,14 @@ function App() {
                         <input type="date" value={fxExpDate} onChange={e => setFxExpDate(e.target.value)}
                           className="bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
                         <button onClick={handleAddFunctionExpense}
-                          className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Add</button>
+                          className="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl active-shrink cursor-pointer">Add</button>
                       </div>
                       <div className="space-y-2 max-h-64 overflow-y-auto">
                         {functionExpenses.map(exp => (
                           <div key={exp.id} className="flex items-center justify-between bg-neo shadow-neo-inset-sm p-2.5 rounded-xl">
                             <div>
-                              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">{exp.description}</p>
-                              <p className="text-[9px] text-slate-500 uppercase">{exp.expenseType} · {exp.expenseDate}{exp.receiptNumber ? ` · Receipt ${exp.receiptNumber}` : ''}</p>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{exp.description}</p>
+                              <p className="text-[11px] text-slate-500 uppercase">{exp.expenseType} · {exp.expenseDate}{exp.receiptNumber ? ` · Receipt ${exp.receiptNumber}` : ''}</p>
                             </div>
                             <div className="flex items-center space-x-2">
                               <span className="text-xs font-mono font-bold text-red-500">{companyCurrency} {Number(exp.amount).toLocaleString()}</span>
@@ -12085,8 +12192,8 @@ function App() {
                         {functionSignatures.map(sig => (
                           <div key={sig.id} className="flex items-center justify-between bg-neo shadow-neo-inset-sm p-2.5 rounded-xl">
                             <div>
-                              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 capitalize">{sig.signatureType} confirmation — {sig.signeeName}</p>
-                              <p className="text-[9px] text-slate-500">{new Date(sig.signedAt).toLocaleString()}{sig.confirmationNotes ? ` · ${sig.confirmationNotes}` : ''}</p>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-200 capitalize">{sig.signatureType} confirmation — {sig.signeeName}</p>
+                              <p className="text-[11px] text-slate-500">{new Date(sig.signedAt).toLocaleString()}{sig.confirmationNotes ? ` · ${sig.confirmationNotes}` : ''}</p>
                             </div>
                             <img src={sig.signatureData} alt="signature" className="h-8 bg-white rounded border border-slate-200/20" />
                           </div>
@@ -12113,7 +12220,7 @@ function App() {
                     />
                     <button
                       onClick={handleCreateTimelineActivity}
-                      className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all shrink-0"
+                      className="px-4 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl active-shrink shadow-md transition-all shrink-0"
                     >
                       Post Note
                     </button>
@@ -12123,8 +12230,8 @@ function App() {
                   <div className="relative border-l border-slate-200/10 pl-4 ml-2 space-y-4 max-h-[50vh] overflow-y-auto py-2">
                     {functionActivities.map(act => (
                       <div key={act.id} className="relative text-xs font-medium space-y-1">
-                        <div className="absolute -left-[21px] mt-1.5 w-2.5 h-2.5 rounded-full bg-blue-600 shadow-lg border border-white dark:border-slate-900" />
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="absolute -left-[21px] mt-1.5 w-2.5 h-2.5 rounded-full bg-orange-600 shadow-lg border border-white dark:border-slate-900" />
+                        <div className="text-[12px] text-slate-400 font-mono">
                           {new Date(act.createdAt).toLocaleString()}
                         </div>
                         <p className="text-slate-700 dark:text-slate-300 pl-1">{act.description}</p>
@@ -12149,7 +12256,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Report System Incident</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Log a diagnostic outage or warning event</p>
+                <p className="text-xs text-slate-500 mt-0.5">Log a diagnostic outage or warning event</p>
               </div>
               <button
                 onClick={() => setShowIncidentModal(false)}
@@ -12161,7 +12268,7 @@ function App() {
 
             <div className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Affected Component *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Affected Component *</label>
                 <select
                   value={incidentComponentId}
                   onChange={e => setIncidentComponentId(e.target.value)}
@@ -12174,7 +12281,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Incident Title *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Incident Title *</label>
                 <input
                   type="text"
                   placeholder="e.g. Authentication Server Timeout"
@@ -12185,7 +12292,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Severity Level</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Severity Level</label>
                 <select
                   value={incidentSeverity}
                   onChange={e => setIncidentSeverity(e.target.value)}
@@ -12198,7 +12305,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Diagnostic Details / Log Message *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Diagnostic Details / Log Message *</label>
                 <textarea
                   rows={3}
                   placeholder="Describe the degradation symptoms, error logs, or resolution plan..."
@@ -12218,7 +12325,7 @@ function App() {
               </button>
               <button
                 onClick={handleLogIncident}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer border-none"
+                className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer border-none"
               >
                 Log Incident
               </button>
@@ -12234,12 +12341,12 @@ function App() {
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-200/10 shrink-0">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-600/15 border border-blue-500/20 flex items-center justify-center">
-                  <FileText size={16} className="text-blue-500" />
+                <div className="w-9 h-9 rounded-xl bg-orange-600/15 border border-orange-500/20 flex items-center justify-center">
+                  <FileText size={16} className="text-orange-500" />
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-slate-800 dark:text-white">{selectedArticle.title}</h3>
-                  <p className="text-[10px] text-slate-400 font-mono mt-0.5">Last updated: {new Date(selectedArticle.updatedAt).toLocaleDateString()}</p>
+                  <p className="text-[12px] text-slate-400 font-mono mt-0.5">Last updated: {new Date(selectedArticle.updatedAt).toLocaleDateString()}</p>
                 </div>
               </div>
               <button
@@ -12261,7 +12368,7 @@ function App() {
                     const parts = line.split('**');
                     return (
                       <div key={idx} className="flex space-x-3 items-start">
-                        <span className="shrink-0 w-5 h-5 rounded-full bg-blue-600/15 border border-blue-500/20 text-blue-600 font-black text-[9px] flex items-center justify-center mt-0.5">
+                        <span className="shrink-0 w-5 h-5 rounded-full bg-orange-600/15 border border-orange-500/20 text-orange-600 font-black text-[11px] flex items-center justify-center mt-0.5">
                           {line.match(/^(\d+)/)?.[1]}
                         </span>
                         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed flex-1">
@@ -12300,7 +12407,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">New Consumable Stock</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Register a non-serialized one-way consumable item</p>
+                <p className="text-xs text-slate-500 mt-0.5">Register a non-serialized one-way consumable item</p>
               </div>
               <button
                 onClick={() => setShowConsumableModal(false)}
@@ -12313,7 +12420,7 @@ function App() {
             <div className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1 col-span-2">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">Item Name *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">Item Name *</label>
                   <input
                     type="text"
                     placeholder="e.g. Gaffer Tape Red"
@@ -12326,7 +12433,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">Category</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">Category</label>
                   <select
                     value={consCategory}
                     onChange={e => setConsCategory(e.target.value)}
@@ -12340,7 +12447,7 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">SKU / Code</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">SKU / Code</label>
                   <input
                     type="text"
                     placeholder="e.g. SK-4982"
@@ -12353,7 +12460,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">Initial Stock</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">Initial Stock</label>
                   <input
                     type="number"
                     placeholder="0"
@@ -12363,7 +12470,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">Min Stock Warning</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">Min Stock Warning</label>
                   <input
                     type="number"
                     placeholder="0"
@@ -12377,7 +12484,7 @@ function App() {
               {/* UoM Configuration */}
               <div className="border-t border-slate-200/10 pt-3.5 space-y-3">
                 <div className="flex items-center justify-between p-3 bg-neo shadow-neo-inset-sm rounded-xl select-none">
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-350 cursor-pointer">Advanced Multi-Unit Scaling</span>
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-350 cursor-pointer">Advanced Multi-Unit Scaling</span>
                   <input 
                     type="checkbox" 
                     checked={consIsMultiUnit} 
@@ -12392,13 +12499,13 @@ function App() {
                         setConsPieceUnitId('');
                       }
                     }} 
-                    className="w-4 h-4 text-blue-600 border-none shadow-neo-inset-sm rounded bg-neo focus:ring-blue-500/30 cursor-pointer" 
+                    className="w-4 h-4 text-orange-600 border-none shadow-neo-inset-sm rounded bg-neo focus:ring-orange-500/30 cursor-pointer" 
                   />
                 </div>
 
                 {!consIsMultiUnit ? (
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase font-bold text-slate-500">Base Inventory Unit</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500">Base Inventory Unit</label>
                     <SearchableUnitSelect
                       options={uoms}
                       value={consUnitOfMeasureId}
@@ -12409,7 +12516,7 @@ function App() {
                   <div className="space-y-3.5">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500">Big Unit (Package)</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500">Big Unit (Package)</label>
                         <SearchableUnitSelect
                           options={uoms}
                           value={consPackageUnitId}
@@ -12417,7 +12524,7 @@ function App() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500">Small Unit (Piece)</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500">Small Unit (Piece)</label>
                         <SearchableUnitSelect
                           options={uoms}
                           value={consPieceUnitId}
@@ -12428,7 +12535,7 @@ function App() {
 
                     <div className="grid grid-cols-2 gap-3 items-center">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase font-bold text-slate-500">Ratio (Small per Big)</label>
+                        <label className="text-[12px] uppercase font-bold text-slate-500">Ratio (Small per Big)</label>
                         <input
                           type="number"
                           value={consUnitRatio}
@@ -12436,9 +12543,9 @@ function App() {
                           className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
                         />
                       </div>
-                      <div className="p-3 bg-neo shadow-neo-inset-sm rounded-xl text-[10px] font-bold text-slate-500 leading-tight">
+                      <div className="p-3 bg-neo shadow-neo-inset-sm rounded-xl text-[12px] font-bold text-slate-500 leading-tight">
                         {consPackageUnitId && consPieceUnitId && uoms.find(u => u.id === consPackageUnitId) && uoms.find(u => u.id === consPieceUnitId) ? (
-                          <p className="text-blue-650 dark:text-blue-400">
+                          <p className="text-orange-650 dark:text-orange-400">
                             1 {uoms.find(u => u.id === consPackageUnitId).abbreviation} = {consUnitRatio} {uoms.find(u => u.id === consPieceUnitId).abbreviation}
                           </p>
                         ) : (
@@ -12452,7 +12559,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-3 border-t border-slate-200/10 pt-3.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500">Unit Cost ({activeCompany.currency || 'UGX'})</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500">Unit Cost ({activeCompany.currency || 'UGX'})</label>
                   <input
                     type="number"
                     placeholder="0"
@@ -12462,7 +12569,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 font-extrabold text-slate-700 dark:text-slate-350">
+                  <label className="text-[12px] uppercase font-bold text-slate-500 font-extrabold text-slate-700 dark:text-slate-350">
                     {consIsMultiUnit ? "Package Price" : `Retail Price (${activeCompany.currency || 'UGX'})`}
                   </label>
                   <input
@@ -12476,9 +12583,9 @@ function App() {
               </div>
 
               {consIsMultiUnit && consPackagePrice && consUnitRatio > 0 && (
-                <div className="p-3 bg-neo shadow-neo-inset-sm rounded-xl text-[10px] font-bold text-slate-500">
+                <div className="p-3 bg-neo shadow-neo-inset-sm rounded-xl text-[12px] font-bold text-slate-500">
                   <p>
-                    Derived Piece Price: <span className="text-blue-650 dark:text-blue-400 font-mono">{activeCompany.currency || 'UGX'} {(parseFloat(consPackagePrice) / consUnitRatio).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> each
+                    Derived Piece Price: <span className="text-orange-650 dark:text-orange-400 font-mono">{activeCompany.currency || 'UGX'} {(parseFloat(consPackagePrice) / consUnitRatio).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> each
                   </p>
                 </div>
               )}
@@ -12493,7 +12600,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateConsumable}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
+                className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
               >
                 Register Item
               </button>
@@ -12509,7 +12616,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Record Consumable Usage</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">{selectedConsumable.name} (Stock: {selectedConsumable.stockQty})</p>
+                <p className="text-xs text-slate-500 mt-0.5">{selectedConsumable.name} (Stock: {selectedConsumable.stockQty})</p>
               </div>
               <button
                 onClick={() => {
@@ -12524,7 +12631,7 @@ function App() {
 
             <div className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Quantity Consumed *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Quantity Consumed *</label>
                 <input
                   type="number"
                   placeholder="0"
@@ -12535,7 +12642,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Usage Notes / Details *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Usage Notes / Details *</label>
                 <input
                   type="text"
                   placeholder="e.g. Used for VIP Tent setup"
@@ -12545,33 +12652,25 @@ function App() {
                 />
               </div>
 
-              {/* Only consumables hold stock at URA, and only once registered. */}
+              {/* Only consumables hold stock at URA, and only once registered. Stock
+                  used without a sale leaves URA's books here; a sale does so
+                  through its fiscal invoice. */}
               {efrisConfig.enabled && efrisConfig.configured && (selectedConsumable as any).efrisRegisteredAt && (
                 <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2 border border-transparent">
-                  <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">Also report this to URA</span>
-                    <input
-                      type="checkbox"
-                      checked={consUseToUra}
-                      onChange={e => setConsUseToUra(e.target.checked)}
-                      className="w-4 h-4 accent-blue-600 cursor-pointer"
-                    />
-                  </label>
-                  {consUseToUra && (
-                    <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-slate-500 block">Reason (URA adjustment type)</label>
-                      <select
-                        value={consUseUraType}
-                        onChange={e => setConsUseUraType(e.target.value)}
-                        className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
-                      >
-                        {STOCK_ADJUST_TYPES.map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
-                      </select>
-                      {consUseUraType === '104' && (
-                        <p className="text-[9px] text-amber-600 dark:text-amber-400">URA requires a note above when the reason is "Others".</p>
-                      )}
-                    </div>
-                  )}
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Reported to URA as stock leaving</p>
+                  <div className="space-y-1">
+                    <label className="text-[11px] uppercase font-bold text-slate-500 block">Reason URA records</label>
+                    <select
+                      value={consUseUraType}
+                      onChange={e => setConsUseUraType(e.target.value)}
+                      className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                    >
+                      {STOCK_ADJUST_TYPES.map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
+                    </select>
+                    {consUseUraType === '104' && (
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400">URA requires a note above when the reason is "Others".</p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -12604,7 +12703,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Replenish Consumable Stock</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">{selectedConsumable.name} (Stock: {selectedConsumable.stockQty})</p>
+                <p className="text-xs text-slate-500 mt-0.5">{selectedConsumable.name} (Stock: {selectedConsumable.stockQty})</p>
               </div>
               <button
                 onClick={() => {
@@ -12619,7 +12718,7 @@ function App() {
 
             <div className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Restock Quantity *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Restock Quantity *</label>
                 <input
                   type="number"
                   placeholder="0"
@@ -12630,7 +12729,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">New Unit Cost ({activeCompany.currency || 'UGX'})</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">New Unit Cost ({activeCompany.currency || 'UGX'})</label>
                 <input
                   type="number"
                   placeholder="0.00"
@@ -12641,7 +12740,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Vendor / Purchase Notes</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Vendor / Purchase Notes</label>
                 <input
                   type="text"
                   placeholder="e.g. Purchased from Mukwano Supplies Ltd"
@@ -12652,61 +12751,53 @@ function App() {
               </div>
             </div>
 
+            {/* A registered consumable's restock goes to URA as stock bought in,
+                which URA requires to name the supplier. */}
             {efrisConfig.enabled && efrisConfig.configured && (selectedConsumable as any).efrisRegisteredAt && (
               <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2 border border-transparent">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">Also report this to URA</span>
-                  <input
-                    type="checkbox"
-                    checked={consRestockToUra}
-                    onChange={e => setConsRestockToUra(e.target.checked)}
-                    className="w-4 h-4 accent-blue-600 cursor-pointer"
-                  />
-                </label>
-                {consRestockToUra && (
-                  <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Reported to URA as stock bought in</p>
+                <div className="space-y-1">
+                  <label className="text-[11px] uppercase font-bold text-slate-500 block">How the stock came in</label>
+                  <select
+                    value={consRestockUraType}
+                    onChange={e => setConsRestockUraType(e.target.value)}
+                    className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                  >
+                    {STOCK_IN_TYPES.filter(t => t.code !== '103').map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
+                  </select>
+                </div>
+                {consRestockUraType !== '104' && (
+                  <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-slate-500 block">How the stock came in</label>
-                      <select
-                        value={consRestockUraType}
-                        onChange={e => setConsRestockUraType(e.target.value)}
-                        className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
-                      >
-                        {STOCK_IN_TYPES.map(t => <option key={t.code} value={t.code}>{t.label}</option>)}
-                      </select>
+                      <label className="text-[11px] uppercase font-bold text-slate-500 block">Supplier *</label>
+                      <input
+                        list="restock-suppliers"
+                        value={consRestockSupplier}
+                        onChange={e => {
+                          const v = e.target.value;
+                          setConsRestockSupplier(v);
+                          // Picking a saved supplier brings its TIN with it.
+                          const known = suppliers.find((s: any) => s.name === v);
+                          if (known?.tin) setConsRestockSupplierTin(known.tin);
+                        }}
+                        className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                      />
+                      <datalist id="restock-suppliers">
+                        {suppliers.map((s: any) => <option key={s.id} value={s.name} />)}
+                      </datalist>
                     </div>
-                    {/* URA's rules are mutually exclusive: manufactured stock has a
-                        batch and no supplier; everything else has a supplier. */}
-                    {consRestockUraType === '103' ? (
-                      <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-slate-500 block">Production batch no. *</label>
-                        <input
-                          value={consRestockBatchNo}
-                          onChange={e => setConsRestockBatchNo(e.target.value)}
-                          className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[11px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
-                        />
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="space-y-1">
-                          <label className="text-[9px] uppercase font-bold text-slate-500 block">Supplier *</label>
-                          <input
-                            value={consRestockSupplier}
-                            onChange={e => setConsRestockSupplier(e.target.value)}
-                            className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[9px] uppercase font-bold text-slate-500 block">Supplier TIN</label>
-                          <input
-                            value={consRestockSupplierTin}
-                            onChange={e => setConsRestockSupplierTin(e.target.value)}
-                            className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[11px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    )}
+                    <div className="space-y-1">
+                      <label className="text-[11px] uppercase font-bold text-slate-500 block">Supplier TIN</label>
+                      <input
+                        value={consRestockSupplierTin}
+                        onChange={e => setConsRestockSupplierTin(e.target.value)}
+                        className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+                      />
+                    </div>
                   </div>
+                )}
+                {consRestockUraType !== '104' && !consRestockSupplier.trim() && (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400">Without the supplier, the restock is saved here but URA will not take it until you add one.</p>
                 )}
               </div>
             )}
@@ -12723,7 +12814,7 @@ function App() {
               </button>
               <button
                 onClick={handleRestockConsumable}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
+                className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
               >
                 Log Restock
               </button>
@@ -12739,7 +12830,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Stock Audit History</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">{selectedConsumable.name} (SKU: {selectedConsumable.sku || 'N/A'})</p>
+                <p className="text-xs text-slate-500 mt-0.5">{selectedConsumable.name} (SKU: {selectedConsumable.sku || 'N/A'})</p>
               </div>
               <button
                 onClick={() => {
@@ -12756,7 +12847,7 @@ function App() {
             <div className="bg-neo shadow-neo-inset-sm border border-slate-200/5 rounded-2xl overflow-hidden max-h-[50vh] overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200/10 text-[10px] text-slate-500 uppercase font-black bg-slate-200/5">
+                  <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
                     <th className="p-3">Date</th>
                     <th className="p-3">Action</th>
                     <th className="p-3 text-center">Qty Change</th>
@@ -12769,7 +12860,7 @@ function App() {
                     <tr key={log.id} className="hover:bg-slate-200/5">
                       <td className="p-3 font-mono">{new Date(log.createdAt).toLocaleString()}</td>
                       <td className="p-3 capitalize">
-                        <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                        <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                           log.action === 'use' ? 'bg-orange-500/10 text-orange-600 border border-orange-500/20' :
                           log.action === 'restock' ? 'bg-green-500/10 text-green-600 border border-green-500/20' :
                           'bg-slate-500/10 text-slate-500 border border-slate-500/20'
@@ -12814,7 +12905,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">Record Cash Inflow</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Record direct miscellaneous cash inflow in the Consolidated Revenue Register</p>
+                <p className="text-xs text-slate-500 mt-0.5">Record direct miscellaneous cash inflow in the Consolidated Revenue Register</p>
               </div>
               <button
                 onClick={() => setShowManualIncomeModal(false)}
@@ -12826,7 +12917,7 @@ function App() {
 
             <div className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Inflow Amount ({activeCompany.currency || 'UGX'}) *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Inflow Amount ({activeCompany.currency || 'UGX'}) *</label>
                 <input
                   type="number"
                   placeholder="0.00"
@@ -12837,7 +12928,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Payment Method *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Payment Method *</label>
                 <select
                   value={newIncMethod}
                   onChange={e => setNewIncMethod(e.target.value)}
@@ -12854,7 +12945,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Reference / Receipt Number</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Reference / Receipt Number</label>
                 <input
                   type="text"
                   placeholder="e.g. REC-98210"
@@ -12865,7 +12956,7 @@ function App() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500">Description / Memo *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500">Description / Memo *</label>
                 <input
                   type="text"
                   placeholder="e.g. Sale of obsolete sound cables"
@@ -12885,7 +12976,7 @@ function App() {
               </button>
               <button
                 onClick={handleRecordManualIncome}
-                className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
+                className="flex-1 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md active-shrink transition-all cursor-pointer"
               >
                 Post Inflow
               </button>
@@ -12901,7 +12992,7 @@ function App() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white">New Customer</h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Add a customer to the register</p>
+                <p className="text-xs text-slate-500 mt-0.5">Add a customer to the register</p>
               </div>
               <button
                 onClick={() => setShowCustomerModal(false)}
@@ -12913,7 +13004,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Full Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Full Name *</label>
                 <input
                   type="text"
                   value={newCustName}
@@ -12923,7 +13014,7 @@ function App() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Contact Info</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Info</label>
                 <input
                   type="text"
                   value={newCustContact}
@@ -12933,7 +13024,7 @@ function App() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">TIN</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">TIN</label>
                 <input
                   type="text"
                   value={newCustTin}
@@ -12941,7 +13032,7 @@ function App() {
                   placeholder="For businesses — leave blank for individuals"
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
-                <p className="text-[9px] text-slate-400">With a TIN their invoices go to URA as B2B; without one, as B2C.</p>
+                <p className="text-[11px] text-slate-400">With a TIN their invoices go to URA as B2B; without one, as B2C.</p>
               </div>
             </div>
 
@@ -12954,7 +13045,7 @@ function App() {
               </button>
               <button
                 onClick={handleCreateCustomer}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Add Customer
               </button>
@@ -12972,7 +13063,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 px-8 py-5 shrink-0">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase tracking-wide">Create New Booking</h3>
-                <p className="text-[10px] text-slate-400 mt-0.5">Scoped to {activeCompany.name}</p>
+                <p className="text-[12px] text-slate-400 mt-0.5">Scoped to {activeCompany.name}</p>
               </div>
               <button
                 onClick={() => setShowBookingModal(false)}
@@ -12987,11 +13078,11 @@ function App() {
 
               {/* LEFT — Booking details form */}
               <div className="w-[40%] shrink-0 px-8 py-6 overflow-y-auto space-y-5">
-                <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Booking Details</p>
+                <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest">Booking Details</p>
 
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Customer Name *</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Customer Name *</label>
                     <input
                       type="text"
                       value={newCustomerName}
@@ -13002,7 +13093,7 @@ function App() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Contact Info</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Info</label>
                     <input
                       type="text"
                       value={newContactInfo}
@@ -13013,7 +13104,7 @@ function App() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Booking Type</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Booking Type</label>
                     <select
                       value={newBookingType}
                       onChange={(e) => setNewBookingType(e.target.value as any)}
@@ -13025,7 +13116,7 @@ function App() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-bold text-slate-500 block">Secured Deposit (UGX)</label>
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Secured Deposit (UGX)</label>
                     <input
                       type="number"
                       value={newDeposit || ''}
@@ -13037,7 +13128,7 @@ function App() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Pickup Date *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Pickup Date *</label>
                       <input
                         type="date"
                         value={newPickupDate}
@@ -13046,7 +13137,7 @@ function App() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block">Expected Return *</label>
+                      <label className="text-[12px] uppercase font-bold text-slate-500 block">Expected Return *</label>
                       <input
                         type="date"
                         value={newReturnDate}
@@ -13060,7 +13151,7 @@ function App() {
                 {/* Total + Actions pinned to bottom of left column */}
                 <div className="border-t border-slate-200/10 pt-5 mt-auto space-y-3">
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-slate-500">Calculated Booking Total</p>
+                    <p className="text-[12px] uppercase font-bold text-slate-500">Calculated Booking Total</p>
                     <h3 className="text-xl font-black font-mono text-green-600 dark:text-green-400 mt-0.5">
                       UGX {calculateBookingTotal(newBookingLineItems, newPickupDate, newReturnDate).toLocaleString()}
                     </h3>
@@ -13074,7 +13165,7 @@ function App() {
                     </button>
                     <button
                       onClick={handleCreateBooking}
-                      className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink transition-all"
+                      className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink transition-all"
                     >
                       Confirm Booking
                     </button>
@@ -13114,12 +13205,12 @@ function App() {
                   );
                   return (
                     <div className="space-y-3">
-                      <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">
+                      <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest">
                         Hire Items Catalog
-                        {catalogSearch && <span className="ml-2 text-blue-500 normal-case font-semibold">({filteredItems.length} match{filteredItems.length !== 1 ? 'es' : ''})</span>}
+                        {catalogSearch && <span className="ml-2 text-orange-500 normal-case font-semibold">({filteredItems.length} match{filteredItems.length !== 1 ? 'es' : ''})</span>}
                       </p>
                       {filteredItems.length === 0 ? (
-                        <p className="text-[10px] text-slate-400 py-2">No hire items match "{catalogSearch}".</p>
+                        <p className="text-[12px] text-slate-400 py-2">No hire items match "{catalogSearch}".</p>
                       ) : (
                         <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
                           {filteredItems.map(item => (
@@ -13129,7 +13220,7 @@ function App() {
                               className="bg-neo shadow-neo-outset hover:shadow-neo-inset-sm border border-slate-200/5 p-3 rounded-xl cursor-pointer active-shrink select-none transition-all"
                             >
                               <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug">{item.name}</p>
-                              <span className="text-[10px] text-blue-600 dark:text-blue-400 font-mono">UGX {item.dailyRentalRate.toLocaleString()}/day</span>
+                              <span className="text-[12px] text-orange-600 dark:text-orange-400 font-mono">UGX {item.dailyRentalRate.toLocaleString()}/day</span>
                             </div>
                           ))}
                         </div>
@@ -13145,12 +13236,12 @@ function App() {
                   );
                   return (
                     <div className="space-y-3">
-                      <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">
+                      <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest">
                         Consumables Catalog
-                        {catalogSearch && <span className="ml-2 text-blue-500 normal-case font-semibold">({filteredCons.length} match{filteredCons.length !== 1 ? 'es' : ''})</span>}
+                        {catalogSearch && <span className="ml-2 text-orange-500 normal-case font-semibold">({filteredCons.length} match{filteredCons.length !== 1 ? 'es' : ''})</span>}
                       </p>
                       {filteredCons.length === 0 ? (
-                        <p className="text-[10px] text-slate-400 py-1">
+                        <p className="text-[12px] text-slate-400 py-1">
                           {consumables.length === 0 ? 'No consumables available.' : `No consumables match "${catalogSearch}".`}
                         </p>
                       ) : (
@@ -13159,21 +13250,21 @@ function App() {
                             if (cons.isMultiUnit) {
                               return (
                                 <div key={cons.id} className="bg-neo shadow-neo-outset border border-slate-200/5 p-3 rounded-xl space-y-2">
-                                  <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300">{cons.name}</p>
+                                  <p className="text-[12px] font-bold text-slate-700 dark:text-slate-300">{cons.name}</p>
                                   <div className="flex gap-1.5">
                                     <button
                                       onClick={() => handleAddItemToBooking(cons.id, 'consumable', cons.packageUnitId)}
-                                      className="flex-1 px-2 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-[9px] font-bold text-slate-800 dark:text-slate-200 cursor-pointer active-shrink text-center"
+                                      className="flex-1 px-2 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-[11px] font-bold text-slate-800 dark:text-slate-200 cursor-pointer active-shrink text-center"
                                     >
                                       + {cons.packageUnit?.abbreviation || 'Box'}
-                                      <span className="block text-[8px] text-blue-600 dark:text-blue-400 font-mono">UGX {Number(cons.packagePrice).toLocaleString()}</span>
+                                      <span className="block text-[11px] text-orange-600 dark:text-orange-400 font-mono">UGX {Number(cons.packagePrice).toLocaleString()}</span>
                                     </button>
                                     <button
                                       onClick={() => handleAddItemToBooking(cons.id, 'consumable', cons.pieceUnitId)}
-                                      className="flex-1 px-2 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-[9px] font-bold text-slate-800 dark:text-slate-200 cursor-pointer active-shrink text-center"
+                                      className="flex-1 px-2 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-lg text-[11px] font-bold text-slate-800 dark:text-slate-200 cursor-pointer active-shrink text-center"
                                     >
                                       + {cons.pieceUnit?.abbreviation || 'Pcs'}
-                                      <span className="block text-[8px] text-blue-600 dark:text-blue-400 font-mono">UGX {Number(cons.unitPrice).toLocaleString()}</span>
+                                      <span className="block text-[11px] text-orange-600 dark:text-orange-400 font-mono">UGX {Number(cons.unitPrice).toLocaleString()}</span>
                                     </button>
                                   </div>
                                 </div>
@@ -13186,7 +13277,7 @@ function App() {
                                 className="bg-neo shadow-neo-outset hover:shadow-neo-inset-sm border border-slate-200/5 p-3 rounded-xl cursor-pointer active-shrink select-none transition-all"
                               >
                                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug">{cons.name}</p>
-                                <span className="text-[10px] text-blue-600 dark:text-blue-400 font-mono">
+                                <span className="text-[12px] text-orange-600 dark:text-orange-400 font-mono">
                                   UGX {Number(cons.unitPrice).toLocaleString()} ({cons.unitOfMeasure?.abbreviation || 'unit'})
                                 </span>
                               </div>
@@ -13201,10 +13292,10 @@ function App() {
 
                 {/* BOTTOM: pinned cart — always visible */}
                 <div className="shrink-0 border-t border-slate-200/10 px-8 py-4 space-y-3 max-h-64 overflow-y-auto">
-                  <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest sticky top-0 bg-neo py-1">
+                  <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest sticky top-0 bg-neo py-1">
                     Selected Cart Items
                     {newBookingLineItems.length > 0 && (
-                      <span className="ml-2 bg-blue-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">{newBookingLineItems.length}</span>
+                      <span className="ml-2 bg-orange-600 text-white text-[11px] font-extrabold px-1.5 py-0.5 rounded-full">{newBookingLineItems.length}</span>
                     )}
                   </p>
                   {newBookingLineItems.length === 0 ? (
@@ -13234,7 +13325,7 @@ function App() {
                           <div key={index} className="bg-neo shadow-neo-outset border border-slate-200/5 px-4 py-3 rounded-xl flex items-center justify-between gap-4">
                             <div className="truncate flex-1">
                               <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{name}</p>
-                              <span className="text-[10px] text-slate-500 font-mono">{priceLabel}</span>
+                              <span className="text-[12px] text-slate-500 font-mono">{priceLabel}</span>
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
@@ -13276,7 +13367,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase">New Bulk Inventory Item</h3>
-                <p className="text-[10px] text-slate-400">Add bulk item to catalog</p>
+                <p className="text-[12px] text-slate-400">Add bulk item to catalog</p>
               </div>
               <button 
                 onClick={() => setShowItemModal(false)}
@@ -13288,7 +13379,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Item Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Item Name *</label>
                 <input 
                   type="text" 
                   value={newItemName}
@@ -13300,7 +13391,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Category</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Category</label>
                   <select 
                     value={newItemCategory}
                     onChange={(e) => setNewItemCategory(e.target.value)}
@@ -13314,7 +13405,7 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">UoM</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">UoM</label>
                   <input 
                     type="text" 
                     value={newItemUom}
@@ -13326,7 +13417,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Cost Price (UGX)</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost Price (UGX)</label>
                   <input 
                     type="number" 
                     value={newItemCost || ''}
@@ -13335,7 +13426,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Replacement Cost</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement Cost</label>
                   <input 
                     type="number" 
                     value={newItemReplacementCost || ''}
@@ -13347,7 +13438,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Daily Rental (UGX) *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily Rental (UGX) *</label>
                   <input 
                     type="number" 
                     value={newItemRate || ''}
@@ -13356,7 +13447,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Initial Stock Qty</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Initial Stock Qty</label>
                   <input 
                     type="number" 
                     value={newItemStock || ''}
@@ -13376,7 +13467,7 @@ function App() {
               </button>
               <button 
                 onClick={handleCreateItem}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Create Item
               </button>
@@ -13392,7 +13483,7 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase">New Serialized Asset</h3>
-                <p className="text-[10px] text-slate-400">Add tracked asset unit</p>
+                <p className="text-[12px] text-slate-400">Add tracked asset unit</p>
               </div>
               <button 
                 onClick={() => setShowAssetModal(false)}
@@ -13404,7 +13495,7 @@ function App() {
 
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] uppercase font-bold text-slate-500 block">Asset Name *</label>
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Asset Name *</label>
                 <input 
                   type="text" 
                   value={newAssetName}
@@ -13416,7 +13507,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Asset Type</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Asset Type</label>
                   <select 
                     value={newAssetType}
                     onChange={(e) => setNewAssetType(e.target.value)}
@@ -13430,7 +13521,7 @@ function App() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Serial Number *</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Serial Number *</label>
                   <input 
                     type="text" 
                     value={newAssetSerial}
@@ -13443,7 +13534,7 @@ function App() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Cost (UGX)</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost (UGX)</label>
                   <input 
                     type="number" 
                     value={newAssetCost || ''}
@@ -13452,7 +13543,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Daily rate</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily rate</label>
                   <input 
                     type="number" 
                     value={newAssetRate || ''}
@@ -13461,7 +13552,7 @@ function App() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold text-slate-500 block">Replacement</label>
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement</label>
                   <input 
                     type="number" 
                     value={newAssetReplacement || ''}
@@ -13481,7 +13572,7 @@ function App() {
               </button>
               <button 
                 onClick={handleCreateAsset}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-blue-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Create Asset
               </button>
@@ -13499,18 +13590,18 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3 no-print">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Invoice Document Preview</h3>
-                <p className="text-[10px] text-slate-500">Corporate invoice template for paper print or PDF export</p>
+                <p className="text-[12px] text-slate-500">Corporate invoice template for paper print or PDF export</p>
               </div>
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => openServerPdf(`/api/invoices/${activeInvoiceToPrint.id}/pdf`)}
-                  className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-blue-600 dark:text-blue-400 font-bold text-xs active-shrink cursor-pointer transition-all"
+                  className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-orange-600 dark:text-orange-400 font-bold text-xs active-shrink cursor-pointer transition-all"
                 >
                   Download PDF
                 </button>
                 <button
                   onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md active-shrink cursor-pointer transition-all"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-md active-shrink cursor-pointer transition-all"
                 >
                   Print / Save PDF
                 </button>
@@ -13527,7 +13618,7 @@ function App() {
             <div className="p-8 border border-slate-200/10 rounded-2xl bg-white text-slate-900 space-y-6 font-sans">
               <div className="flex justify-between items-start">
                 <div>
-                  <h2 className="text-xl font-black text-blue-600 uppercase tracking-wide">INVOICE</h2>
+                  <h2 className="text-xl font-black text-orange-600 uppercase tracking-wide">INVOICE</h2>
                   <p className="text-xs font-mono font-bold text-slate-500 mt-1">Ref: {activeInvoiceToPrint.referenceNumber}</p>
                 </div>
                 <div className="text-right text-xs">
@@ -13539,7 +13630,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-6 text-xs border-t border-b border-slate-200/10 py-4 font-sans">
                 <div>
-                  <p className="font-bold text-slate-400 uppercase tracking-wider text-[9px]">Bill To</p>
+                  <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Bill To</p>
                   <h4 className="font-extrabold text-slate-800 mt-1">{activeInvoiceToPrint.customerName}</h4>
                   <p className="text-slate-500">Universal Customer Directory Registry</p>
                 </div>
@@ -13565,7 +13656,7 @@ function App() {
               <div className="space-y-4">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-400 uppercase text-[9px] font-bold">
+                    <tr className="border-b border-slate-200 text-slate-400 uppercase text-[11px] font-bold">
                       <th className="py-2">Description</th>
                       <th className="py-2 text-right">Rate</th>
                       <th className="py-2 text-center">Qty / Period</th>
@@ -13639,21 +13730,21 @@ function App() {
 
               {/* The URA fiscal block, once the invoice has been reported */}
               {activeInvoiceToPrint.efrisFDN && (
-                <div className="border border-blue-600 rounded-xl p-3 space-y-1">
-                  <p className="text-[9px] font-black uppercase tracking-wide text-blue-700">URA EFRIS — Fiscalized e-Invoice</p>
+                <div className="border border-orange-600 rounded-xl p-3 space-y-1">
+                  <p className="text-[11px] font-black uppercase tracking-wide text-orange-700">URA EFRIS — Fiscalized e-Invoice</p>
                   <div className="flex justify-between items-start gap-4">
                     <div>
-                      <p className="text-[9px] uppercase text-slate-400 font-bold">Fiscal Document Number</p>
-                      <p className="text-sm font-black text-blue-700 font-mono break-all">{activeInvoiceToPrint.efrisFDN}</p>
+                      <p className="text-[11px] uppercase text-slate-400 font-bold">Fiscal Document Number</p>
+                      <p className="text-sm font-black text-orange-700 font-mono break-all">{activeInvoiceToPrint.efrisFDN}</p>
                     </div>
-                    <div className="text-right text-[10px] space-y-0.5">
+                    <div className="text-right text-[12px] space-y-0.5">
                       {efrisConfig.tin && <p><span className="text-slate-400">Seller TIN: </span><span className="font-mono font-bold text-slate-700">{efrisConfig.tin}</span></p>}
                       {activeInvoiceToPrint.customerTin && <p><span className="text-slate-400">Buyer TIN: </span><span className="font-mono font-bold text-slate-700">{activeInvoiceToPrint.customerTin}</span></p>}
                       {activeInvoiceToPrint.efrisVerificationCode && <p><span className="text-slate-400">Verification: </span><span className="font-mono font-bold text-slate-700">{activeInvoiceToPrint.efrisVerificationCode}</span></p>}
                     </div>
                   </div>
                   {activeInvoiceToPrint.efrisQRCode && (
-                    <p className="text-[9px] text-slate-400 break-all pt-1">Verify on the URA portal: {activeInvoiceToPrint.efrisQRCode}</p>
+                    <p className="text-[11px] text-slate-400 break-all pt-1">Verify on the URA portal: {activeInvoiceToPrint.efrisQRCode}</p>
                   )}
                 </div>
               )}
@@ -13672,18 +13763,18 @@ function App() {
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-3 no-print">
               <div>
                 <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Deposit Receipt Preview</h3>
-                <p className="text-[10px] text-slate-500">Corporate payment confirmation receipt for bookings</p>
+                <p className="text-[12px] text-slate-500">Corporate payment confirmation receipt for bookings</p>
               </div>
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => openServerPdf(`/api/bookings/${activeBookingToPrint.id}/receipt-pdf`)}
-                  className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-blue-600 dark:text-blue-400 font-bold text-xs active-shrink cursor-pointer transition-all"
+                  className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-orange-600 dark:text-orange-400 font-bold text-xs active-shrink cursor-pointer transition-all"
                 >
                   Download PDF
                 </button>
                 <button
                   onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md active-shrink cursor-pointer transition-all"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-md active-shrink cursor-pointer transition-all"
                 >
                   Print / Save PDF
                 </button>
@@ -13712,7 +13803,7 @@ function App() {
 
               <div className="grid grid-cols-2 gap-6 text-xs border-t border-b border-slate-200/10 py-4 font-sans">
                 <div>
-                  <p className="font-bold text-slate-400 uppercase tracking-wider text-[9px]">Issued To</p>
+                  <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Issued To</p>
                   <h4 className="font-extrabold text-slate-800 mt-1">{activeBookingToPrint.customerName}</h4>
                   <p className="text-slate-500">Contact: {activeBookingToPrint.contactInfo || 'N/A'}</p>
                 </div>

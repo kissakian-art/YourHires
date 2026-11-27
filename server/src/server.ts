@@ -41,6 +41,8 @@ import {
   buildCreditNotePayload, buildStockIncreasePayload, buildStockDecreasePayload,
   summarizeFiscalResponse, extractTaxpayer, catalogItemCode, fiscalReference, creditNoteReasonCode,
   STOCK_IN_TYPES, STOCK_ADJUST_TYPES, CREDIT_NOTE_REASONS, type EfrisConfig,
+  EFRIS_RECEIPT, documentKindFor, documentKindOf, documentLineProblems, failureStatus,
+  summarizeCreditNoteResponse, readCreditNoteApplication, detectVatRegistration,
 } from './efris';
 
 const prisma = new PrismaClient();
@@ -64,7 +66,10 @@ app.use(cors());
 app.use(express.json());
 
 const rateLimitEnabled = process.env.RATE_LIMIT_ENABLED === 'true';
-const rateLimitRequests = parseInt(process.env.RATE_LIMIT_REQUESTS || '150');
+// One signed-in page load fetches ~50 endpoints at once, and several staff in
+// one office share a public IP, so the budget must cover a few full loads per
+// minute per address. 150 locked whole offices out of every screen (HTTP 429).
+const rateLimitRequests = parseInt(process.env.RATE_LIMIT_REQUESTS || '600');
 const rateLimitWindow = parseInt(process.env.RATE_LIMIT_WINDOW || '60') * 1000; // in milliseconds
 
 // Cache structure: ip -> { count, resetTime }
@@ -74,11 +79,16 @@ const rateLimitMiddleware = (req: express.Request, res: express.Response, next: 
   // Only rate-limit the API. Static client assets are served from this same
   // origin (single-container web deploy) and must never count toward the budget,
   // or a normal page load (many JS chunks/fonts) could trip the limiter.
-  if (!rateLimitEnabled || !req.path.startsWith('/api/')) {
+  // CORS preflights are sent by the browser before each cross-origin call; they
+  // do no work and would otherwise double every page's count.
+  if (!rateLimitEnabled || !req.path.startsWith('/api/') || req.method === 'OPTIONS') {
     return next();
   }
 
-  const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || 'unknown-ip';
+  // req.ip honours `trust proxy` (one hop: Caddy), so it is the real client
+  // address. The raw X-Forwarded-For header is client-controlled and may be a
+  // list, which let anyone mint a fresh bucket per request.
+  const ip = req.ip || req.socket.remoteAddress || 'unknown-ip';
   const now = Date.now();
 
   let clientData = rateLimitCache.get(ip);
@@ -4496,75 +4506,95 @@ app.patch('/api/consumables/:id', async (req, res) => {
   }
 });
 
+/**
+ * Stock used up without being sold (cleaning supplies, fuel, breakages). A sale
+ * reduces URA's stock through the fiscal invoice; this does not, so a registered
+ * consumable's use is reported to URA as a stock decrease (T131), with the reason
+ * picked here — raw materials by default, since that is what supplies used in
+ * delivering a hire are.
+ */
 app.post('/api/consumables/:id/use', async (req, res) => {
+  const companyId = getCompanyId(req);
   const consumableId = parseInt(req.params.id);
-  const { quantity, notes, operator } = req.body;
+  const { quantity, notes, operator, efrisAdjustType } = req.body;
 
   if (quantity === undefined || parseInt(quantity) <= 0) {
     return res.status(400).json({ error: 'quantity must be positive.' });
   }
+  const adjustType = String(efrisAdjustType || '105');
+  if (!STOCK_ADJUST_TYPES[adjustType]) return res.status(400).json({ error: 'Unknown reason for the stock leaving.' });
 
   try {
-    const consumable = await prisma.consumable.findUnique({
-      where: { id: consumableId }
-    });
-
+    const consumable = await prisma.consumable.findFirst({ where: { id: consumableId, companyId } });
     if (!consumable) {
       return res.status(404).json({ error: 'Consumable not found.' });
     }
 
     const qty = parseInt(quantity);
-    if (consumable.stockQty < qty) {
-      return res.status(400).json({ error: `Insufficient stock in register. Current stock: ${consumable.stockQty}` });
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const updatedItem = await tx.consumable.update({
-        where: { id: consumableId },
-        data: { stockQty: { decrement: qty } }
+    const result = await prisma.$transaction(async (tx) => {
+      // Conditional on the stock still being there, so two people using the last
+      // units at once can't take the register below zero.
+      const took = await tx.consumable.updateMany({
+        where: { id: consumableId, companyId, stockQty: { gte: qty } },
+        data: { stockQty: { decrement: qty } },
       });
+      if (took.count !== 1) throw new WorkflowError(`Insufficient stock in register. Current stock: ${consumable.stockQty}`, 400);
 
-      await tx.consumableLog.create({
+      const log = await tx.consumableLog.create({
         data: {
           consumableId,
           action: 'use',
           quantity: qty,
-          operator: operator || 'staff',
+          operator: operator || getActor(req) || 'staff',
           notes: notes || 'Stock consumption.'
         }
       });
-
-      return updatedItem;
+      return { item: await tx.consumable.findUniqueOrThrow({ where: { id: consumableId } }), logId: log.id };
     });
 
-    res.json(updated);
+    const efris = await reportConsumableStock(companyId, {
+      direction: 'DECREASE', reference: `USE-${result.logId}`, adjustType,
+      remarks: notes || null,
+      rows: [{ consumableId, quantity: qty }],
+    }, getActor(req));
+
+    res.json({ ...result.item, efris });
   } catch (err: any) {
+    if (err instanceof WorkflowError) return res.status(err.status).json({ error: err.message });
     res.status(400).json({ error: err.message });
   }
 });
 
+/**
+ * Stock bought in. A registered consumable's restock goes to URA as a stock
+ * increase (T131) naming the supplier, which URA requires for purchases.
+ */
 app.post('/api/consumables/:id/restock', async (req, res) => {
+  const companyId = getCompanyId(req);
   const consumableId = parseInt(req.params.id);
-  const { quantity, costPrice, notes, operator } = req.body;
+  const { quantity, costPrice, notes, operator, supplierId, supplierName, supplierTin, stockInType } = req.body;
 
   if (quantity === undefined || parseInt(quantity) <= 0) {
     return res.status(400).json({ error: 'quantity must be positive.' });
   }
+  const type = String(stockInType || '102');
+  if (!STOCK_IN_TYPES[type] || type === '103') return res.status(400).json({ error: 'Unknown way the stock came in.' });
 
   try {
-    const consumable = await prisma.consumable.findUnique({
-      where: { id: consumableId }
-    });
-
+    const consumable = await prisma.consumable.findFirst({ where: { id: consumableId, companyId } });
     if (!consumable) {
       return res.status(404).json({ error: 'Consumable not found.' });
     }
 
-    const qty = parseInt(quantity);
+    // The supplier on record wins; typed-in details cover a one-off purchase.
+    const supplier = supplierId ? await prisma.supplier.findFirst({ where: { id: parseInt(supplierId), companyId } }) : null;
+    const sName = supplier?.name || String(supplierName || '').trim() || null;
+    const sTin = supplier?.tin || String(supplierTin || '').trim() || null;
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const qty = parseInt(quantity);
+    const result = await prisma.$transaction(async (tx) => {
       const dataUpdate: any = { stockQty: { increment: qty } };
-      if (costPrice !== undefined) {
+      if (costPrice !== undefined && costPrice !== '' && costPrice !== null) {
         dataUpdate.costPrice = Number(costPrice);
       }
 
@@ -4573,28 +4603,37 @@ app.post('/api/consumables/:id/restock', async (req, res) => {
         data: dataUpdate
       });
 
-      await tx.consumableLog.create({
+      const log = await tx.consumableLog.create({
         data: {
           consumableId,
           action: 'restock',
           quantity: qty,
-          operator: operator || 'staff',
-          notes: notes || 'Restock replenishment.'
+          operator: operator || getActor(req) || 'staff',
+          notes: notes || (sName ? `Restock from ${sName}.` : 'Restock replenishment.')
         }
       });
 
-      return updatedItem;
+      return { item: updatedItem, logId: log.id };
     });
 
-    res.json(updated);
+    const efris = await reportConsumableStock(companyId, {
+      direction: 'INCREASE', reference: `RESTOCK-${result.logId}`, stockInType: type,
+      supplierName: sName, supplierTin: sTin,
+      rows: [{ consumableId, quantity: qty, unitPrice: costPrice !== undefined && costPrice !== '' ? Number(costPrice) : null }],
+    }, getActor(req));
+
+    res.json({ ...result.item, efris });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
 });
 
 app.get('/api/consumables/:id/logs', async (req, res) => {
+  const companyId = getCompanyId(req);
   const consumableId = parseInt(req.params.id);
   try {
+    const owned = await prisma.consumable.findFirst({ where: { id: consumableId, companyId }, select: { id: true } });
+    if (!owned) return res.status(404).json({ error: 'Consumable not found.' });
     const list = await prisma.consumableLog.findMany({
       where: { consumableId },
       orderBy: { createdAt: 'desc' }
@@ -5260,7 +5299,7 @@ app.get('/api/suppliers', async (req, res) => {
 });
 
 app.post('/api/suppliers', async (req, res) => {
-  const { companyId, name, contactPerson, phone, email, address, notes } = req.body;
+  const { companyId, name, contactPerson, phone, email, address, notes, tin } = req.body;
   if (!companyId || !name) {
     return res.status(400).json({ error: 'companyId and name are required.' });
   }
@@ -5273,7 +5312,9 @@ app.post('/api/suppliers', async (req, res) => {
         phone: phone || '',
         email: email || '',
         address: address || '',
-        notes: notes || ''
+        notes: notes || '',
+        // URA asks for the supplier's TIN when stock bought from them is reported.
+        tin: tin ? String(tin).trim() || null : null
       }
     });
     audit(req, 'CREATE', 'Supplier', supplier.id, supplier.name, `Supplier created: ${supplier.name}.`);
@@ -5294,7 +5335,8 @@ app.get('/api/purchase-orders', async (req, res) => {
         supplier: true,
         lineItems: {
           include: {
-            item: true
+            item: true,
+            consumable: { select: { id: true, name: true, efrisRegisteredAt: true } }
           }
         }
       },
@@ -5321,6 +5363,9 @@ app.post('/api/purchase-orders', async (req, res) => {
       return {
         companyId: parseInt(companyId),
         itemId: li.itemId ? parseInt(li.itemId) : null,
+        // Consumables bought on an order: received stock goes into the register,
+        // and to URA when the consumable is registered as goods.
+        consumableId: li.consumableId ? parseInt(li.consumableId) : null,
         description: li.description || '',
         quantity: qty,
         unitCost: unit,
@@ -5386,13 +5431,40 @@ app.patch('/api/purchase-orders/:id/status', async (req, res) => {
           if (itemLine.itemId) {
             await tx.item.updateMany({ where: { id: itemLine.itemId, companyId }, data: { currentStock: { increment: itemLine.quantity } } });
           }
+          if (itemLine.consumableId) {
+            const took = await tx.consumable.updateMany({
+              where: { id: itemLine.consumableId, companyId },
+              data: { stockQty: { increment: itemLine.quantity }, costPrice: itemLine.unitCost },
+            });
+            if (took.count === 1) {
+              await tx.consumableLog.create({
+                data: {
+                  consumableId: itemLine.consumableId, action: 'restock', quantity: itemLine.quantity,
+                  operator: getActor(req) || 'staff', notes: `Received on purchase order ${existingPo.poNumber}.`,
+                },
+              });
+            }
+          }
         }
       }
     });
 
+    // Hire items are services at URA and hold no stock there; consumables bought
+    // in are goods, so receiving them is a local purchase (T131, type 102).
+    let efris: StockReport | null = null;
+    const consumableLines = existingPo.lineItems.filter(l => l.consumableId && l.quantity > 0);
+    if (newStatus === 'Received' && consumableLines.length) {
+      const supplier = await prisma.supplier.findFirst({ where: { id: existingPo.supplierId, companyId } });
+      efris = await reportConsumableStock(companyId, {
+        direction: 'INCREASE', reference: `PO-${existingPo.id}`, stockInType: '102',
+        supplierName: supplier?.name || null, supplierTin: supplier?.tin || null,
+        rows: consumableLines.map(l => ({ consumableId: l.consumableId!, quantity: l.quantity, unitPrice: Number(l.unitCost) })),
+      }, getActor(req));
+    }
+
     audit(req, 'PO_STATUS', 'PurchaseOrder', poId, existingPo.poNumber,
       `Purchase order ${existingPo.poNumber} status: ${oldStatus} → ${newStatus}${newStatus === 'Received' && oldStatus !== 'Received' ? ' (stock received into inventory)' : ''}.`);
-    res.json({ success: true, newStatus });
+    res.json({ success: true, newStatus, efris });
   } catch (err: any) {
     if (err instanceof WorkflowError) return res.status(err.status).json({ error: err.message });
     res.status(400).json({ error: err.message });
@@ -6649,8 +6721,10 @@ app.post('/api/invoices/:id/credit-memo', async (req, res) => {
   // reverses the whole invoice. `reasonCode` is URA's credit-note reason (§5).
   const { reason, reasonCode, lines } = req.body;
   try {
-    const invoice = await prisma.invoice.findUnique({
-      where: { id },
+    // Scoped to the signed-in business: an id alone would let one tenant credit
+    // another's invoice.
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, companyId: getCompanyId(req) },
       include: { lineItems: { orderBy: { sortOrder: 'asc' } } }
     });
 
@@ -7088,7 +7162,8 @@ app.get('/api/credit-notes', async (req, res) => {
       isFiscalized: !!n.efrisFDN,
       reasonLabel: CREDIT_NOTE_REASONS[n.reasonCode] || 'Others',
       // A credit note can only reach URA if the invoice it reverses got there first.
-      canFiscalize: !n.efrisFDN && !!n.invoice?.efrisFDN,
+      // Not while URA is still deciding an application already filed.
+      canFiscalize: !n.efrisFDN && !!n.invoice?.efrisFDN && n.efrisStatus !== 'SUBMITTED',
     })));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -8149,7 +8224,7 @@ app.get('/api/efris/config', async (req, res) => {
   try {
     const company = await prisma.company.findUnique({
       where: { id: companyId },
-      select: { efrisEnabled: true, efrisApiKey: true, efrisApiUrl: true, efrisTin: true, efrisFeeRegisteredAt: true },
+      select: { efrisEnabled: true, efrisApiKey: true, efrisApiUrl: true, efrisTin: true, efrisFeeRegisteredAt: true, vatRegistered: true },
     });
     const cfg = resolveEfrisConfig(company as any);
     res.json({
@@ -8157,6 +8232,8 @@ app.get('/api/efris/config', async (req, res) => {
       configured: !!cfg,
       tin: company?.efrisTin || null,
       feeItemRegistered: !!company?.efrisFeeRegisteredAt,
+      vatRegistered: company?.vatRegistered !== false,
+      documentKind: documentKindFor(company?.vatRegistered),
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -8179,6 +8256,7 @@ app.get('/api/efris/settings', async (req, res) => {
       feeItemName: company.efrisFeeItemName,
       feeCommodityCode: company.efrisFeeCommodityCode || '',
       feeRegisteredAt: company.efrisFeeRegisteredAt,
+      vatRegistered: company.vatRegistered,
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -8187,7 +8265,7 @@ app.get('/api/efris/settings', async (req, res) => {
 
 app.post('/api/efris/settings', async (req, res) => {
   const companyId = getCompanyId(req);
-  const { enabled, apiUrl, apiKey, feeItemCode, feeItemName, feeCommodityCode } = req.body;
+  const { enabled, apiUrl, apiKey, feeItemCode, feeItemName, feeCommodityCode, vatRegistered } = req.body;
   try {
     const data: any = {};
     if (enabled !== undefined) data.efrisEnabled = !!enabled;
@@ -8207,6 +8285,9 @@ app.post('/api/efris/settings', async (req, res) => {
     if (feeItemCode !== undefined && String(feeItemCode).trim()) data.efrisFeeItemCode = String(feeItemCode).trim();
     if (feeItemName !== undefined && String(feeItemName).trim()) data.efrisFeeItemName = String(feeItemName).trim();
     if (feeCommodityCode !== undefined) data.efrisFeeCommodityCode = String(feeCommodityCode).trim() || null;
+    // Decides tax invoices vs receipts at URA, and whether new invoices carry VAT.
+    // Invoices already raised keep the tax they were raised with.
+    if (vatRegistered !== undefined) data.vatRegistered = !!vatRegistered;
 
     const company = await prisma.company.update({ where: { id: companyId }, data });
     audit(req, 'SETTINGS_UPDATED', 'Company', companyId, company.name,
@@ -8232,16 +8313,27 @@ app.post('/api/efris/test', async (req, res) => {
     const details = await efrisRequest(cfg, '/registration-details', { timeoutMs: 30000 });
     const taxpayer = extractTaxpayer(details);
 
-    if (taxpayer.tin) {
-      await prisma.company.update({ where: { id: companyId }, data: { efrisTin: taxpayer.tin } });
+    // URA's record of the VAT registration, when the gateway returns it, settles
+    // tax invoice vs receipt — nobody should have to guess it.
+    const vat = detectVatRegistration(details);
+    const update: any = {};
+    if (taxpayer.tin) update.efrisTin = taxpayer.tin;
+    if (vat !== null) update.vatRegistered = vat;
+    if (Object.keys(update).length) {
+      await prisma.company.update({ where: { id: companyId }, data: update });
     }
 
+    const who = taxpayer.legalName
+      ? `Connected to EFRIS as ${taxpayer.legalName}${taxpayer.tin ? ` (TIN ${taxpayer.tin})` : ''}.`
+      : 'Connected to EFRIS successfully.';
+    const vatNote = vat === true ? ' URA shows this business as VAT-registered, so it issues tax invoices.'
+      : vat === false ? ' URA shows this business as not VAT-registered, so it issues receipts with no VAT.'
+      : '';
     res.json({
-      message: taxpayer.legalName
-        ? `Connected to EFRIS as ${taxpayer.legalName}${taxpayer.tin ? ` (TIN ${taxpayer.tin})` : ''}.`
-        : 'Connected to EFRIS successfully.',
+      message: who + vatNote,
       responseMs: Date.now() - started,
       taxpayer,
+      vatRegistered: vat,
     });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -8378,11 +8470,17 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
   try {
     const { cfg } = await requireEfris(companyId);
 
+    // Items and assets name their unit relation `unitOfMeasureRef` (Item keeps a
+    // legacy free-text `unitOfMeasure`); consumables name it `unitOfMeasure`.
+    // Asking a consumable for `unitOfMeasureRef` made every consumable
+    // registration fail, so the include follows the model.
+    const unitRelation = kindKey === 'consumable' ? 'unitOfMeasure' : 'unitOfMeasureRef';
     const entity: any = await (prisma as any)[spec.model].findFirst({
       where: { id, companyId },
-      include: { unitOfMeasureRef: true, taxRate: true },
+      include: { [unitRelation]: true, taxRate: true },
     });
     if (!entity) return res.status(404).json({ error: `${spec.label} not found.` });
+    const unitRow = entity[unitRelation] && typeof entity[unitRelation] === 'object' ? entity[unitRelation] : null;
 
     if (!entity.commodityCode?.trim()) {
       return res.status(400).json({
@@ -8415,9 +8513,9 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
       itemName: entity.name,
       unitPrice: grossPrice,
       commodityCode: entity.commodityCode.trim(),
-      unitOfMeasure: entity.unitOfMeasureRef
-        ? unitCode(entity.unitOfMeasureRef)
-        : legacyUnitToEfris(entity.unitOfMeasure),
+      unitOfMeasure: unitRow
+        ? unitCode(unitRow)
+        : legacyUnitToEfris(typeof entity.unitOfMeasure === 'string' ? entity.unitOfMeasure : null),
       isService: spec.isService,
       alreadyRegistered: !!entity.efrisRegisteredAt,
       haveExciseTax: entity.haveExciseTax,
@@ -8440,12 +8538,27 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
     audit(req, 'EFRIS_REGISTER', spec.label.replace(/\s/g, ''), id, entity.name,
       `${spec.label} "${entity.name}" ${payload.operationType === '101' ? 'registered with' : 'updated at'} URA EFRIS as ${itemCode}.`);
 
+    // Goods start at URA with no stock, and URA refuses to invoice goods it holds
+    // none of. So a consumable's stock on hand goes up as opening stock the first
+    // time it is registered; after that, stock reaches URA through restocks,
+    // received purchase orders and stock used.
+    let openingStock: StockReport | null = null;
+    if (kindKey === 'consumable' && payload.operationType === '101' && Number(entity.stockQty) > 0) {
+      openingStock = await reportConsumableStock(companyId, {
+        direction: 'INCREASE', reference: `OPENING-CON-${id}`, stockInType: '104',
+        rows: [{ consumableId: id, quantity: Number(entity.stockQty) }],
+      }, getActor(req));
+    }
+
     res.json({
       success: true,
-      message: `"${entity.name}" ${payload.operationType === '101' ? 'registered' : 'updated'} with URA EFRIS.`,
+      message: `"${entity.name}" ${payload.operationType === '101' ? 'registered' : 'updated'} with URA EFRIS.`
+        + (openingStock?.status === 'ACCEPTED' ? ` Opening stock of ${entity.stockQty} sent to URA.` : '')
+        + (openingStock && openingStock.status !== 'ACCEPTED' && openingStock.status !== 'SKIPPED' ? ` Opening stock was not taken: ${openingStock.message}` : ''),
       efrisItemCode: updated.efrisItemCode,
       efrisProductCode: updated.efrisProductCode,
       efrisRegisteredAt: updated.efrisRegisteredAt,
+      openingStock,
     });
   } catch (err: any) {
     const status = err instanceof EfrisError ? 422 : 400;
@@ -8631,35 +8744,56 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
     };
   });
 
-  const invoiceNo = fiscalReference(invoice.referenceNumber);
+  // URA decides the document by VAT registration: a VAT-registered business
+  // issues tax invoices, one that is not issues receipts, and each is refused the
+  // other (errors 1326 / 2240). A retry keeps the kind it was first sent as.
+  const kind = (invoice.efrisInvoiceKind === '1' || invoice.efrisInvoiceKind === '2')
+    ? invoice.efrisInvoiceKind
+    : documentKindFor(company.vatRegistered);
+  const problem = documentLineProblems(kind, items.map(i => ({ name: i.itemName, taxRateFraction: i.taxRateFraction, taxCode: i.taxCode })));
+  if (problem) {
+    await prisma.invoice.update({ where: { id: invoice.id }, data: { efrisStatus: 'FAILED', efrisError: problem } });
+    throw new Error(problem);
+  }
+
+  // The number URA knows this sale by. It never changes for the same invoice —
+  // a new number is exactly how a sale gets fiscalized twice.
+  const invoiceNo = invoice.efrisInvoiceNo || fiscalReference(invoice.referenceNumber);
   const payload = buildInvoicePayload({
+    kind,
     invoiceNumber: invoiceNo,
-    invoiceDate: new Date(invoice.issueDate).toISOString().slice(0, 10),
+    // Uganda's calendar date (EAT, UTC+3): plain UTC would date early-morning
+    // invoices a day early.
+    invoiceDate: new Date(new Date(invoice.issueDate).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10),
     customerName: invoice.customerName,
     customerTin: invoice.customerTin,
     paymentMethod: invoice.paymentMethod,
     currency: invoice.currency,
     operator,
-    remarks: invoice.notes || invoice.description,
+    remarks: invoice.notes,
     items,
   });
 
+  // Kept before sending, so whatever happens next the retry sends this same
+  // number and the same kind.
+  await prisma.invoice.update({ where: { id: invoice.id }, data: { efrisInvoiceNo: invoiceNo, efrisInvoiceKind: kind } });
+
   let result: any;
   try {
-    result = await efrisRequest(cfg, '/submit-invoice', { method: 'POST', body: payload });
+    result = await efrisRequest(cfg, kind === EFRIS_RECEIPT ? '/submit-receipt' : '/submit-invoice', { method: 'POST', body: payload });
   } catch (err: any) {
     // A submission that failed may still have landed. Ask URA for the reference
-    // before treating it as failed — never resubmit (guide §7.2).
+    // before treating it as failed — never resubmit blind (guide §7.2).
     const recovered = await efrisRequest(cfg, `/invoice/${encodeURIComponent(invoiceNo)}`).catch(() => null);
-    if (recovered && (recovered.fdn || recovered.fiscal_data?.fdn)) {
-      result = recovered;
+    const recoveredDoc = recovered?.invoice || recovered;
+    if (recoveredDoc && (recoveredDoc.fdn || recoveredDoc.fiscal_data?.fdn || recoveredDoc.fiscalData?.fdn)) {
+      result = recoveredDoc;
     } else {
       await prisma.invoice.update({
         where: { id: invoice.id },
         data: {
-          efrisStatus: 'FAILED',
+          efrisStatus: failureStatus(err),
           efrisError: String(err?.message || err).slice(0, 1000),
-          efrisInvoiceNo: invoiceNo,
           ...(err instanceof EfrisError && err.response ? { eInvoiceResponse: err.response as any } : {}),
         },
       });
@@ -8671,6 +8805,7 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
   await prisma.invoice.update({
     where: { id: invoice.id },
     data: {
+      efrisInvoiceKind: documentKindOf(result, kind),
       efrisInvoiceNo: invoiceNo,
       efrisFDN: summary.fdn || null,
       efrisVerificationCode: summary.verificationCode || null,
@@ -8732,8 +8867,8 @@ app.get('/api/invoices/:id/fiscal', async (req, res) => {
  * Fiscalizes a credit note against the invoice it reverses. Only meaningful
  * when that invoice was itself fiscalized — URA has nothing to credit otherwise.
  */
-async function fiscalizeCreditNote(companyId: number, creditNoteId: number, operator: string) {
-  const { cfg } = await requireEfris(companyId);
+async function fiscalizeCreditNote(companyId: number, creditNoteId: number, operator: string, opts: { force?: boolean } = {}) {
+  const { company, cfg } = await requireEfris(companyId);
 
   const note = await prisma.creditNote.findFirst({
     where: { id: creditNoteId, companyId },
@@ -8748,9 +8883,18 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
       verificationCode: note.efrisVerificationCode || '',
       qrCode: note.efrisQRCode || '',
       invoiceNo: note.efrisInvoiceNo || '',
+      referenceNo: note.efrisReferenceNo,
       eInvoiceResponse: note.eInvoiceResponse,
       alreadyFiscalized: true,
     };
+  }
+  // Already with URA as an application: sending it again would file a second
+  // one. Its outcome is read with "Check URA approval".
+  if (note.efrisReferenceNo && note.efrisStatus === 'SUBMITTED') {
+    return { status: 'SUBMITTED' as const, referenceNo: note.efrisReferenceNo, alreadyFiscalized: true };
+  }
+  if (note.efrisStatus === 'UNCERTAIN' && !opts.force) {
+    throw new Error('No answer came back from URA the last time this credit note was sent, so it may already be there. Check the original invoice on the EFRIS portal, then send it again with "Send anyway".');
   }
   if (!note.invoice?.efrisFDN || !note.invoice?.efrisInvoiceNo) {
     throw new Error('The original invoice was never fiscalized with URA, so a credit note does not apply.');
@@ -8761,34 +8905,76 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
 
   const invoiceLines = await prisma.invoiceLineItem.findMany({
     where: { invoiceId: note.invoiceId! },
-    include: { item: true, asset: true, consumable: true },
+    include: { item: true, asset: true, consumable: true, unitOfMeasure: true },
   });
-  const company = await prisma.company.findUnique({ where: { id: companyId } });
+
+  // Excise on the original lines must be repeated exactly (error 1462).
+  const exciseCodes = [...new Set(invoiceLines
+    .map(l => lineEntity(l)?.entity)
+    .filter((e: any) => e?.haveExciseTax === '101' && e?.exciseDutyCode)
+    .map((e: any) => e.exciseDutyCode as string))];
+  const exciseMap = new Map<string, any>();
+  if (exciseCodes.length) {
+    for (const row of await prisma.efrisExciseCode.findMany({ where: { code: { in: exciseCodes } } })) exciseMap.set(row.code, row);
+  }
+
+  // A credit note is the same document as what it credits: against a receipt it
+  // carries no VAT, because the receipt had none.
+  const againstReceipt = documentKindOf(note.invoice.eInvoiceResponse, note.invoice.efrisInvoiceKind) === EFRIS_RECEIPT;
 
   const payload = buildCreditNotePayload({
+    creditNoteNumber: note.referenceNumber,
+    creditNoteDate: new Date(new Date(note.createdAt).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10),
     originalInvoiceNumber: note.invoice.efrisInvoiceNo,
     originalFdn: note.invoice.efrisFDN,
+    customerName: note.customerName || note.invoice.customerName,
+    customerTin: note.invoice.customerTin,
+    againstReceipt,
     reason: note.reason,
     reasonCode: note.reasonCode,
+    currency: note.invoice.currency,
     items: note.lineItems.map((line) => {
-      // Match back to the invoice line so the credit carries the same item_code
-      // URA saw on the original.
+      // Match back to the invoice line, so the credit carries the item code,
+      // commodity, unit and excise URA saw on the original.
       const source = invoiceLines.find(il =>
         il.description === line.description &&
         il.itemId === line.itemId && il.assetId === line.assetId && il.consumableId === line.consumableId
       ) as any;
       const found = source ? lineEntity(source) : null;
+      const entity = found?.entity;
+      const excise = entity?.haveExciseTax === '101' && entity?.exciseDutyCode ? exciseMap.get(entity.exciseDutyCode) || null : null;
+      const qty = Number(line.quantity);
+      // What was actually charged per unit: the stored unit price, unless the
+      // line was discounted, in which case its net value over the quantity.
+      const unitPrice = Number(line.unitPrice);
+      const effective = qty > 0 && Math.abs(Number(line.lineNet) - qty * unitPrice) > 0.01 ? Number(line.lineNet) / qty : unitPrice;
       return {
         itemName: line.description,
-        itemCode: found?.entity?.efrisItemCode
-          || (found ? catalogItemCode(found.kind, found.entity) : company?.efrisFeeItemCode || 'SERVICE-CHARGE'),
-        quantity: Number(line.quantity),
-        unitPriceNet: Number(line.unitPrice),
+        itemCode: entity
+          ? (entity.efrisItemCode || catalogItemCode(found!.kind, entity))
+          : company.efrisFeeItemCode || 'SERVICE-CHARGE',
+        commodityCode: entity?.commodityCode || (!entity ? company.efrisFeeCommodityCode : null) || null,
+        unitOfMeasure: source ? (entity ? lineUnitCode(source) : 'PCE') : 'PCE',
+        quantity: qty,
+        unitPriceNet: effective,
         taxRateFraction: Number(line.taxRatePercent),
         taxCode: line.taxCode,
+        excise: excise ? {
+          code: excise.code, name: excise.name, rate: excise.rate,
+          unit: excise.unit, currency: excise.currency, exciseRule: excise.exciseRule,
+        } : null,
       };
     }),
   });
+
+  if (!againstReceipt) {
+    const problem = documentLineProblems('1', payload.items.map((i: any, idx: number) => ({
+      name: i.item_name, taxRateFraction: Number(note.lineItems[idx].taxRatePercent), taxCode: note.lineItems[idx].taxCode,
+    })));
+    if (problem) throw new Error(problem);
+  }
+
+  await prisma.creditNote.update({ where: { id: note.id }, data: { efrisInvoiceNo: note.referenceNumber, efrisSubmittedAt: new Date() } });
 
   let result: any;
   try {
@@ -8797,40 +8983,53 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
     await prisma.creditNote.update({
       where: { id: note.id },
       data: {
-        efrisStatus: 'FAILED',
+        efrisStatus: failureStatus(err),
         efrisError: String(err?.message || err).slice(0, 1000),
-        efrisInvoiceNo: note.referenceNumber,
         ...(err instanceof EfrisError && err.response ? { eInvoiceResponse: err.response as any } : {}),
       },
     });
     throw err;
   }
 
-  const summary = summarizeFiscalResponse(result, note.referenceNumber);
+  // T110 is an application: URA answers with a reference and approves it later.
+  // Some gateways wait for the approval and return the FDN straight away.
+  const summary = summarizeCreditNoteResponse(result);
+  const approved = !!summary.fdn;
   await prisma.creditNote.update({
     where: { id: note.id },
     data: {
-      efrisInvoiceNo: note.referenceNumber,
-      efrisFDN: summary.fdn || null,
-      efrisVerificationCode: summary.verificationCode || null,
-      efrisQRCode: summary.qrCode || null,
-      efrisStatus: 'ACCEPTED',
+      efrisReferenceNo: summary.referenceNo,
+      efrisFDN: summary.fdn,
+      efrisVerificationCode: summary.verificationCode,
+      efrisQRCode: summary.qrCode,
+      efrisStatus: approved ? 'ACCEPTED' : 'SUBMITTED',
       efrisError: null,
-      efrisFiscalizedAt: new Date(),
+      efrisFiscalizedAt: approved ? new Date() : null,
       eInvoiceResponse: result as any,
     },
   });
 
   await logAudit(companyId, operator, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber,
-    `Credit note ${note.referenceNumber} fiscalized with URA — FDN ${summary.fdn}.`);
+    approved
+      ? `Credit note ${note.referenceNumber} issued by URA — FDN ${summary.fdn}.`
+      : `Credit note ${note.referenceNumber} submitted to URA for approval${summary.referenceNo ? ` — reference ${summary.referenceNo}` : ''}.`);
 
-  return { status: 'ACCEPTED' as const, ...summary, eInvoiceResponse: result, alreadyFiscalized: false };
+  return {
+    status: approved ? 'ACCEPTED' as const : 'SUBMITTED' as const,
+    fdn: summary.fdn || '',
+    verificationCode: summary.verificationCode || '',
+    qrCode: summary.qrCode || '',
+    invoiceNo: note.referenceNumber,
+    referenceNo: summary.referenceNo,
+    eInvoiceResponse: result,
+    alreadyFiscalized: false,
+  };
 }
 
 app.post('/api/credit-notes/:id/fiscalize', async (req, res) => {
   const companyId = getCompanyId(req);
   try {
-    const efris = await fiscalizeCreditNote(companyId, parseInt(req.params.id), getActor(req));
+    const efris = await fiscalizeCreditNote(companyId, parseInt(req.params.id), getActor(req), { force: req.body?.force === true });
     res.json({ success: true, efris });
   } catch (err: any) {
     res.status(err instanceof EfrisError ? 422 : 400).json({
@@ -8838,6 +9037,81 @@ app.post('/api/credit-notes/:id/fiscalize', async (req, res) => {
       error: err.message,
       eInvoiceResponse: err instanceof EfrisError ? err.response : null,
     });
+  }
+});
+
+/**
+ * Reads URA's decision on a credit-note application. Approved: the FDN is
+ * stored and the note is final. Rejected: the reason is kept and the invoice's
+ * credit is left as recorded locally, for the operator to resolve.
+ */
+async function refreshCreditNoteStatus(companyId: number, creditNoteId: number, operator: string) {
+  const { cfg } = await requireEfris(companyId);
+  const note = await prisma.creditNote.findFirst({ where: { id: creditNoteId, companyId } });
+  if (!note) throw new Error('Credit note not found.');
+  if (note.efrisFDN) return { status: 'APPROVED', fdn: note.efrisFDN };
+  if (!note.efrisReferenceNo) throw new Error('This credit note has not been submitted to URA yet.');
+
+  const reply = await efrisRequest(cfg, `/credit-notes?referenceNo=${encodeURIComponent(note.efrisReferenceNo)}`);
+  const app = readCreditNoteApplication(reply, note.efrisReferenceNo);
+  if (!app) throw new Error('URA did not return this credit-note application. Try again in a few minutes.');
+
+  const data: any = {};
+  if (app.status === 'APPROVED') {
+    data.efrisStatus = 'ACCEPTED';
+    data.efrisFDN = app.fdn || note.efrisFDN;
+    data.efrisFiscalizedAt = new Date();
+    data.efrisError = null;
+  } else if (app.status === 'REJECTED' || app.status === 'VOIDED') {
+    data.efrisStatus = app.status;
+    data.efrisError = app.remarks || (app.status === 'REJECTED' ? 'URA rejected this credit note.' : 'This credit-note application was voided.');
+  }
+  if (Object.keys(data).length) {
+    await prisma.creditNote.update({ where: { id: note.id }, data });
+    await logAudit(companyId, operator, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber,
+      `URA credit-note application ${note.efrisReferenceNo}: ${app.status.toLowerCase()}${app.fdn ? ` — FDN ${app.fdn}` : ''}.`);
+  }
+  return { status: app.status, fdn: app.fdn, remarks: app.remarks };
+}
+
+app.post('/api/credit-notes/:id/efris-status', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    res.json({ success: true, ...(await refreshCreditNoteStatus(companyId, parseInt(req.params.id), getActor(req))) });
+  } catch (err: any) {
+    res.status(err instanceof EfrisError ? 422 : 400).json({ success: false, error: err.message });
+  }
+});
+
+/** Withdraws a credit-note application URA has not decided yet. */
+app.post('/api/credit-notes/:id/efris-void', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    const { cfg } = await requireEfris(companyId);
+    const note = await prisma.creditNote.findFirst({ where: { id: parseInt(req.params.id), companyId } });
+    if (!note) return res.status(404).json({ error: 'Credit note not found.' });
+    if (note.efrisFDN) return res.status(400).json({ error: 'URA has already issued this credit note, so it can no longer be withdrawn.' });
+    if (!note.efrisReferenceNo) return res.status(400).json({ error: 'This credit note was never submitted to URA.' });
+
+    // URA's void needs the application's own id, which the status lookup returns.
+    const reply = await efrisRequest(cfg, `/credit-notes?referenceNo=${encodeURIComponent(note.efrisReferenceNo)}`);
+    const app = readCreditNoteApplication(reply, note.efrisReferenceNo);
+    if (app && app.status !== 'PENDING') {
+      return res.status(400).json({ error: `URA has already ${app.status === 'APPROVED' ? 'approved' : app.status.toLowerCase()} this application. Use "Check URA approval" to update it.` });
+    }
+    await efrisRequest(cfg, '/void-credit-debit-note-application', {
+      method: 'POST',
+      body: {
+        businessKey: app?.id || undefined,
+        referenceNo: note.efrisReferenceNo,
+        reference_no: note.efrisReferenceNo,
+      },
+    });
+    await prisma.creditNote.update({ where: { id: note.id }, data: { efrisStatus: 'VOIDED', efrisError: 'Application withdrawn before URA decided it.' } });
+    audit(req, 'EFRIS_CREDIT_NOTE', 'CreditNote', note.id, note.referenceNumber, `Credit-note application ${note.efrisReferenceNo} withdrawn at URA.`);
+    res.json({ success: true, message: 'The credit-note application was withdrawn at URA.' });
+  } catch (err: any) {
+    res.status(err instanceof EfrisError ? 422 : 400).json({ error: err.message });
   }
 });
 
@@ -8870,7 +9144,8 @@ async function resolveStockItems(companyId: number, rows: any[]) {
     return {
       goodsCode: consumable.efrisItemCode || catalogItemCode('CONSUMABLE', consumable),
       quantity,
-      unitPrice: row.unitPrice !== undefined ? Number(row.unitPrice) : Number(consumable.unitPrice),
+      // URA values stock at cost, not at the selling price.
+      unitPrice: row.unitPrice !== undefined && row.unitPrice !== '' ? Number(row.unitPrice) : (Number(consumable.costPrice) || Number(consumable.unitPrice)),
       measureUnit: consumable.unitOfMeasure ? unitCode(consumable.unitOfMeasure) : 'PCE',
     };
   });
@@ -8884,6 +9159,161 @@ async function recordStockMovement(companyId: number, data: any) {
     create: { companyId, ...data },
   });
 }
+
+/**
+ * Outcome of reporting a stock movement to URA alongside a local change. The
+ * local change has already happened and stands whatever URA says, so this never
+ * throws: a failure is recorded on the movement and shown for retry.
+ */
+type StockReport = {
+  status: 'ACCEPTED' | 'FAILED' | 'UNCERTAIN' | 'SKIPPED';
+  message: string;
+  reference?: string;
+};
+
+/**
+ * Reports consumable stock to URA (T131) as part of a local stock change —
+ * opening stock, a restock, a received purchase order, or stock used up.
+ *
+ * Only registered consumables carry stock at URA: hire items are services.
+ * Movements are keyed by `reference`, so the same local event is never counted
+ * twice: one already accepted is not resent, and one that got no answer
+ * (UNCERTAIN) is resent only when the operator has checked URA and says so.
+ */
+async function reportConsumableStock(companyId: number, spec: {
+  direction: 'INCREASE' | 'DECREASE';
+  reference: string;
+  stockInType?: string;
+  adjustType?: string;
+  supplierName?: string | null;
+  supplierTin?: string | null;
+  remarks?: string | null;
+  rows: { consumableId: number; quantity: number; unitPrice?: number | null }[];
+}, actor: string): Promise<StockReport> {
+  const company = await prisma.company.findUnique({ where: { id: companyId } });
+  const cfg = resolveEfrisConfig(company as any);
+  if (!cfg) return { status: 'SKIPPED', message: 'EFRIS is not set up for this business.' };
+
+  const ids = spec.rows.map(r => r.consumableId);
+  const consumables = await prisma.consumable.findMany({
+    where: { id: { in: ids }, companyId, efrisRegisteredAt: { not: null } },
+    include: { unitOfMeasure: true },
+  });
+  const rows = spec.rows.filter(r => r.quantity > 0 && consumables.some(c => c.id === r.consumableId));
+  if (rows.length === 0) return { status: 'SKIPPED', message: 'Nothing here is registered with URA as goods, so there is no URA stock to move.' };
+
+  const reference = spec.reference.slice(0, 120);
+  const existing = await prisma.efrisStockMovement.findUnique({ where: { companyId_reference: { companyId, reference } } });
+  if (existing?.status === 'ACCEPTED') return { status: 'ACCEPTED', message: 'Already reported to URA.', reference };
+  if (existing?.status === 'UNCERTAIN') return { status: 'UNCERTAIN', message: existing.error || 'No answer came back from URA last time.', reference };
+
+  const items = rows.map(r => {
+    const c = consumables.find(x => x.id === r.consumableId)!;
+    return {
+      goodsCode: c.efrisItemCode || catalogItemCode('CONSUMABLE', c),
+      quantity: r.quantity,
+      // URA values stock at what it cost, not what it sells for.
+      unitPrice: r.unitPrice != null && r.unitPrice > 0 ? Number(r.unitPrice) : (Number(c.costPrice) || Number(c.unitPrice) || 0),
+      measureUnit: c.unitOfMeasure ? unitCode(c.unitOfMeasure) : 'PCE',
+    };
+  });
+
+  const today = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const base: any = {
+    direction: spec.direction, reference,
+    stockInType: spec.direction === 'INCREASE' ? spec.stockInType || '102' : null,
+    adjustType: spec.direction === 'DECREASE' ? spec.adjustType || '104' : null,
+    supplierName: spec.supplierName?.trim() || null,
+    supplierTin: spec.supplierTin?.trim() || null,
+    remarks: spec.remarks?.trim() || null,
+  };
+
+  let payload: any;
+  if (spec.direction === 'INCREASE') {
+    payload = buildStockIncreasePayload({
+      stockInType: base.stockInType, supplierName: base.supplierName, supplierTin: base.supplierTin,
+      stockInDate: today, items,
+    });
+    // URA requires the supplier on imports and local purchases. Recorded so it
+    // can be completed and sent from the stock-movements list.
+    if ((base.stockInType === '101' || base.stockInType === '102') && !base.supplierName) {
+      const msg = 'URA needs the supplier for stock bought in. Add the supplier and send it from Settings → URA EFRIS → Stock movements.';
+      await recordStockMovement(companyId, { ...base, payload, response: null, status: 'FAILED', error: msg });
+      return { status: 'FAILED', message: msg, reference };
+    }
+  } else {
+    payload = buildStockDecreasePayload({ adjustType: base.adjustType, remarks: base.remarks, items });
+    if (base.adjustType === '104' && !base.remarks) {
+      const msg = 'URA needs a remark when stock leaves for "Other" reasons.';
+      await recordStockMovement(companyId, { ...base, payload, response: null, status: 'FAILED', error: msg });
+      return { status: 'FAILED', message: msg, reference };
+    }
+  }
+  return sendStockMovement(companyId, cfg, base, payload, actor);
+}
+
+/** Sends one stock movement payload and records the outcome against its reference. */
+async function sendStockMovement(companyId: number, cfg: EfrisConfig, base: any, payload: any, actor: string): Promise<StockReport> {
+  const path = base.direction === 'INCREASE' ? '/stock-increase' : '/stock-decrease';
+  const label = base.direction === 'INCREASE'
+    ? STOCK_IN_TYPES[base.stockInType || ''] || 'Stock in'
+    : STOCK_ADJUST_TYPES[base.adjustType || ''] || 'Adjustment';
+  // Recorded before sending, so a crash mid-call leaves a trace rather than nothing.
+  await recordStockMovement(companyId, { ...base, payload, status: 'PENDING', error: null });
+  try {
+    const result = await efrisRequest(cfg, path, { method: 'POST', body: payload });
+    await recordStockMovement(companyId, { ...base, payload, response: result, status: 'ACCEPTED', error: null });
+    await logAudit(companyId, actor, base.direction === 'INCREASE' ? 'EFRIS_STOCK_IN' : 'EFRIS_STOCK_OUT', 'Consumable', null, base.reference,
+      `Stock ${base.direction === 'INCREASE' ? 'into' : 'out of'} URA (${label}) — ${base.reference}.`);
+    return { status: 'ACCEPTED', message: `Reported to URA (${label}).`, reference: base.reference };
+  } catch (err: any) {
+    const status = failureStatus(err);
+    await recordStockMovement(companyId, {
+      ...base, payload, response: err instanceof EfrisError ? err.response : null,
+      status, error: String(err?.message || err).slice(0, 1000),
+    });
+    return { status, message: String(err?.message || err), reference: base.reference };
+  }
+}
+
+/**
+ * Sends a recorded stock movement again: one that failed, or one that got no
+ * answer (only with `force`, once the operator has checked URA's stock). A
+ * missing supplier can be supplied here.
+ */
+app.post('/api/efris/stock-movements/:id/retry', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    const { cfg } = await requireEfris(companyId);
+    const m = await prisma.efrisStockMovement.findFirst({ where: { id: parseInt(req.params.id), companyId } });
+    if (!m) return res.status(404).json({ error: 'Stock movement not found.' });
+    if (m.status === 'ACCEPTED') return res.status(400).json({ error: 'URA already has this stock movement.' });
+    if (m.status === 'UNCERTAIN' && req.body?.force !== true) {
+      return res.status(409).json({ error: 'No answer came back from URA the last time this was sent, so it may already be counted. Check the item\'s stock on the EFRIS portal, then send it with "Send anyway".' });
+    }
+    const payload: any = JSON.parse(JSON.stringify(m.payload || {}));
+    const base: any = {
+      direction: m.direction, reference: m.reference, stockInType: m.stockInType, adjustType: m.adjustType,
+      supplierName: m.supplierName, supplierTin: m.supplierTin, remarks: m.remarks,
+    };
+    const supplierName = String(req.body?.supplierName ?? '').trim();
+    const supplierTin = String(req.body?.supplierTin ?? '').trim();
+    if (m.direction === 'INCREASE' && supplierName) {
+      base.supplierName = supplierName;
+      payload.goodsStockIn = { ...(payload.goodsStockIn || {}), supplierName };
+      if (supplierTin) { base.supplierTin = supplierTin; payload.goodsStockIn.supplierTin = supplierTin; }
+    }
+    if (m.direction === 'INCREASE' && (m.stockInType === '101' || m.stockInType === '102') && !payload.goodsStockIn?.supplierName) {
+      return res.status(400).json({ error: 'URA needs the supplier for stock bought in. Enter the supplier and send again.' });
+    }
+    const remarks = String(req.body?.remarks ?? '').trim();
+    if (m.direction === 'DECREASE' && remarks) { base.remarks = remarks; payload.goodsStockIn = { ...(payload.goodsStockIn || {}), remarks }; }
+    const out = await sendStockMovement(companyId, cfg, base, payload, getActor(req));
+    res.status(out.status === 'ACCEPTED' ? 200 : 422).json(out.status === 'ACCEPTED' ? { success: true, ...out } : { error: out.message, ...out });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
 
 /** Reports goods received into stock (T131 increase). */
 app.post('/api/efris/stock-increase', async (req, res) => {
@@ -8938,7 +9368,7 @@ app.post('/api/efris/stock-increase', async (req, res) => {
         direction: 'INCREASE', reference: ref, stockInType: type,
         supplierName: supplierName || null, supplierTin: supplierTin || null,
         payload, response: err instanceof EfrisError ? err.response : null,
-        status: 'FAILED', error: String(err.message).slice(0, 1000),
+        status: failureStatus(err), error: String(err.message).slice(0, 1000),
       });
       throw err;
     }
@@ -8986,7 +9416,7 @@ app.post('/api/efris/stock-decrease', async (req, res) => {
         direction: 'DECREASE', reference: ref, adjustType: type,
         remarks: remarks || null, payload,
         response: err instanceof EfrisError ? err.response : null,
-        status: 'FAILED', error: String(err.message).slice(0, 1000),
+        status: failureStatus(err), error: String(err.message).slice(0, 1000),
       });
       throw err;
     }

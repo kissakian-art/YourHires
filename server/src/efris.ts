@@ -73,12 +73,24 @@ export function maskApiKey(key: string | null | undefined): string {
 export class EfrisError extends Error {
   response: any;
   httpStatus: number;
-  constructor(message: string, response: any = null, httpStatus = 0) {
+  /**
+   * The request went out but no answer came back (a timeout, or the gateway
+   * failing mid-call). URA may well have recorded it, so it must be checked
+   * before being sent again — resending stock or a sale would count it twice.
+   */
+  uncertain: boolean;
+  constructor(message: string, response: any = null, httpStatus = 0, uncertain = false) {
     super(message);
     this.name = 'EfrisError';
     this.response = response;
     this.httpStatus = httpStatus;
+    this.uncertain = uncertain;
   }
+}
+
+/** Status to record for a failed call: UNCERTAIN when it may have reached URA, else FAILED. */
+export function failureStatus(err: any): 'UNCERTAIN' | 'FAILED' {
+  return err instanceof EfrisError && err.uncertain ? 'UNCERTAIN' : 'FAILED';
 }
 
 /**
@@ -112,7 +124,7 @@ export async function efrisRequest(
     rawBody = await res.text();
   } catch (err: any) {
     if (err?.name === 'AbortError') {
-      throw new EfrisError('The EFRIS service did not respond in time. Check this computer’s internet connection.');
+      throw new EfrisError('The EFRIS service did not respond in time. It may still have reached URA, so check before sending it again.', null, 0, true);
     }
     throw new EfrisError('Could not reach the EFRIS service. Check this computer’s internet connection and the EFRIS URL.');
   } finally {
@@ -129,7 +141,8 @@ export async function efrisRequest(
     throw new EfrisError(extractEfrisError(parsed, res.status), parsed, res.status);
   }
   if (parsed === null) {
-    throw new EfrisError(`EFRIS returned a non-JSON response (HTTP ${res.status}).`, rawBody, res.status);
+    // A working service that answered unreadably may still have passed it to URA.
+    throw new EfrisError(`EFRIS returned a non-JSON response (HTTP ${res.status}).`, rawBody, res.status, res.ok);
   }
   return parsed;
 }
@@ -262,14 +275,106 @@ export function mapPaymentMethod(method?: string | null): string {
 }
 
 /**
- * A stored tax fraction (0.18) as the EFRIS simple-format `tax_rate`.
- * Exempt lines report "-" per the guide; zero-rated report 0.
+ * A stored tax fraction (0.18) as the EFRIS simple-format `tax_rate`:
+ * 18 standard · 0 zero-rated · -1 exempt (the gateway also accepts "-").
  */
-export function efrisTaxRate(rateFraction: number, taxCode: string): number | string {
-  if (taxCode === '03') return '-';           // Exempt
+export function efrisTaxRate(rateFraction: number, taxCode: string): number {
+  if (taxCode === '03') return -1;            // Exempt
   const r = Number(rateFraction) || 0;
   if (r <= 0) return 0;                        // Zero rated
   return Math.round(r * 100);
+}
+
+// ── Tax invoice or receipt ─────────────────────────────────────────────────
+//
+// URA decides the document from the business's VAT registration and refuses
+// the other one: a VAT-registered business issues TAX INVOICES (kind "1",
+// POST /submit-invoice, every line states its VAT), one that is not issues
+// RECEIPTS (kind "2", POST /submit-receipt, no VAT anywhere — URA error 3087).
+// A credit note is the same kind as the document it credits.
+
+export const EFRIS_INVOICE = '1';
+export const EFRIS_RECEIPT = '2';
+export type EfrisDocumentKind = typeof EFRIS_INVOICE | typeof EFRIS_RECEIPT;
+
+/** Tax category for a line of a business that is not VAT-registered ("VAT not applicable"). */
+export const TAX_CODE_NOT_APPLICABLE = '11';
+
+export function documentKindFor(vatRegistered: boolean | null | undefined): EfrisDocumentKind {
+  return vatRegistered === false ? EFRIS_RECEIPT : EFRIS_INVOICE;
+}
+
+/** Which document a stored middleware reply is. A reply without the field was a tax invoice. */
+export function documentKindOf(response: any, stored?: string | null): EfrisDocumentKind {
+  if (stored === EFRIS_RECEIPT || stored === EFRIS_INVOICE) return stored;
+  const fd = response?.fiscalData || response?.fiscal_data || {};
+  const k = String(fd.invoiceKind ?? fd.invoice_kind ?? response?.invoiceKind ?? response?.invoice_kind ?? '').trim();
+  return k === EFRIS_RECEIPT ? EFRIS_RECEIPT : EFRIS_INVOICE;
+}
+
+/**
+ * Lines that cannot go on the chosen document, named for the operator. The
+ * gateway refuses both cases anyway; checking first turns a numbered rejection
+ * into a sentence that says what to change.
+ *  - a receipt with VAT on a line: the business is not VAT-registered, so its
+ *    books must not show VAT either;
+ *  - a tax invoice with a "VAT not applicable" line: every item on a tax invoice
+ *    states standard, zero-rated or exempt.
+ */
+export function documentLineProblems(
+  kind: EfrisDocumentKind,
+  lines: { name: string; taxRateFraction: number; taxCode: string }[]
+): string | null {
+  if (kind === EFRIS_RECEIPT) {
+    const taxed = lines.filter(l => Number(l.taxRateFraction) > 0);
+    if (taxed.length) {
+      return `This business is not registered for VAT, so URA issues it receipts, which carry no VAT. VAT was charged on: ${taxed.map(l => `${l.name} (${Math.round(Number(l.taxRateFraction) * 100)}%)`).join(', ')}. Credit this invoice and raise it again without VAT, or turn on "VAT registered" under Settings → URA EFRIS if the business is registered.`;
+    }
+    return null;
+  }
+  const untaxed = lines.filter(l => l.taxCode === TAX_CODE_NOT_APPLICABLE);
+  if (untaxed.length) {
+    return `This business is registered for VAT, so every line of its tax invoice must state its VAT (standard, zero-rated or exempt). These were billed with no VAT: ${untaxed.map(l => l.name).join(', ')}. Credit this invoice and raise it again with a tax rate.`;
+  }
+  return null;
+}
+
+/**
+ * Percentage excise as URA computes it: the duty sits INSIDE the VAT-exclusive
+ * value, so it is net × rate ÷ (1 + rate). 10,000 at 15% is 1,304.35, not
+ * 1,500 — URA refuses the latter with error 2794.
+ */
+export function uraPercentExcise(vatExclusiveNet: number, rate: number): number {
+  const r = rate > 1 ? rate / 100 : rate;
+  return r > 0 ? Math.round(((vatExclusiveNet * r) / (1 + r)) * 100) / 100 : 0;
+}
+
+/** The excise details a line carries, shared by invoices and credit notes (which must match, error 1462). */
+export interface EfrisExciseInput {
+  code: string;
+  name: string;
+  rate: string | null;
+  unit: string | null;
+  currency: string | null;
+  exciseRule: string | null;
+}
+
+function applyExcise(line: Record<string, any>, ex: EfrisExciseInput, netLine: number, quantity: number) {
+  const rule = ex.exciseRule || '1';
+  line.excise_flag = '1';
+  line.category_id = ex.code;
+  line.category_name = ex.name;
+  line.excise_rule = rule;
+  if (ex.rate) line.excise_rate = ex.rate;
+  if (ex.unit) line.excise_unit = ex.unit;
+  if (ex.currency) line.excise_currency = ex.currency;
+  // The gateway does not compute the duty, so we do: percentage on the line's
+  // VAT-exclusive value (URA's formula), per-unit on the quantity.
+  const rawRate = Number(ex.rate || 0);
+  if (rawRate > 0) {
+    const exciseTax = rule === '1' ? uraPercentExcise(netLine, rawRate) : rawRate * quantity;
+    if (exciseTax > 0) line.excise_tax = Math.round(exciseTax * 100) / 100;
+  }
 }
 
 /** One invoice line as EFRIS should see it. */
@@ -286,17 +391,12 @@ export interface EfrisInvoiceItemInput {
   /** NET discount on the line, if any. */
   discountNet?: number;
   /** Set when the product carries excise duty, resolved from the cached registry. */
-  excise?: {
-    code: string;
-    name: string;
-    rate: string | null;
-    unit: string | null;
-    currency: string | null;
-    exciseRule: string | null;
-  } | null;
+  excise?: EfrisExciseInput | null;
 }
 
 export interface EfrisInvoiceInput {
+  /** Tax invoice (VAT-registered) or receipt (not). */
+  kind: EfrisDocumentKind;
   invoiceNumber: string;      // our seller reference (≤50 chars)
   invoiceDate: string;        // YYYY-MM-DD
   customerName: string;
@@ -319,9 +419,11 @@ export interface EfrisInvoiceInput {
  */
 export function buildInvoicePayload(input: EfrisInvoiceInput): Record<string, any> {
   const buyerType = input.customerTin && input.customerTin.trim() ? '0' : '1';
+  const receipt = input.kind === EFRIS_RECEIPT;
 
   const items = input.items.map((it) => {
-    const rate = Number(it.taxRateFraction) || 0;
+    // A receipt carries no VAT, so its lines are priced and stated without it.
+    const rate = receipt ? 0 : Number(it.taxRateFraction) || 0;
     const grossUnitPrice = Math.round(it.unitPriceNet * (1 + rate) * 100) / 100;
     const discountNet = Number(it.discountNet) || 0;
     const grossDiscount = Math.round(discountNet * (1 + rate) * 100) / 100;
@@ -331,33 +433,14 @@ export function buildInvoicePayload(input: EfrisInvoiceInput): Record<string, an
       item_code: it.itemCode,
       quantity: Number(it.quantity),
       unit_price: grossUnitPrice,
-      tax_rate: efrisTaxRate(rate, it.taxCode),
+      ...(receipt ? {} : { tax_rate: efrisTaxRate(rate, it.taxCode) }),
       unit_of_measure: it.unitOfMeasure,
       goods_category_id: it.commodityCode,
     };
     if (grossDiscount > 0) line.discount = grossDiscount;
 
     if (it.excise) {
-      const ex = it.excise;
-      const rule = ex.exciseRule || '1';
-      line.excise_flag = '1';
-      line.category_id = ex.code;
-      line.category_name = ex.name;
-      line.excise_rule = rule;
-      if (ex.rate) line.excise_rate = ex.rate;
-      if (ex.unit) line.excise_unit = ex.unit;
-      if (ex.currency) line.excise_currency = ex.currency;
-
-      // The middleware does not compute the duty, so we do: a percentage rule
-      // applies to the line's net value, a per-unit rule to the quantity.
-      const rawRate = Number(ex.rate || 0);
-      if (rawRate > 0) {
-        const netLine = it.unitPriceNet * Number(it.quantity) - discountNet;
-        const exciseTax = rule === '1'
-          ? (rawRate > 1 ? rawRate / 100 : rawRate) * netLine
-          : rawRate * Number(it.quantity);
-        if (exciseTax > 0) line.excise_tax = Math.round(exciseTax * 100) / 100;
-      }
+      applyExcise(line, it.excise, it.unitPriceNet * Number(it.quantity) - discountNet, Number(it.quantity));
     }
 
     return line;
@@ -365,6 +448,7 @@ export function buildInvoicePayload(input: EfrisInvoiceInput): Record<string, an
 
   return {
     format: 'simple',
+    invoice_kind: input.kind,
     invoice_number: input.invoiceNumber,
     invoice_date: input.invoiceDate,
     customer_name: input.customerName || 'General Customer',
@@ -372,7 +456,9 @@ export function buildInvoicePayload(input: EfrisInvoiceInput): Record<string, an
     buyer_type: buyerType,
     payment_method: mapPaymentMethod(input.paymentMethod),
     currency: input.currency || 'UGX',
-    remarks: (input.remarks || 'e-Invoice generated by YourHires').slice(0, 500),
+    // Only the business's own words. A made-up line here would come back printed
+    // on every fiscal document as if the business had written it.
+    remarks: (input.remarks || '').trim().slice(0, 500),
     operator: input.operator || 'System Operator',
     items,
   };
@@ -413,6 +499,35 @@ export function extractTaxpayer(result: any): EfrisTaxpayer {
 }
 
 /**
+ * Whether URA's registration record says the taxpayer is VAT-registered, or
+ * null when the reply doesn't say. Field names vary between gateway versions,
+ * so the reply is searched for the usual ones rather than read from one path.
+ */
+export function detectVatRegistration(result: any): boolean | null {
+  const seen = new Set<any>();
+  let found: boolean | null = null;
+  const truthy = (v: any) => v === true || ['1', 'y', 'yes', 'true', '101'].includes(String(v).trim().toLowerCase());
+  const falsy = (v: any) => v === false || ['0', 'n', 'no', 'false', '102'].includes(String(v).trim().toLowerCase());
+  const walk = (o: any, depth: number) => {
+    if (found !== null || !o || typeof o !== 'object' || depth > 5 || seen.has(o)) return;
+    seen.add(o);
+    for (const [k, v] of Object.entries(o)) {
+      const key = k.toLowerCase().replace(/[_\s]/g, '');
+      if (['isvatregistered', 'vatregistered', 'vatflag', 'isvat', 'vatregistrationflag'].includes(key)) {
+        if (truthy(v)) { found = true; return; }
+        if (falsy(v)) { found = false; return; }
+      }
+      if (key === 'vatregistrationdate' || key === 'vatregdate') {
+        if (v != null && String(v).trim()) { found = true; return; }
+      }
+      if (v && typeof v === 'object') walk(v, depth + 1);
+    }
+  };
+  walk(result, 0);
+  return found;
+}
+
+/**
  * Pulls the fiscal identifiers out of a /submit-invoice response. Field
  * locations vary between middleware versions, so each is tried in turn (guide §9).
  */
@@ -422,7 +537,8 @@ export function summarizeFiscalResponse(result: any, fallbackInvoiceNo: string) 
     fdn: result?.fdn || fd.fdn || fd.fiscalDocumentNumber || '',
     verificationCode: result?.verification_code || fd.verification_code || fd.verificationCode || '',
     qrCode: result?.qr_code || fd.qr_code || fd.qrCode || '',
-    invoiceNo: result?.seller?.reference_number || result?.invoice_number || fallbackInvoiceNo,
+    invoiceNo: result?.invoiceNumber || result?.seller?.referenceNumber || result?.seller?.reference_number || result?.invoice_number || fallbackInvoiceNo,
+    kind: documentKindOf(result),
   };
 }
 
@@ -437,38 +553,112 @@ export function creditNoteReasonCode(code?: string | null): string {
 export interface EfrisCreditNoteItemInput {
   itemName: string;
   itemCode: string;
+  /** Mirrored from the original line: URA refuses a credit whose category differs (error 1464). */
+  commodityCode?: string | null;
+  unitOfMeasure?: string | null;
   quantity: number;
   /** NET unit price the original invoice charged. */
   unitPriceNet: number;
   taxRateFraction: number;
   taxCode: string;
+  /** The original line's excise, which the credit must repeat (error 1462). */
+  excise?: EfrisExciseInput | null;
 }
 
 export interface EfrisCreditNoteInput {
-  originalInvoiceNumber: string;  // the reference the original invoice was fiscalized under
+  /** Our own credit-note number — required by the gateway. */
+  creditNoteNumber: string;
+  creditNoteDate: string;          // YYYY-MM-DD
+  originalInvoiceNumber: string;   // the reference the original invoice was fiscalized under
   originalFdn: string;
+  /** Who is being credited — required by the gateway. */
+  customerName: string;
+  customerTin?: string | null;
+  /** Crediting a receipt: it had no VAT, so neither has its credit note. */
+  againstReceipt: boolean;
   reason: string;
   reasonCode?: string;
+  currency?: string | null;
   items: EfrisCreditNoteItemInput[];
 }
 
-/** Builds the POST /submit-credit-note body (guide §5). */
+/**
+ * Builds the POST /submit-credit-note body (guide §7). Quantities and amounts go
+ * out positive; the gateway makes them negative. Each line repeats the original
+ * invoice's unit, category, tax and excise, because URA compares them.
+ */
 export function buildCreditNotePayload(input: EfrisCreditNoteInput): Record<string, any> {
+  const tin = (input.customerTin || '').trim();
   return {
+    credit_note_number: input.creditNoteNumber.slice(0, 50),
+    credit_note_date: input.creditNoteDate,
     original_invoice_number: input.originalInvoiceNumber,
     original_fdn: input.originalFdn,
+    customer_name: input.customerName || 'General Customer',
+    ...(tin ? { customer_tin: tin, buyer_type: '0' } : { buyer_type: '1' }),
     reason: (input.reason || 'Customer credit').slice(0, 500),
     reason_code: creditNoteReasonCode(input.reasonCode),
+    currency: input.currency || 'UGX',
     items: input.items.map((it) => {
-      const rate = Number(it.taxRateFraction) || 0;
-      return {
+      const rate = input.againstReceipt ? 0 : Number(it.taxRateFraction) || 0;
+      const quantity = Number(it.quantity);
+      const line: Record<string, any> = {
         item_name: it.itemName,
         item_code: it.itemCode,
-        quantity: Number(it.quantity),
+        quantity,
         unit_price: Math.round(it.unitPriceNet * (1 + rate) * 100) / 100,
-        tax_rate: efrisTaxRate(rate, it.taxCode),
+        ...(input.againstReceipt ? {} : { tax_rate: efrisTaxRate(rate, it.taxCode) }),
+        unit_of_measure: it.unitOfMeasure || 'PCE',
       };
+      if (it.commodityCode) line.goods_category_id = it.commodityCode;
+      if (it.excise) applyExcise(line, it.excise, it.unitPriceNet * quantity, quantity);
+      return line;
     }),
+  };
+}
+
+/**
+ * What a credit-note submission came back with. T110 is an APPLICATION: URA
+ * replies with a reference number and approves (or rejects) it later, so an FDN
+ * may or may not be present yet.
+ */
+export function summarizeCreditNoteResponse(result: any) {
+  const fd = result?.fiscal_data || result?.fiscalData || {};
+  const pick = (...v: any[]) => {
+    for (const x of v) if (x != null && String(x).trim()) return String(x).trim();
+    return null;
+  };
+  return {
+    referenceNo: pick(result?.referenceNo, result?.reference_no, result?.efrisResponse?.referenceNo, result?.data?.referenceNo),
+    fdn: pick(result?.fdn, fd.fdn, result?.creditNoteFdn),
+    verificationCode: pick(result?.verificationCode, result?.verification_code, fd.verificationCode),
+    qrCode: pick(result?.qrCode, result?.qr_code, fd.qrCode),
+  };
+}
+
+/**
+ * Reads one application out of a GET /credit-notes?referenceNo= reply. URA's
+ * approveStatus: 101 approved · 102 submitted (pending) · 103 rejected · 104 voided.
+ */
+export function readCreditNoteApplication(result: any, referenceNo: string) {
+  const r = result?.result ?? result?.data ?? result;
+  const rows: any[] = Array.isArray(r) ? r
+    : Array.isArray(r?.records) ? r.records
+    : Array.isArray(r?.list) ? r.list
+    : Array.isArray(r?.creditNotes) ? r.creditNotes
+    : r ? [r] : [];
+  const row = rows.find(x => String(x?.referenceNo ?? x?.reference_no ?? '') === referenceNo) || rows[0];
+  if (!row) return null;
+  const code = String(row.approveStatus ?? row.approve_status ?? row.approveStatusCode ?? '').trim();
+  const status = code === '101' ? 'APPROVED' : code === '103' ? 'REJECTED' : code === '104' ? 'VOIDED' : 'PENDING';
+  const fdn = String(row.invoiceNo ?? row.fdn ?? row.creditNoteNo ?? '').trim();
+  return {
+    status: status as 'APPROVED' | 'REJECTED' | 'VOIDED' | 'PENDING',
+    approveStatus: code || null,
+    // An FDN is issued only once URA approves the application.
+    fdn: status === 'APPROVED' && fdn ? fdn : null,
+    id: row.id != null ? String(row.id) : null,
+    remarks: String(row.remarks ?? row.approveRemarks ?? '').trim() || null,
   };
 }
 
@@ -512,10 +702,12 @@ export function buildStockIncreasePayload(input: EfrisStockIncreaseInput): Recor
   if (isManufacture) {
     head.productionBatchNo = input.productionBatchNo || '';
     head.productionDate = input.productionDate || input.stockInDate;
-  } else {
-    head.supplierName = input.supplierName || '';
-    head.supplierTin = input.supplierTin || '';
+  } else if (input.supplierName?.trim()) {
+    // Imports and local purchases name the supplier; opening stock has none to name.
+    head.supplierName = input.supplierName.trim();
+    if (input.supplierTin?.trim()) head.supplierTin = input.supplierTin.trim();
   }
+  if (input.stockInType === '104') head.remarks = 'Opening stock';
 
   return {
     goodsStockIn: head,

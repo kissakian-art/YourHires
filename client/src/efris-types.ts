@@ -79,6 +79,8 @@ export interface Invoice {
   // URA EFRIS
   efrisInvoiceNo?: string | null;
   efrisFDN?: string | null;
+  /** "1" tax invoice · "2" receipt: the document URA issued. */
+  efrisInvoiceKind?: string | null;
   efrisVerificationCode?: string | null;
   efrisQRCode?: string | null;
   efrisStatus?: string | null;
@@ -105,8 +107,11 @@ export interface CreditNote {
   efrisFDN?: string | null;
   efrisVerificationCode?: string | null;
   efrisQRCode?: string | null;
+  /** ACCEPTED · SUBMITTED (URA still deciding) · REJECTED · VOIDED · FAILED · UNCERTAIN */
   efrisStatus?: string | null;
   efrisError?: string | null;
+  /** URA's reference for the credit-note application. */
+  efrisReferenceNo?: string | null;
   isFiscalized?: boolean;
   canFiscalize?: boolean;
 }
@@ -121,6 +126,8 @@ export interface EfrisSettings {
   feeItemName: string;
   feeCommodityCode: string;
   feeRegisteredAt: string | null;
+  /** VAT-registered businesses issue tax invoices at URA; the rest issue receipts with no VAT. */
+  vatRegistered: boolean;
 }
 
 export interface EfrisCatalogEntry {
@@ -157,7 +164,9 @@ export interface StockMovement {
   stockInType: string | null;
   adjustType: string | null;
   supplierName: string | null;
+  supplierTin?: string | null;
   remarks: string | null;
+  /** ACCEPTED · FAILED · UNCERTAIN (sent, no answer — may be at URA) · PENDING */
   status: string;
   error: string | null;
   createdAt: string;

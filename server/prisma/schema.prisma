@@ -66,6 +66,8 @@ model Company {
   efrisFeeItemName        String                   @default("Service Charges & Penalties") @map("efris_fee_item_name") @db.VarChar(255)
   efrisFeeCommodityCode   String?                  @map("efris_fee_commodity_code") @db.VarChar(50)
   efrisFeeRegisteredAt    DateTime?                @map("efris_fee_registered_at")
+  /// VAT-registered businesses issue tax invoices at URA; the rest issue receipts with no VAT.
+  vatRegistered           Boolean                  @default(true) @map("vat_registered")
   users                   UserProfile[]
   customers               Customer[]
   items                   Item[]
@@ -531,6 +533,8 @@ model Invoice {
   // The full middleware response, kept so the fiscal invoice can be re-rendered
   // (and a rejection inspected) without calling URA again.
   eInvoiceResponse      Json?     @map("e_invoice_response")
+  /// "1" tax invoice · "2" receipt — the URA document this invoice was issued as.
+  efrisInvoiceKind      String?   @map("efris_invoice_kind") @db.VarChar(2)
 
   lineItems   InvoiceLineItem[]
   creditNotes CreditNote[]
@@ -607,6 +611,9 @@ model CreditNote {
   efrisError            String?   @map("efris_error") @db.Text
   efrisFiscalizedAt     DateTime? @map("efris_fiscalized_at")
   eInvoiceResponse      Json?     @map("e_invoice_response")
+  /// URA's reference for the credit-note application (T110 is approved later).
+  efrisReferenceNo      String?   @map("efris_reference_no") @db.VarChar(100)
+  efrisSubmittedAt      DateTime? @map("efris_submitted_at")
 
   lineItems CreditNoteLineItem[]
 
@@ -769,6 +776,7 @@ model Supplier {
   email          String?         @db.VarChar(255)
   address        String?         @db.Text
   notes          String?         @db.Text
+  tin            String?         @db.VarChar(50)
   createdAt      DateTime        @default(now()) @map("created_at")
   purchaseOrders PurchaseOrder[]
   expenses       Expense[]
@@ -802,6 +810,8 @@ model PurchaseOrderLineItem {
   purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
   itemId          Int?          @map("item_id")
   item            Item?         @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  consumableId    Int?          @map("consumable_id")
+  consumable      Consumable?   @relation(fields: [consumableId], references: [id], onDelete: SetNull)
   description     String        @db.VarChar(255)
   quantity        Int           @default(1)
   unitCost        Decimal       @default(0.00) @map("unit_cost") @db.Decimal(10, 2)
@@ -1082,6 +1092,7 @@ model Consumable {
   functionItemAssignments FunctionItemAssignment[]
   invoiceLineItems        InvoiceLineItem[]
   creditNoteLineItems     CreditNoteLineItem[]
+  purchaseOrderLineItems  PurchaseOrderLineItem[]
 
   @@map("consumables")
 }

@@ -253,7 +253,7 @@ export function taxCategoryLabel(code: string): string {
     '03': 'C — Exempt',
     '04': 'D — Deemed (18%)',
     '05': 'E — Excise Duty',
-    '11': 'F — Out of Scope',
+    '11': 'VAT not applicable (not VAT-registered)',
   };
   return labels[code] || `Tax Category ${code}`;
 }

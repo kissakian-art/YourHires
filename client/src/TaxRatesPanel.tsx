@@ -83,16 +83,16 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
   if (!rates) {
     return loadError ? (
       <div className="space-y-2">
-        <p className="text-[11px] text-red-500">{loadError}</p>
+        <p className="text-xs text-red-500">{loadError}</p>
         <button
           onClick={load}
-          className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer"
+          className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer"
         >
           Try again
         </button>
       </div>
     ) : (
-      <p className="text-[11px] text-slate-400">Loading tax rates…</p>
+      <p className="text-xs text-slate-400">Loading tax rates…</p>
     );
   }
 
@@ -102,7 +102,7 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
         <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase border-b border-slate-200/10 pb-2 flex items-center gap-2">
           <Percent size={13} /> Tax Rates
         </h3>
-        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+        <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
           The rates this business charges. Each one is reported to URA under its tax category,
           so pick the category that matches — that is what appears on a fiscal invoice.
         </p>
@@ -112,8 +112,8 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
           every invoice by the tax amount, so it sits above the rates themselves. */}
       <label className="flex items-start justify-between gap-3 bg-neo shadow-neo-inset-sm rounded-xl p-3 cursor-pointer border border-transparent">
         <span>
-          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block">Catalogue rates already include tax</span>
-          <span className="text-[9px] text-slate-500 leading-relaxed block mt-0.5">
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Catalogue rates already include tax</span>
+          <span className="text-[11px] text-slate-500 leading-relaxed block mt-0.5">
             On: a 2,500 chair stays 2,500 on the invoice, with the VAT shown inside it.
             Off: tax is added on top, so it bills at 2,950.
           </span>
@@ -122,27 +122,27 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
           type="checkbox"
           checked={pricesIncludeTax}
           onChange={e => onPricesIncludeTaxChange(e.target.checked)}
-          className="w-4 h-4 accent-blue-600 cursor-pointer mt-0.5 flex-shrink-0"
+          className="w-4 h-4 accent-orange-600 cursor-pointer mt-0.5 flex-shrink-0"
         />
       </label>
 
       {rates.length === 0 ? (
         <div className="bg-neo shadow-neo-inset-sm rounded-xl p-4 text-center space-y-2 border border-transparent">
-          <p className="text-[11px] text-slate-500">No tax rates set up yet.</p>
+          <p className="text-xs text-slate-500">No tax rates set up yet.</p>
           <button
             onClick={() => call('/api/tax-rates/defaults', { method: 'POST' }, 'Standard rates added.')}
             disabled={busy}
-            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-60"
+            className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-60"
           >
             Add the standard Uganda rates
           </button>
-          <p className="text-[9px] text-slate-400">Standard VAT 18%, Zero Rated, and Exempt.</p>
+          <p className="text-[11px] text-slate-400">Standard VAT 18%, Zero Rated, and Exempt.</p>
         </div>
       ) : (
         <div className="bg-neo shadow-neo-inset-sm rounded-xl overflow-hidden border border-transparent">
           <table className="w-full text-left">
             <thead>
-              <tr className="text-[9px] text-slate-500 uppercase font-black">
+              <tr className="text-[11px] text-slate-500 uppercase font-black">
                 <th className="p-2.5">Name</th>
                 <th className="p-2.5 text-right">Rate</th>
                 <th className="p-2.5">URA Category</th>
@@ -150,15 +150,15 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
                 <th className="p-2.5"></th>
               </tr>
             </thead>
-            <tbody className="text-[11px] divide-y divide-slate-200/10">
+            <tbody className="text-xs divide-y divide-slate-200/10">
               {rates.map(r => (
                 <tr key={r.id} className={r.isActive ? '' : 'opacity-50'}>
                   <td className="p-2.5 font-bold text-slate-700 dark:text-slate-300">
                     {r.name}
-                    {!r.isActive && <span className="ml-1.5 text-[9px] text-slate-400 font-normal">(retired)</span>}
+                    {!r.isActive && <span className="ml-1.5 text-[11px] text-slate-400 font-normal">(retired)</span>}
                   </td>
                   <td className="p-2.5 text-right font-mono">{pct(r)}%</td>
-                  <td className="p-2.5 text-slate-500 text-[10px]">
+                  <td className="p-2.5 text-slate-500 text-[12px]">
                     {TAX_CATEGORIES.find(c => c.code === r.taxCode)?.label || r.taxCode}
                   </td>
                   <td className="p-2.5 text-center">
@@ -168,7 +168,7 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
                       <button
                         onClick={() => call(`/api/tax-rates/${r.id}`, { method: 'PATCH', body: JSON.stringify({ isDefault: true }) }, 'Default rate changed.')}
                         disabled={busy || !r.isActive}
-                        className="text-[9px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer disabled:opacity-40"
+                        className="text-[11px] text-orange-600 dark:text-orange-400 hover:underline cursor-pointer disabled:opacity-40"
                       >
                         Make default
                       </button>
@@ -197,29 +197,29 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
       {/* Add a rate */}
       <div className="grid grid-cols-12 gap-2 items-end">
         <div className="col-span-4 space-y-1">
-          <label className="text-[9px] uppercase font-bold text-slate-500 block">Name</label>
+          <label className="text-[11px] uppercase font-bold text-slate-500 block">Name</label>
           <input
             value={draft.name}
             onChange={e => setDraft(d => ({ ...d, name: e.target.value }))}
             placeholder="e.g. Standard VAT (18%)"
-            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
+            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
           />
         </div>
         <div className="col-span-2 space-y-1">
-          <label className="text-[9px] uppercase font-bold text-slate-500 block">Rate %</label>
+          <label className="text-[11px] uppercase font-bold text-slate-500 block">Rate %</label>
           <input
             type="number" min={0} max={100} step="0.01"
             value={draft.percent}
             onChange={e => setDraft(d => ({ ...d, percent: e.target.value }))}
-            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-center font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-center font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
           />
         </div>
         <div className="col-span-4 space-y-1">
-          <label className="text-[9px] uppercase font-bold text-slate-500 block">URA category</label>
+          <label className="text-[11px] uppercase font-bold text-slate-500 block">URA category</label>
           <select
             value={draft.taxCode}
             onChange={e => setDraft(d => ({ ...d, taxCode: e.target.value }))}
-            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[11px] text-slate-800 dark:text-slate-200 focus:outline-none"
+            className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
           >
             {TAX_CATEGORIES.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
           </select>
@@ -228,7 +228,7 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
           <button
             onClick={addRate}
             disabled={busy}
-            className="w-full py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[10px] font-bold text-blue-600 dark:text-blue-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1"
+            className="w-full py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1"
           >
             <Plus size={12} /> Add
           </button>
@@ -236,7 +236,7 @@ export default function TaxRatesPanel({ apiUrl, companyId, pricesIncludeTax, onP
       </div>
 
       {message && (
-        <p className={`text-[10px] ${message.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+        <p className={`text-[12px] ${message.kind === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
           {message.text}
         </p>
       )}

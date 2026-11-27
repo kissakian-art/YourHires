@@ -271,12 +271,15 @@ export function streamInvoicePdf(res: Response, company: Company, invoice: {
   lineItems?: InvoiceLine[];
   efrisFDN?: string | null; efrisVerificationCode?: string | null;
   efrisQRCode?: string | null; efrisFiscalizedAt?: Date | string | null;
+  efrisInvoiceKind?: string | null;
 }) {
   const sym = company.currencySymbol || 'UGX';
   const doc = startDoc(res, `Invoice-${invoice.referenceNumber}.pdf`);
   const lines = invoice.lineItems || [];
+  // URA issues a business without VAT a receipt, which carries no VAT.
+  const receipt = invoice.efrisInvoiceKind === '2';
 
-  let y = header(doc, company, invoice.efrisFDN ? 'Tax Invoice' : 'Invoice', invoice.referenceNumber);
+  let y = header(doc, company, invoice.efrisFDN ? (receipt ? 'Receipt' : 'Tax Invoice') : 'Invoice', invoice.referenceNumber);
 
   const meta: Array<[string, string]> = [
     ['Issue Date:', fmtDate(invoice.issueDate || invoice.createdAt || new Date())],
@@ -295,7 +298,7 @@ export function streamInvoicePdf(res: Response, company: Company, invoice: {
         { desc: invoice.description || 'Rental charges', rate: money(sym, invoice.amount), qty: '1', amount: money(sym, invoice.amount) },
       ]);
 
-  if (lines.length) y = taxTable(doc, y + 4, sym, lines);
+  if (lines.length && !receipt) y = taxTable(doc, y + 4, sym, lines);
 
   const paid = Number(invoice.amountPaid) || 0;
   const credited = Number(invoice.amountCredited) || 0;
@@ -308,7 +311,7 @@ export function streamInvoicePdf(res: Response, company: Company, invoice: {
     ? [
         ['Subtotal (excl. tax)', money(sym, invoice.subtotal ?? invoice.amount)],
         ...(Number(invoice.discountTotal) > 0 ? [['Discount', `-${money(sym, invoice.discountTotal!)}`] as [string, string]] : []),
-        ['Tax', money(sym, invoice.taxTotal ?? 0)],
+        ...(receipt ? [] : [['Tax', money(sym, invoice.taxTotal ?? 0)] as [string, string]]),
         ['Total', money(sym, invoice.amount)],
         ...settlementRows,
         ['Balance Due', money(sym, due), true],
