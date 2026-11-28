@@ -142,15 +142,19 @@ export default function CommodityField({ apiUrl, companyId, value, onChange, exp
     const t = setTimeout(async () => {
       setBusy(true); setError('');
       try {
-        const found = await ask(query.trim() ? { q: query.trim() } : {});
+        const prefer: Record<string, string> = expectService === undefined ? {} : { prefer: expectService ? 'service' : 'goods' };
+        const found = await ask(query.trim() ? { q: query.trim(), ...prefer } : {});
         if (mine === seq.current) { setNodes(found); setExpanded(new Set()); }
       } catch (e: any) { if (mine === seq.current) setError(e.message); }
       finally { if (mine === seq.current) setBusy(false); }
     }, query.trim() ? 250 : 0);
     return () => clearTimeout(t);
-  }, [open, query, ask]);
+  }, [open, query, ask, expectService]);
 
-  useEffect(() => { if (open) setTimeout(() => searchRef.current?.focus(), 0); }, [open]);
+  // What the box shows: the code while not being typed in, the search while it is.
+  const [text, setText] = useState(value);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => { if (!focused) setText(value); }, [value, focused]);
 
   const toggle = async (n: CommodityNode) => {
     const next = new Set(expanded);
@@ -165,7 +169,10 @@ export default function CommodityField({ apiUrl, companyId, value, onChange, exp
   const pick = (n: CommodityNode) => {
     setCurrent(n);
     onChange(n.code);
+    setText(n.code);
+    setQuery('');
     setOpen(false);
+    searchRef.current?.blur();
   };
 
   const loadList = async () => {
@@ -182,7 +189,7 @@ export default function CommodityField({ apiUrl, companyId, value, onChange, exp
   };
 
   const tree: TreeProps = { expanded, kids, toggle, pick };
-  const text = compact ? 'text-[12px]' : 'text-xs';
+  const size = compact ? 'text-[12px]' : 'text-xs';
 
   // What to say under the field about the code in it.
   let note: { warn: boolean; text: string } | null = null;
@@ -202,21 +209,35 @@ export default function CommodityField({ apiUrl, companyId, value, onChange, exp
 
   return (
     <div className="w-full space-y-1">
-      <div className="flex gap-2">
+      {/* One box: type words to search URA's list and pick, or type a code. */}
+      <div className="relative">
+        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         <input
-          value={value}
-          onChange={e => onChange(e.target.value.replace(/\s/g, ''))}
-          placeholder={placeholder || 'e.g. 78111808'}
-          className={`flex-1 min-w-0 bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl ${text} font-mono text-slate-800 dark:text-slate-200 focus:outline-none`}
-        />
-        <button
-          type="button"
-          onClick={() => setOpen(o => !o)}
+          ref={searchRef}
+          value={text}
+          role="combobox"
           aria-expanded={open}
-          className={`flex items-center gap-1.5 px-3 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl ${text} font-bold text-orange-600 dark:text-orange-400 cursor-pointer whitespace-nowrap`}
-        >
-          {open ? <X size={13} /> : <Search size={13} />} {open ? 'Close' : 'Find code'}
-        </button>
+          aria-autocomplete="list"
+          onFocus={() => { setFocused(true); setOpen(true); setQuery(/^\d+$/.test(text.trim()) ? '' : text); }}
+          onBlur={() => { setFocused(false); setOpen(false); setText(value); }}
+          onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); searchRef.current?.blur(); } }}
+          onChange={e => {
+            const t = e.target.value;
+            setText(t);
+            setQuery(/^\d+$/.test(t.trim()) ? t.trim() : t);
+            setOpen(true);
+            // Digits are a code typed straight in; words are only a search.
+            if (/^\d*$/.test(t.trim())) onChange(t.trim());
+          }}
+          placeholder={placeholder || (expectService ? 'Search, e.g. generator rental, or type a code' : 'Search, e.g. bottled water, or type a code')}
+          className={`w-full bg-neo shadow-neo-inset-sm border-none pl-8 pr-8 p-2.5 rounded-xl ${size} ${/^\d+$/.test(text.trim()) ? 'font-mono' : ''} text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/40`}
+        />
+        {value && !focused && (
+          <button type="button" aria-label="Clear the code" onClick={() => { onChange(''); setText(''); setCurrent(undefined); }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 cursor-pointer">
+            <X size={13} />
+          </button>
+        )}
       </div>
 
       {note && (
@@ -227,18 +248,13 @@ export default function CommodityField({ apiUrl, companyId, value, onChange, exp
       )}
 
       {open && (
-        <div className="mt-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-lg">
-          <div className="relative">
-            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search a word (e.g. rental, water) or the start of a code"
-              className="w-full bg-neo shadow-neo-inset-sm border-none pl-7 p-2 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-            />
-          </div>
-          <p className="mt-1.5 text-[11px] text-slate-400">Open a category down to the last level, then click the orange code to use it.</p>
+        // Clicks in the list must not take focus from the box (that closes it).
+        <div onMouseDown={e => e.preventDefault()} className="mt-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-lg">
+          <p className="text-[11px] text-slate-400">
+            {query.trim()
+              ? 'Click a code in orange to use it. A heading (grey) opens to show the codes under it.'
+              : `Type what you are registering, e.g. ${expectService ? '"generator rental" or "furniture lease"' : '"bottled water"'}, or browse URA's categories below.`}
+          </p>
 
           {list && !list.loaded ? (
             <div className="mt-2 rounded-lg border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-[12px] text-slate-700 dark:text-slate-300">

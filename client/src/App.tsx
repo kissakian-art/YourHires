@@ -53,6 +53,7 @@ import EfrisCatalogBar from './EfrisCatalogBar';
 import EfrisStockMovements from './EfrisStockMovements';
 import EfrisAttentionBar from './EfrisAttentionBar';
 import AccountingPage from './accounting/AccountingPage';
+import './auth.css';
 import CatalogTaxModal, { type CatalogTarget } from './CatalogTaxModal';
 import {
   fmtMoney, CREDIT_NOTE_REASONS,
@@ -61,7 +62,10 @@ import {
 } from './efris-types';
 import SearchableUnitSelect from './SearchableUnitSelect';
 import CustomerFormModal, { type CustomerRecord } from './CustomerFormModal';
-import { Pencil } from 'lucide-react';
+import HireServicesPanel from './HireServicesPanel';
+import { Pencil, Tags } from 'lucide-react';
+import CategorySelect, { type ItemCategory } from './CategorySelect';
+import ItemCategoriesPanel from './ItemCategoriesPanel';
 
 // Attribute API mutations to the signed-in user for the server-side audit trail.
 // The app has no auth-session middleware, so we tag every /api/ request with an
@@ -137,6 +141,7 @@ const SETTINGS_GROUPS: {
     items: [
       { key: 'business', title: 'Business Settings', description: 'Currency, payment terms, and the return & reconciliation fee policy.', icon: Building },
       { key: 'notifications', title: 'Notifications & Audit Log', description: 'Choose which alerts reach your bell, and review the system audit trail.', icon: Bell },
+      { key: 'categories', title: 'Item & Asset Categories', description: 'The categories you file what you hire out under: add, rename or remove them.', icon: Tags },
     ],
   },
   {
@@ -902,7 +907,7 @@ function App() {
   const [consumables, setConsumables] = useState<any[]>([]);
   const [selectedConsumable, setSelectedConsumable] = useState<any | null>(null);
   const [consumableLogs, setConsumableLogs] = useState<any[]>([]);
-  const [consSubTab, setConsSubTab] = useState<'rentals' | 'assets' | 'consumables'>('rentals');
+  const [consSubTab, setConsSubTab] = useState<'rentals' | 'assets' | 'consumables' | 'services'>('rentals');
   // URA on the catalogue lists: show only entries not registered yet; a key that
   // changes after lists reload; and a signal to open the stock-to-URA section.
   const [uraOnlyUnregistered, setUraOnlyUnregistered] = useState(false);
@@ -1095,7 +1100,8 @@ function App() {
   // Item & Asset creation modals
   const [showItemModal, setShowItemModal] = useState(false);
   const [newItemName, setNewItemName] = useState('');
-  const [newItemCategory, setNewItemCategory] = useState('Chairs');
+  const [itemCategories, setItemCategories] = useState<ItemCategory[]>([]);
+  const [newItemCategory, setNewItemCategory] = useState('');
   const [newItemUom, setNewItemUom] = useState('piece');
   const [newItemCost, setNewItemCost] = useState(0);
   const [newItemReplacementCost, setNewItemReplacementCost] = useState(0);
@@ -1104,7 +1110,7 @@ function App() {
 
   const [showAssetModal, setShowAssetModal] = useState(false);
   const [newAssetName, setNewAssetName] = useState('');
-  const [newAssetType, setNewAssetType] = useState('Tents');
+  const [newAssetType, setNewAssetType] = useState('');
   const [newAssetSerial, setNewAssetSerial] = useState('');
   const [newAssetCost, setNewAssetCost] = useState(0);
   const [newAssetRate, setNewAssetRate] = useState(0);
@@ -1304,6 +1310,11 @@ function App() {
       const assetsRes = await fetch(`${API_URL}/api/serialized-assets`, { headers });
       if (assetsRes.ok) {
         setAssets(await assetsRes.json());
+      }
+
+      const categoriesRes = await fetch(`${API_URL}/api/item-categories`, { headers });
+      if (categoriesRes.ok) {
+        setItemCategories(await categoriesRes.json());
       }
 
       const agingRes = await fetch(`${API_URL}/api/reports/invoice-aging`, { headers });
@@ -1884,15 +1895,20 @@ function App() {
         haveExciseTax: entry.haveExciseTax,
         exciseDutyCode: entry.exciseDutyCode,
         efrisRegisteredAt: entry.efrisRegisteredAt,
+        hireServiceId: entry.hireServiceId ?? null,
       })}
       className={`px-2 py-1 text-[11px] font-bold rounded-lg active-shrink transition-all cursor-pointer ${
-        entry.efrisRegisteredAt && efrisConfig.enabled
+        (entry.efrisRegisteredAt || entry.hireService?.efrisRegisteredAt) && efrisConfig.enabled
           ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
           : 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-500'
       }`}
-      title={!efrisConfig.enabled ? 'Set the tax rate' : entry.efrisRegisteredAt ? 'Registered with URA — open to review' : 'Set the tax rate and URA details'}
+      title={!efrisConfig.enabled ? 'Set the tax rate'
+        : entry.hireService ? `Billed at URA as "${entry.hireService.name}"${entry.hireService.efrisRegisteredAt ? '' : ' (not registered yet)'}`
+        : entry.efrisRegisteredAt ? 'Registered with URA — open to review' : 'Set the tax rate and URA details'}
     >
-      {!efrisConfig.enabled ? 'Tax' : entry.efrisRegisteredAt ? '✓ URA' : 'Tax & URA'}
+      {!efrisConfig.enabled ? 'Tax'
+        : entry.hireService ? `${entry.hireService.efrisRegisteredAt ? '✓' : '○'} ${entry.hireService.name}`
+        : entry.efrisRegisteredAt ? '✓ URA' : 'Tax & URA'}
     </button>
   );
 
@@ -2382,8 +2398,8 @@ function App() {
   };
 
   const handleCreateAsset = async () => {
-    if (!newAssetName || !newAssetSerial) {
-      alert("Name and Serial Number are required.");
+    if (!newAssetName || !newAssetSerial || !newAssetType) {
+      alert("Name, Asset Type and Serial Number are required.");
       return;
     }
     try {
@@ -4570,52 +4586,33 @@ function App() {
     const pwStrength = getPasswordStrength(su_password);
 
     return (
-      <div className={`flex h-screen bg-neo transition-colors duration-300 ${isDarkMode ? 'dark' : ''}`}>
-        {/* Left branding panel */}
-        <div className="hidden lg:flex flex-col justify-between w-2/5 bg-gradient-to-br from-orange-700 via-orange-600 to-orange-700 p-12 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 20% 80%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
-          <div className="relative z-10">
-            <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center font-black text-white text-xl">YH</div>
-              <div>
-                <h1 className="text-white font-black text-xl leading-none">YourHires</h1>
-                <span className="text-orange-200 text-[12px] font-mono tracking-widest font-bold">RENTAL ENGINE</span>
+      <div className={`auth-shell ${isDarkMode ? 'dark' : ''}`}>
+        <aside className="auth-brand">
+          <div className="auth-wordmark"><span aria-hidden="true">YH</span>YourHires</div>
+          <div className="auth-intro">
+            <span className="auth-rule" aria-hidden="true" />
+            <h2>Rental operations</h2>
+            <p>Manage bookings, equipment and billing in one workspace.</p>
+          </div>
+          <div className="auth-drawing" aria-hidden="true">
+            <div className="auth-floor" />
+            {['rear', 'left', 'right', 'top'].map(position => (
+              <div key={position} className={`auth-case auth-case--${position}`}>
+                <i className="auth-case-lid" /><i className="auth-case-front" /><i className="auth-case-side" />
               </div>
-            </div>
+            ))}
           </div>
-          <div className="relative z-10 space-y-8">
-            <div>
-              {!IS_DESKTOP && (
-                <div className="inline-flex items-center space-x-2 bg-white/15 backdrop-blur rounded-xl px-4 py-2 mb-6">
-                  <span className="text-green-300 text-sm">✦</span>
-                  <span className="text-white text-xs font-bold tracking-wide">30-Day Free Trial — No credit card required</span>
-                </div>
-              )}
-              <h2 className="text-3xl font-black text-white leading-tight">Enterprise rental management, built for your market.</h2>
-              <p className="text-orange-200 text-sm mt-3 leading-relaxed">Manage bookings, assets, invoices, staff scheduling, and suppliers — all in one beautifully designed platform.</p>
-            </div>
-            <div className="space-y-3">
-              {['Works with your local currency', ...(!IS_DESKTOP ? ['Automatic 30-day free trial on signup'] : []), 'Multi-tenant company isolation', 'Role-based access control'].map(f => (
-                <div key={f} className="flex items-center space-x-3">
-                  <div className="w-5 h-5 rounded-full bg-green-400/20 flex items-center justify-center shrink-0">
-                    <span className="text-green-300 text-xs">✓</span>
-                  </div>
-                  <span className="text-orange-100 text-xs">{f}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="relative z-10 text-orange-300 text-[12px]">© 2025 YourHires. All rights reserved.</div>
-        </div>
+          <small>© {new Date().getFullYear()} YourHires</small>
+        </aside>
 
-        {/* Right form panel */}
-        <div className="flex-1 flex flex-col items-center justify-center p-8 overflow-y-auto">
-          <div className="w-full max-w-md space-y-6">
-            {/* Tab toggle */}
-            <div className="flex bg-neo shadow-neo-inset-sm rounded-2xl p-1">
-              <button onClick={() => setShowSignup(false)} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${!showSignup ? 'bg-neo shadow-neo-outset text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}>Sign In</button>
-              <button onClick={() => { setShowSignup(true); setSignupStep(1); setSignupError(''); }} className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${showSignup ? 'bg-neo shadow-neo-outset text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}>Create Account</button>
-            </div>
+        <main className="auth-main">
+          <div className="auth-content">
+            {!resetToken && !showForgot && (
+              <nav className="auth-nav" aria-label="Account access">
+                <button type="button" aria-current={!showSignup ? 'page' : undefined} onClick={() => setShowSignup(false)}>Sign in</button>
+                <button type="button" aria-current={showSignup ? 'page' : undefined} onClick={() => { setShowSignup(true); setSignupStep(1); setSignupError(''); }}>Create account</button>
+              </nav>
+            )}
 
             {/* RESET PASSWORD PANEL (shown when arriving from the emailed link) */}
             {resetToken && (
@@ -4663,29 +4660,25 @@ function App() {
 
             {/* LOGIN PANEL */}
             {!showSignup && !showForgot && !resetToken && (
-              <div className="bg-neo shadow-neo-outset rounded-3xl p-8 space-y-6 border border-[#cbd5e1]/10 dark:border-slate-800/10 animate-fade-in">
-                <div className="text-center space-y-1">
-                  <h2 className="text-lg font-black text-slate-800 dark:text-white">Welcome back</h2>
-                  <p className="text-xs text-slate-500">Sign in to your YourHires workspace</p>
+              <form className="auth-login" onSubmit={e => { e.preventDefault(); void handleLogin(); }}>
+                <header>
+                  <h1>Welcome back</h1>
+                  <p>Sign in to your YourHires workspace.</p>
+                </header>
+                <label htmlFor="auth-username">Username</label>
+                <input id="auth-username" name="username" autoComplete="username" required value={loginUsername} onChange={e => setLoginUsername(e.target.value)} />
+                <div className="auth-password-row">
+                  <label htmlFor="auth-password">Password</label>
+                  <button type="button" onClick={() => { setShowForgot(true); setForgotEmail(loginUsername.includes('@') ? loginUsername : ''); setForgotMsg(''); }}>Forgot password?</button>
                 </div>
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Username</label>
-                    <input type="text" value={loginUsername} onChange={e => setLoginUsername(e.target.value)} placeholder="E.g. admin" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Password</label>
-                    <input type="password" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="••••••••" className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none" onKeyDown={e => { if (e.key === 'Enter') handleLogin(); }} />
-                  </div>
-                </div>
-                <button onClick={handleLogin} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">Sign In to Dashboard</button>
-                <button onClick={() => { setShowForgot(true); setForgotEmail(loginUsername.includes('@') ? loginUsername : ''); setForgotMsg(''); }} className="w-full text-xs text-slate-500 hover:text-orange-600 cursor-pointer -mt-2">Forgot password?</button>
-                <p className="text-center text-xs text-slate-500">No account? <button onClick={() => { setShowSignup(true); setSignupStep(1); }} className="text-orange-600 font-bold hover:underline cursor-pointer">{IS_DESKTOP ? 'Create an account →' : 'Start your 30-day free trial →'}</button></p>
-              </div>
+                <input id="auth-password" name="password" type="password" autoComplete="current-password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} />
+                <button type="submit" className="auth-submit">Sign in <ChevronRight size={17} aria-hidden="true" /></button>
+                {!IS_DESKTOP && <p className="auth-trial">New to YourHires? <button type="button" onClick={() => { setShowSignup(true); setSignupStep(1); setSignupError(''); }}>Start a 30-day free trial</button></p>}
+              </form>
             )}
 
             {/* SIGNUP WIZARD PANEL */}
-            {showSignup && (
+            {showSignup && !showForgot && !resetToken && (
               <div className="bg-neo shadow-neo-outset rounded-3xl p-8 space-y-6 border border-[#cbd5e1]/10 dark:border-slate-800/10 animate-fade-in">
                 {/* Trial badge */}
                 <div className="flex items-center justify-between">
@@ -4904,7 +4897,7 @@ function App() {
               </div>
             )}
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -5366,11 +5359,7 @@ function App() {
                       className="bg-neo shadow-neo-inset-sm border-none px-3 py-1.5 rounded-xl text-xs text-slate-700 dark:text-slate-300 focus:outline-none"
                     >
                       <option value="All">All Categories</option>
-                      <option value="Chairs">Chairs</option>
-                      <option value="Tents">Tents</option>
-                      <option value="Sound">Sound</option>
-                      <option value="Power">Power</option>
-                      <option value="Tables">Tables</option>
+                      {itemCategories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                     </select>
                   </div>
 
@@ -7036,11 +7025,7 @@ function App() {
                     className="p-2 bg-neo shadow-neo-inset-sm border-none rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
                   >
                     <option value="">All Categories</option>
-                    <option value="chairs">Chairs</option>
-                    <option value="tents">Tents</option>
-                    <option value="sound">Sound</option>
-                    <option value="power">Power</option>
-                    <option value="tables">Tables</option>
+                    {itemCategories.map(c => <option key={c.id} value={c.name.toLowerCase()}>{c.name}</option>)}
                     <option value="consumables">Consumables</option>
                   </select>
 
@@ -8286,6 +8271,12 @@ function App() {
                 </div>
               )}
 
+              {settingsSection === 'categories' && (
+                <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl max-w-3xl">
+                  <ItemCategoriesPanel apiUrl={API_URL} companyId={selectedCompanyId} onChanged={fetchAllData} />
+                </div>
+              )}
+
               {settingsSection === 'tax' && (
                 <div className="space-y-6">
               {/* TAX RATES */}
@@ -8652,7 +8643,8 @@ function App() {
                 {([
                   { id: 'rentals', label: 'Bulk Rental Items' },
                   { id: 'assets', label: 'Serialized Fleet Assets' },
-                  { id: 'consumables', label: 'Consumable Stock' }
+                  { id: 'consumables', label: 'Consumable Stock' },
+                  ...(efrisConfig.enabled ? [{ id: 'services', label: 'Hire Services (URA)' }] as const : []),
                 ] as const).map(tab => (
                   <button
                     key={tab.id}
@@ -8669,6 +8661,7 @@ function App() {
               </div>
 
               {/* Toolbar */}
+              {consSubTab !== 'services' && (
               <div className="bg-neo shadow-neo-outset p-4 rounded-2xl flex items-center justify-between gap-4">
                 <div className="flex space-x-3">
                   {consSubTab === 'rentals' && (
@@ -8724,8 +8717,24 @@ function App() {
                 })()}
               </div>
 
+              )}
+
+              {consSubTab === 'services' && (
+                <HireServicesPanel
+                  apiUrl={API_URL}
+                  companyId={selectedCompanyId}
+                  currency={activeCompany.currency || 'UGX'}
+                  taxRates={taxRatesList}
+                  units={uoms as any}
+                  items={items as any}
+                  assets={assets as any}
+                  efrisReady={efrisConfig.enabled && efrisConfig.configured}
+                  onChanged={async () => { await fetchAllData(); setEfrisReloadKey(k => k + 1); }}
+                />
+              )}
+
               {/* URA registration for the list on show (when EFRIS is in use) */}
-              {efrisConfig.enabled && efrisConfig.configured && (
+              {efrisConfig.enabled && efrisConfig.configured && consSubTab !== 'services' && (
                 <EfrisCatalogBar
                   apiUrl={API_URL}
                   kind={consSubTab === 'rentals' ? 'item' : consSubTab === 'assets' ? 'asset' : 'consumable'}
@@ -8757,7 +8766,7 @@ function App() {
                             <td colSpan={5} className="p-4 text-center text-slate-400">No catalog items created yet.</td>
                           </tr>
                         ) : (
-                          (uraOnlyUnregistered && efrisConfig.enabled ? items.filter((x: any) => !x.efrisRegisteredAt) : items).map(item => (
+                          (uraOnlyUnregistered && efrisConfig.enabled ? items.filter((x: any) => !x.efrisRegisteredAt && !x.hireService?.efrisRegisteredAt) : items).map(item => (
                             <tr key={item.id} className="hover:bg-slate-200/5">
                               <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{item.name}</td>
                               <td className="p-2 text-slate-500">{item.category}</td>
@@ -8798,7 +8807,7 @@ function App() {
                             <td colSpan={5} className="p-4 text-center text-slate-400">No tracked assets created yet.</td>
                           </tr>
                         ) : (
-                          (uraOnlyUnregistered && efrisConfig.enabled ? assets.filter((x: any) => !x.efrisRegisteredAt) : assets).map(asset => (
+                          (uraOnlyUnregistered && efrisConfig.enabled ? assets.filter((x: any) => !x.efrisRegisteredAt && !x.hireService?.efrisRegisteredAt) : assets).map(asset => (
                             <tr key={asset.id} className="hover:bg-slate-200/5">
                               <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{asset.name}</td>
                               <td className="p-2 font-mono">{asset.serialNumber}</td>
@@ -13261,112 +13270,104 @@ function App() {
 
       {/* NEW BULK ITEM MODAL */}
       {showItemModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-6">
-          <div className="w-full max-w-md bg-neo shadow-neo-outset border border-slate-200/5 rounded-3xl p-6 space-y-6 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 sm:p-6">
+          <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-neo shadow-neo-outset border border-slate-200/5 rounded-3xl p-6 sm:p-8 space-y-6 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase">New Bulk Inventory Item</h3>
-                <p className="text-[12px] text-slate-400">Add bulk item to catalog</p>
+                <h3 className="text-base font-extrabold text-slate-800 dark:text-white uppercase">New Bulk Inventory Item</h3>
+                <p className="text-[13px] text-slate-400">Things you hold many of and hire out by quantity: chairs, plates, tables.</p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowItemModal(false)}
-                className="w-8 h-8 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm flex items-center justify-center text-slate-400 active-shrink cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm flex items-center justify-center text-slate-400 active-shrink cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-[12px] uppercase font-bold text-slate-500 block">Item Name *</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
-                  placeholder="E.g. Banquet Chairs" 
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                  placeholder="E.g. Banquet Chairs"
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Category</label>
-                  <select 
-                    value={newItemCategory}
-                    onChange={(e) => setNewItemCategory(e.target.value)}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  >
-                    <option value="Chairs">Chairs</option>
-                    <option value="Tents">Tents</option>
-                    <option value="Sound">Sound</option>
-                    <option value="Power">Power</option>
-                    <option value="Tables">Tables</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">UoM</label>
-                  <input 
-                    type="text" 
-                    value={newItemUom}
-                    onChange={(e) => setNewItemUom(e.target.value)}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Category *</label>
+                <CategorySelect
+                  apiUrl={API_URL}
+                  companyId={selectedCompanyId}
+                  categories={itemCategories}
+                  value={newItemCategory}
+                  onChange={setNewItemCategory}
+                  onCreated={c => setItemCategories(list => [...list, c].sort((a, b) => a.name.localeCompare(b.name)))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Unit of Measure</label>
+                <input
+                  type="text"
+                  value={newItemUom}
+                  onChange={(e) => setNewItemUom(e.target.value)}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost Price (UGX)</label>
-                  <input 
-                    type="number" 
-                    value={newItemCost || ''}
-                    onChange={(e) => setNewItemCost(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement Cost</label>
-                  <input 
-                    type="number" 
-                    value={newItemReplacementCost || ''}
-                    onChange={(e) => setNewItemReplacementCost(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily Rental (UGX) *</label>
+                <input
+                  type="number"
+                  value={newItemRate || ''}
+                  onChange={(e) => setNewItemRate(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Initial Stock Qty</label>
+                <input
+                  type="number"
+                  value={newItemStock || ''}
+                  onChange={(e) => setNewItemStock(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily Rental (UGX) *</label>
-                  <input 
-                    type="number" 
-                    value={newItemRate || ''}
-                    onChange={(e) => setNewItemRate(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Initial Stock Qty</label>
-                  <input 
-                    type="number" 
-                    value={newItemStock || ''}
-                    onChange={(e) => setNewItemStock(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost Price (UGX)</label>
+                <input
+                  type="number"
+                  value={newItemCost || ''}
+                  onChange={(e) => setNewItemCost(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement Cost (UGX)</label>
+                <input
+                  type="number"
+                  value={newItemReplacementCost || ''}
+                  onChange={(e) => setNewItemReplacementCost(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
+                <p className="text-[11px] text-slate-400">Charged when a customer loses or breaks one.</p>
               </div>
             </div>
 
-            <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-4">
-              <button 
+            <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-5">
+              <button
                 onClick={() => setShowItemModal(false)}
-                className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-sm font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 onClick={handleCreateItem}
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Create Item
               </button>
@@ -13377,101 +13378,94 @@ function App() {
 
       {/* NEW SERIALIZED ASSET MODAL */}
       {showAssetModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-6">
-          <div className="w-full max-w-md bg-neo shadow-neo-outset border border-slate-200/5 rounded-3xl p-6 space-y-6 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 sm:p-6">
+          <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-neo shadow-neo-outset border border-slate-200/5 rounded-3xl p-6 sm:p-8 space-y-6 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-200/10 pb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-800 dark:text-white uppercase">New Serialized Asset</h3>
-                <p className="text-[12px] text-slate-400">Add tracked asset unit</p>
+                <h3 className="text-base font-extrabold text-slate-800 dark:text-white uppercase">New Serialized Asset</h3>
+                <p className="text-[13px] text-slate-400">One tracked unit with its own serial number: a generator, a tent, a sound desk.</p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowAssetModal(false)}
-                className="w-8 h-8 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm flex items-center justify-center text-slate-400 active-shrink cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm flex items-center justify-center text-slate-400 active-shrink cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+              <div className="space-y-1.5 sm:col-span-2">
                 <label className="text-[12px] uppercase font-bold text-slate-500 block">Asset Name *</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={newAssetName}
                   onChange={(e) => setNewAssetName(e.target.value)}
-                  placeholder="E.g. Honda Generator unit A" 
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                  placeholder="E.g. Honda Generator unit A"
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Asset Type</label>
-                  <select 
-                    value={newAssetType}
-                    onChange={(e) => setNewAssetType(e.target.value)}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  >
-                    <option value="Chairs">Chairs</option>
-                    <option value="Tents">Tents</option>
-                    <option value="Sound">Sound</option>
-                    <option value="Power">Power</option>
-                    <option value="Tables">Tables</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Serial Number *</label>
-                  <input 
-                    type="text" 
-                    value={newAssetSerial}
-                    onChange={(e) => setNewAssetSerial(e.target.value)}
-                    placeholder="E.g. SN-GEN-908"
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Asset Type *</label>
+                <CategorySelect
+                  apiUrl={API_URL}
+                  companyId={selectedCompanyId}
+                  categories={itemCategories}
+                  value={newAssetType}
+                  onChange={setNewAssetType}
+                  onCreated={c => setItemCategories(list => [...list, c].sort((a, b) => a.name.localeCompare(b.name)))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Serial Number *</label>
+                <input
+                  type="text"
+                  value={newAssetSerial}
+                  onChange={(e) => setNewAssetSerial(e.target.value)}
+                  placeholder="E.g. SN-GEN-908"
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost (UGX)</label>
-                  <input 
-                    type="number" 
-                    value={newAssetCost || ''}
-                    onChange={(e) => setNewAssetCost(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily rate</label>
-                  <input 
-                    type="number" 
-                    value={newAssetRate || ''}
-                    onChange={(e) => setNewAssetRate(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement</label>
-                  <input 
-                    type="number" 
-                    value={newAssetReplacement || ''}
-                    onChange={(e) => setNewAssetReplacement(Number(e.target.value))}
-                    className="w-full bg-neo shadow-neo-inset-sm border-none p-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Daily Rental (UGX)</label>
+                <input
+                  type="number"
+                  value={newAssetRate || ''}
+                  onChange={(e) => setNewAssetRate(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Cost Price (UGX)</label>
+                <input
+                  type="number"
+                  value={newAssetCost || ''}
+                  onChange={(e) => setNewAssetCost(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] uppercase font-bold text-slate-500 block">Replacement Cost (UGX)</label>
+                <input
+                  type="number"
+                  value={newAssetReplacement || ''}
+                  onChange={(e) => setNewAssetReplacement(Number(e.target.value))}
+                  className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                />
               </div>
             </div>
 
-            <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-4">
-              <button 
+            <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-5">
+              <button
                 onClick={() => setShowAssetModal(false)}
-                className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-sm font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer"
               >
                 Cancel
               </button>
-              <button 
+              <button
                 onClick={handleCreateAsset}
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
+                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
               >
                 Create Asset
               </button>

@@ -26,7 +26,11 @@ export interface CatalogTarget {
   haveExciseTax?: string | null;
   exciseDutyCode?: string | null;
   efrisRegisteredAt?: string | null;
+  /** The hire service URA bills this item or asset under, if any. */
+  hireServiceId?: number | null;
 }
+
+interface HireServiceOption { id: number; name: string; efrisRegisteredAt?: string | null }
 
 interface Props {
   apiUrl: string;
@@ -54,7 +58,20 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
     commodityCode: target.commodityCode || '',
     hasExcise: target.haveExciseTax === '101',
     exciseDutyCode: target.exciseDutyCode || '',
+    hireServiceId: (target.hireServiceId ?? '') as number | '',
   });
+  // Hire is a service at URA: an item or asset is normally billed under a hire
+  // service ("Plastic chair hire"), not registered as itself.
+  const hireable = target.kind !== 'consumable';
+  const [services, setServices] = useState<HireServiceOption[]>([]);
+  useEffect(() => {
+    if (!efrisReady || !hireable) return;
+    fetch(`${apiUrl}/api/hire-services`, { headers: { 'x-company-id': String(companyId) } })
+      .then(r => r.ok ? r.json() : [])
+      .then(setServices)
+      .catch(() => setServices([]));
+  }, [efrisReady, hireable, companyId]);
+  const linked = hireable && form.hireServiceId !== '' ? services.find(x => x.id === form.hireServiceId) || null : null;
   const [saving, setSaving] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -93,6 +110,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
           commodityCode: form.commodityCode,
           haveExciseTax: form.hasExcise ? '101' : '102',
           exciseDutyCode: form.hasExcise ? form.exciseDutyCode : '',
+          ...(hireable && efrisReady ? { hireServiceId: form.hireServiceId === '' ? null : form.hireServiceId } : {}),
         }),
       });
       const data = await res.json();
@@ -184,7 +202,30 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
             />
           </div>
 
-          {efrisReady && (
+          {efrisReady && hireable && (
+            <div className="space-y-2 rounded-xl bg-orange-500/5 border border-orange-500/20 p-3">
+              <label className="text-[12px] uppercase font-bold text-slate-500 block">Billed at URA as</label>
+              <select
+                value={form.hireServiceId}
+                onChange={e => setForm(f => ({ ...f, hireServiceId: e.target.value === '' ? '' : Number(e.target.value) }))}
+                className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+              >
+                <option value="">Its own registration (older setup)</option>
+                {services.map(x => (
+                  <option key={x.id} value={x.id}>{x.name}{x.efrisRegisteredAt ? ' · registered' : ' · not registered yet'}</option>
+                ))}
+              </select>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Hiring out is a <strong>service</strong> at URA. This {target.kind === 'asset' ? 'asset' : 'item'} stays in your stock; URA only sees the hire service, e.g. 5 x "Plastic chair hire".
+                {services.length === 0 && ' Create hire services under Items & Assets → Hire Services (URA).'}
+              </p>
+              {linked && !linked.efrisRegisteredAt && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">"{linked.name}" is not registered with URA yet. Register it under Hire Services (URA) before fiscalizing invoices for this {target.kind === 'asset' ? 'asset' : 'item'}.</p>
+              )}
+            </div>
+          )}
+
+          {efrisReady && !linked && (
             <>
               <div className="space-y-1">
                 <label className="text-[12px] uppercase font-bold text-slate-500 block">URA commodity code *</label>
@@ -275,7 +316,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
-          {efrisReady && (
+          {efrisReady && !linked && (
             <button
               onClick={saveAndRegister}
               disabled={busy}

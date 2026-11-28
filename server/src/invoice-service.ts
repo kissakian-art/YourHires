@@ -423,8 +423,8 @@ export const INVOICE_INCLUDE = {
   lineItems: {
     orderBy: { sortOrder: 'asc' as const },
     include: {
-      item: { select: { id: true, name: true, sku: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, haveExciseTax: true, exciseDutyCode: true, unitOfMeasure: true } },
-      asset: { select: { id: true, name: true, sku: true, serialNumber: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, haveExciseTax: true, exciseDutyCode: true } },
+      item: { select: { id: true, name: true, sku: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, haveExciseTax: true, exciseDutyCode: true, unitOfMeasure: true, hireService: { select: { id: true, name: true, sku: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, unitOfMeasure: { select: { code: true, efrisCode: true, abbreviation: true, name: true } } } } } },
+      asset: { select: { id: true, name: true, sku: true, serialNumber: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, haveExciseTax: true, exciseDutyCode: true, hireService: { select: { id: true, name: true, sku: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, unitOfMeasure: { select: { code: true, efrisCode: true, abbreviation: true, name: true } } } } } },
       consumable: { select: { id: true, name: true, sku: true, commodityCode: true, efrisItemCode: true, efrisRegisteredAt: true, haveExciseTax: true, exciseDutyCode: true } },
       unitOfMeasure: { select: { id: true, code: true, name: true, abbreviation: true, efrisCode: true } },
     },

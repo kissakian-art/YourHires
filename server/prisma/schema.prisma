@@ -85,6 +85,8 @@ model Company {
   users                   UserProfile[]
   customers               Customer[]
   items                   Item[]
+  hireServices            HireService[]
+  itemCategories          ItemCategory[]
   serializedAssets        SerializedAsset[]
   bookings                Booking[]
   rentalOrders            RentalOrder[]
@@ -329,6 +331,9 @@ model Item {
   efrisRegisteredAt       DateTime?                @map("efris_registered_at")
   haveExciseTax           String?                  @map("have_excise_tax") @db.VarChar(4)
   exciseDutyCode          String?                  @map("excise_duty_code") @db.VarChar(50)
+  // The hire service URA bills this item under (see HireService).
+  hireServiceId           Int?                     @map("hire_service_id")
+  hireService             HireService?             @relation(fields: [hireServiceId], references: [id], onDelete: SetNull)
   bookingLineItems        BookingLineItem[]
   rentalLineItems         RentalLineItem[]
   purchaseOrderLineItems  PurchaseOrderLineItem[]
@@ -372,6 +377,10 @@ model SerializedAsset {
   creditNoteLineItems     CreditNoteLineItem[]
 
   @@index([status])
+  // The hire service URA bills this asset under (see HireService).
+  hireServiceId Int?         @map("hire_service_id")
+  hireService   HireService? @relation(fields: [hireServiceId], references: [id], onDelete: SetNull)
+
   @@map("serialized_assets")
 }
 
@@ -638,6 +647,13 @@ model InvoiceLineItem {
   lineTax         Decimal          @default(0.00) @map("line_tax") @db.Decimal(12, 2)
   lineTotal       Decimal          @default(0.00) @map("line_total") @db.Decimal(12, 2)
   sortOrder       Int              @default(0) @map("sort_order")
+  // What this line was reported to URA as, written when the invoice is
+  // fiscalized. A credit note repeats it, because URA compares the two, even if
+  // the item is later linked to another service or renamed.
+  efrisItemCode   String?          @map("efris_item_code") @db.VarChar(100)
+  efrisItemName   String?          @map("efris_item_name") @db.VarChar(255)
+  efrisCommodity  String?          @map("efris_commodity") @db.VarChar(50)
+  efrisUnit       String?          @map("efris_unit") @db.VarChar(10)
 
   @@index([invoiceId])
   @@map("invoice_line_items")
@@ -1222,6 +1238,7 @@ model UnitOfMeasure {
   creditNoteLineItems     CreditNoteLineItem[]
   itemsUsingUnit          Item[]                   @relation("ItemUom")
   assetsUsingUnit         SerializedAsset[]        @relation("AssetUom")
+  hireServices            HireService[]
 
   @@map("units_of_measure")
 }
@@ -1329,6 +1346,7 @@ model TaxRate {
   assets           SerializedAsset[]
   consumables      Consumable[]
   invoiceLineItems InvoiceLineItem[]
+  hireServices     HireService[]
 
   @@unique([companyId, name])
   @@map("tax_rates")
@@ -1735,4 +1753,50 @@ model LedgerSourceState {
   @@unique([companyId, sourceKey])
   @@index([companyId, status])
   @@map("ledger_source_states")
+}
+
+/// A hire service as URA knows it, e.g. "Plastic chair hire" or "Generator hire".
+/// Hiring out is a service at URA, so this, not the chair or the generator, is
+/// what gets registered (T130, is_service). Items and assets point at the
+/// service they are billed under; many can share one (every generator unit
+/// bills as "Generator hire"). The physical stock stays on the items.
+model HireService {
+  id                Int               @id @default(autoincrement())
+  companyId         Int               @map("company_id")
+  company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// The name registered with URA and printed on fiscal invoices.
+  name              String            @db.VarChar(255)
+  /// Our own code for it; URA identifies the service by this.
+  sku               String?           @db.VarChar(50)
+  /// The usual daily rate (net). URA is told it on registration; each invoice
+  /// line still carries its own price.
+  dailyRate         Decimal           @default(0.00) @map("daily_rate") @db.Decimal(12, 2)
+  unitOfMeasureId   Int?              @map("unit_of_measure_id")
+  unitOfMeasure     UnitOfMeasure?    @relation(fields: [unitOfMeasureId], references: [id], onDelete: SetNull)
+  taxRateId         Int?              @map("tax_rate_id")
+  taxRate           TaxRate?          @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  commodityCode     String?           @map("commodity_code") @db.VarChar(50)
+  efrisItemCode     String?           @map("efris_item_code") @db.VarChar(100)
+  efrisProductCode  String?           @map("efris_product_code") @db.VarChar(100)
+  efrisRegisteredAt DateTime?         @map("efris_registered_at")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  items             Item[]
+  assets            SerializedAsset[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@map("hire_services")
+}
+
+/// A business's own item and asset categories (Chairs, Plates, Decor...). Items
+/// and assets keep the category's name as text; this is the list to pick from.
+model ItemCategory {
+  id        Int      @id @default(autoincrement())
+  companyId Int      @map("company_id")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([companyId, name])
+  @@map("item_categories")
 }

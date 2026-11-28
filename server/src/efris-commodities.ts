@@ -116,27 +116,66 @@ export async function commodityChildren(prisma: PrismaClient, parentCode: string
   return withChildFlags(prisma, rows);
 }
 
+/** Words people use for hiring out; URA's list says "rental" or "lease/leasing". */
+const HIRE_WORDS = new Set(['hire', 'hiring', 'hired', 'rent', 'renting', 'rentals', 'letting']);
+const HIRE_ALTERNATIVES = ['rental', 'leas'];
+/** Hired things URA files under a broader word (chairs and tables are "furniture"). */
+const BROADER: Record<string, string> = { chair: 'furniture', chairs: 'furniture', table: 'furniture', tables: 'furniture', sofa: 'furniture', sofas: 'furniture' };
+
 /**
- * Search by code (its start) or by words in the name. Higher levels come first, so a
- * search for "paper" shows "Paper Materials and Products" to open, as URA's page does;
- * each result carries its path from the top.
+ * Search by code (its start) or by words in the name.
+ *
+ * Names where every word starts a word come first ("tent" shows tents before
+ * stents). "Hire" also finds URA's "rental" and "leasing". When the caller says
+ * which kind of code it wants (a hire service wants service codes), that kind
+ * comes first. When nothing has every word, the closest last-level codes come
+ * back instead of nothing, those with more of the words first. Each result
+ * carries its path from the top.
  */
-export async function searchCommodities(prisma: PrismaClient, query: string, limit = 40) {
+export async function searchCommodities(prisma: PrismaClient, query: string, limit = 40, prefer?: 'service' | 'goods') {
   const q = query.trim().slice(0, 80);
   if (!q) return [];
-  const words = q.split(/\s+/).filter(Boolean).slice(0, 5);
-  const where = /^\d+$/.test(q)
-    ? { code: { startsWith: q }, enabled: true }
-    : { AND: words.map(w => ({ name: { contains: w } })), enabled: true };
-  // The database matches inside words ("tent" finds "Content"), so fetch a wider
-  // set and put names where every word starts a word first: "tent" should show
-  // tents before stents.
-  const wide = await prisma.efrisCommodity.findMany({ where, orderBy: [{ level: 'asc' }, { code: 'asc' }], take: /^\d+$/.test(q) ? limit : 400 });
+  const isCode = /^\d+$/.test(q);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5);
+  const groups = words.map(w => (HIRE_WORDS.has(w) ? HIRE_ALTERNATIVES : BROADER[w] ? [w, BROADER[w]] : [w]));
   const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const starts = words.map(w => new RegExp(`(^|[^a-z0-9])${esc(w)}`, 'i'));
-  const wholeWords = (name: string) => starts.every(re => re.test(name));
-  const rows = /^\d+$/.test(q) ? wide
-    : [...wide.filter(r => wholeWords(r.name)), ...wide.filter(r => !wholeWords(r.name))].slice(0, limit);
+  const startsWord = groups.map(g => g.map(w => new RegExp(`(^|[^a-z0-9])${esc(w)}`, 'i')));
+  const hits = (name: string) => startsWord.filter(g => g.some(re => re.test(name))).length;
+  // In the closest matches, the thing hired ("tent") counts for more than "hire".
+  // The word as typed, whole ("tent", "tents"), beats it starting a longer word
+  // ("tentorial"), which beats the broader word ("chair" → "furniture").
+  const whole = groups.map(g => new RegExp(`(^|[^a-z0-9])${esc(g[0])}(s|es)?([^a-z0-9]|$)`, 'i'));
+  const score = (name: string) => startsWord.reduce((n, g, i) => n + (
+    groups[i] === HIRE_ALTERNATIVES ? (g.some(re => re.test(name)) ? 1 : 0)
+      : whole[i].test(name) ? 4 : g[0].test(name) ? 3 : g.some(re => re.test(name)) ? 2 : 0
+  ), 0);
+  const kindRank = (r: any) => (prefer === 'service' ? (r.isService ? 0 : 1) : prefer === 'goods' ? (r.isService ? 1 : 0) : 0);
+  const anyOf = (g: string[]) => ({ OR: g.map(w => ({ name: { contains: w } })) });
+
+  let rows: any[];
+  if (isCode) {
+    rows = await prisma.efrisCommodity.findMany({ where: { code: { startsWith: q }, enabled: true }, orderBy: [{ level: 'asc' }, { code: 'asc' }], take: limit });
+  } else {
+    // The database matches inside words ("tent" finds "Content"), so fetch a
+    // wider set and keep the names where each word starts a word.
+    const wide = await prisma.efrisCommodity.findMany({ where: { AND: groups.map(anyOf), enabled: true }, orderBy: [{ level: 'asc' }, { code: 'asc' }], take: 400 });
+    let found = wide.filter(r => hits(r.name) === groups.length);
+    if (!found.length && groups.length > 1) {
+      // Each word on its own, so a common one ("lease") can't crowd out the rest.
+      const perWord = await Promise.all(groups.map(g => prisma.efrisCommodity.findMany({
+        where: { ...anyOf(g), enabled: true, isLeaf: true }, orderBy: { code: 'asc' }, take: 400,
+      })));
+      const seen = new Set<string>();
+      found = perWord.flat().filter(r => !seen.has(r.code) && seen.add(r.code) && hits(r.name) > 0);
+    } else if (!found.length) {
+      found = wide;
+    }
+    rows = found
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => score(b.r.name) - score(a.r.name) || kindRank(a.r) - kindRank(b.r) || a.i - b.i)
+      .map(x => x.r)
+      .slice(0, limit);
+  }
   const nodes = await withChildFlags(prisma, rows);
 
   // The path for each result: walk up its parents (few levels, so a handful of lookups).

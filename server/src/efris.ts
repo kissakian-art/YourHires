@@ -823,13 +823,13 @@ export const CREDIT_NOTE_REASONS: Record<string, string> = {
  * item_code at URA orphans the registration.
  */
 export function catalogItemCode(
-  kind: 'ITEM' | 'ASSET' | 'CONSUMABLE',
+  kind: 'ITEM' | 'ASSET' | 'CONSUMABLE' | 'SERVICE',
   entity: { id: number; sku?: string | null; serialNumber?: string | null }
 ): string {
   const sku = entity.sku?.trim();
   if (sku) return sku.slice(0, 50);
   if (kind === 'ASSET' && entity.serialNumber?.trim()) return entity.serialNumber.trim().slice(0, 50);
-  const prefix = kind === 'ITEM' ? 'ITM' : kind === 'ASSET' ? 'AST' : 'CON';
+  const prefix = kind === 'ITEM' ? 'ITM' : kind === 'ASSET' ? 'AST' : kind === 'SERVICE' ? 'SRV' : 'CON';
   return `${prefix}-${entity.id}`;
 }
 

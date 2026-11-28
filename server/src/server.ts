@@ -253,6 +253,7 @@ const OWNED_PATHS: { re: RegExp; model: string }[] = [
   { re: /^\/api\/invoices\/(\d+)(\/|$)/,               model: 'invoice' },
   { re: /^\/api\/credit-notes\/(\d+)(\/|$)/,           model: 'creditNote' },
   { re: /^\/api\/tax-rates\/(\d+)(\/|$)/,              model: 'taxRate' },
+  { re: /^\/api\/item-categories\/(\d+)(\/|$)/,        model: 'itemCategory' },
   { re: /^\/api\/notifications\/(\d+)(\/|$)/,          model: 'notification' },
   { re: /^\/api\/saved-searches\/(\d+)(\/|$)/,         model: 'savedSearch' },
 ];
@@ -412,6 +413,10 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   { method: 'POST',   re: /^\/api\/invoices\/\d+\/fiscalize$/,       module: 'efris',       action: 'submit' },
   { method: 'POST',   re: /^\/api\/invoices\/\d+\/credit-memo$/,     module: 'creditNotes', action: 'create' },
   { method: 'POST',   re: /^\/api\/credit-notes\/\d+\/fiscalize$/,   module: 'efris',       action: 'submit' },
+  // Item categories: anyone who adds items can add one from the form; renaming and removing are settings.
+  { method: 'POST',   re: /^\/api\/item-categories$/,             module: 'inventory',   action: 'create' },
+  { method: 'PATCH',  re: /^\/api\/item-categories\/\d+$/,         module: 'settings',    action: 'manage' },
+  { method: 'DELETE', re: /^\/api\/item-categories\/\d+$/,         module: 'settings',    action: 'manage' },
   // Tax rates (business settings)
   { method: 'POST',   re: /^\/api\/tax-rates(\/defaults)?$/,          module: 'settings',    action: 'manage' },
   { method: 'PATCH',  re: /^\/api\/tax-rates\/\d+$/,                  module: 'settings',    action: 'manage' },
@@ -422,6 +427,10 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   { method: 'POST',   re: /^\/api\/efris\/sync-excise-codes$/,        module: 'efris',       action: 'manage' },
   { method: 'POST',   re: /^\/api\/efris\/commodities\/load$/,        module: 'efris',       action: 'manage' },
   { method: 'POST',   re: /^\/api\/efris\/register\/[a-z]+\/\d+$/,    module: 'efris',       action: 'register' },
+  { method: 'POST',   re: /^\/api\/hire-services$/,                  module: 'efris',       action: 'register' },
+  { method: 'PATCH',  re: /^\/api\/hire-services\/\d+$/,             module: 'efris',       action: 'register' },
+  { method: 'DELETE', re: /^\/api\/hire-services\/\d+$/,             module: 'efris',       action: 'register' },
+  { method: 'PUT',    re: /^\/api\/hire-services\/\d+\/links$/,      module: 'efris',       action: 'register' },
   { method: 'POST',   re: /^\/api\/efris\/stock-(increase|decrease)$/, module: 'efris',      action: 'stock'  },
   // Business settings + backup
   { method: 'PATCH',  re: /^\/api\/companies\/\d+\/settings$/,       module: 'settings',    action: 'manage' },
@@ -581,6 +590,7 @@ async function seedDatabase() {
       prisma.item.create({ data: { companyId: company.id, name: "Sound System (Medium Event Pack)", category: "Sound", unitOfMeasure: "piece", unitCost: 3500000, unitReplacementCost: 4500000, dailyRentalRate: 350000, currentStock: 4 } }),
       prisma.item.create({ data: { companyId: company.id, name: "50kVA Silent Diesel Generator", category: "Power", unitOfMeasure: "piece", unitCost: 22000000, unitReplacementCost: 28000000, dailyRentalRate: 450000, currentStock: 2 } })
     ]);
+    await rememberCategories(company.id, items.map(i => i.category));
 
     // Create Customer
     const customer = await prisma.customer.create({
@@ -5677,6 +5687,7 @@ app.get('/api/items', async (req, res) => {
       include: {
         taxRate: { select: { id: true, name: true, rate: true, taxCode: true } },
         unitOfMeasureRef: { select: { id: true, code: true, name: true, abbreviation: true } },
+        hireService: { select: { id: true, name: true, efrisRegisteredAt: true } },
       }
     });
     res.json(list);
@@ -5709,6 +5720,7 @@ app.post('/api/items', async (req, res) => {
         commodityCode: commodityCode?.trim() || null,
       }
     });
+    await rememberCategories(newItem.companyId, [newItem.category]);
     audit(req, 'CREATE', 'Item', newItem.id, newItem.name, `Bulk item created: ${newItem.name} (stock ${newItem.currentStock}).`);
     res.status(201).json(newItem);
   } catch (err: any) {
@@ -5726,7 +5738,7 @@ app.patch('/api/items/:id', async (req, res) => {
     const existing = await prisma.item.findFirst({ where: { id, companyId } });
     if (!existing) return res.status(404).json({ error: 'Item not found.' });
 
-    const data: any = { ...efrisCatalogFields(req.body) };
+    const data: any = { ...efrisCatalogFields(req.body), ...(await hireServiceLink(req.body, companyId)) };
     if (name !== undefined) data.name = name;
     if (category !== undefined) data.category = category;
     if (unitOfMeasure !== undefined) data.unitOfMeasure = unitOfMeasure || 'piece';
@@ -5737,6 +5749,7 @@ app.patch('/api/items/:id', async (req, res) => {
     if (lowStockThreshold !== undefined) data.lowStockThreshold = parseInt(lowStockThreshold);
 
     const updated = await prisma.item.update({ where: { id }, data });
+    await rememberCategories(companyId, [updated.category]);
     audit(req, 'UPDATE', 'Item', id, updated.name, `Item updated: ${updated.name}.`);
     res.json(updated);
   } catch (err: any) {
@@ -5753,6 +5766,7 @@ app.get('/api/serialized-assets', async (req, res) => {
       include: {
         taxRate: { select: { id: true, name: true, rate: true, taxCode: true } },
         unitOfMeasureRef: { select: { id: true, code: true, name: true, abbreviation: true } },
+        hireService: { select: { id: true, name: true, efrisRegisteredAt: true } },
       }
     });
     res.json(list);
@@ -5784,6 +5798,7 @@ app.post('/api/serialized-assets', async (req, res) => {
         commodityCode: commodityCode?.trim() || null,
       }
     });
+    await rememberCategories(newAsset.companyId, [newAsset.assetType]);
     audit(req, 'CREATE', 'SerializedAsset', newAsset.id, newAsset.serialNumber || newAsset.name, `Serialized asset created: ${newAsset.name} (S/N ${newAsset.serialNumber}).`);
     res.status(201).json(newAsset);
   } catch (err: any) {
@@ -5810,8 +5825,10 @@ app.patch('/api/serialized-assets/:id', async (req, res) => {
         replacementCost: replacementCost !== undefined ? Number(replacementCost) : undefined,
         status,
         ...efrisCatalogFields({ sku, unitOfMeasureId, taxRateId, commodityCode, haveExciseTax, exciseDutyCode }),
+        ...(await hireServiceLink(req.body, getCompanyId(req))),
       }
     });
+    await rememberCategories(updatedAsset.companyId, [updatedAsset.assetType]);
     audit(req, 'UPDATE', 'SerializedAsset', updatedAsset.id, updatedAsset.serialNumber || updatedAsset.name, `Asset updated${status ? ` — status: ${status}` : ''}.`);
     res.json(updatedAsset);
   } catch (err: any) {
@@ -7012,6 +7029,7 @@ app.post('/api/import/items', async (req, res) => {
         lowStockThreshold: parseInt(i.lowStockThreshold || '5')
       }))
     });
+    await rememberCategories(companyId, data.map((i: any) => i.category || 'General'));
     audit(req, 'IMPORT', 'Item', null, `${created.count} records`, `Bulk import: ${created.count} bulk item(s).`);
     res.status(201).json(created);
   } catch (err: any) {
@@ -7058,6 +7076,7 @@ app.post('/api/import/assets', async (req, res) => {
         status: a.status || 'Available',
       }))
     });
+    await rememberCategories(companyId, data.map((a: any) => a.assetType || 'General'));
     audit(req, 'IMPORT', 'SerializedAsset', null, `${created.count} records`, `Bulk import: ${created.count} serialized asset(s).`);
     res.status(201).json(created);
   } catch (err: any) {
@@ -8107,6 +8126,145 @@ function lineEntity(line: any): { kind: 'ITEM' | 'ASSET' | 'CONSUMABLE'; entity:
   return null;
 }
 
+/**
+ * What an invoice line is reported to URA as. Hiring is a service at URA, so a
+ * hired item or asset linked to a hire service goes out as that service
+ * ("Plastic chair hire"), never as the chair. Unlinked entries keep their own
+ * registration, and charge lines go out as the service-charge product.
+ */
+function uraLineIdentity(line: any, company: any) {
+  const found = lineEntity(line);
+  const entity = found?.entity;
+  const service = entity?.hireService;
+  if (service) {
+    return {
+      name: service.name as string,
+      code: (service.efrisItemCode || catalogItemCode('SERVICE', service)) as string,
+      commodity: (service.commodityCode || '') as string,
+      unit: service.unitOfMeasure ? unitCode(service.unitOfMeasure) : 'PCE',
+      registered: !!service.efrisRegisteredAt,
+      exciseEntity: null as any,
+      fee: false,
+    };
+  }
+  if (entity) {
+    return {
+      name: entity.name as string,
+      code: (entity.efrisItemCode || catalogItemCode(found!.kind, entity)) as string,
+      commodity: (entity.commodityCode || '') as string,
+      unit: lineUnitCode(line),
+      registered: !!entity.efrisRegisteredAt,
+      exciseEntity: entity,
+      fee: false,
+    };
+  }
+  return {
+    name: company.efrisFeeItemName as string,
+    code: company.efrisFeeItemCode as string,
+    commodity: (company.efrisFeeCommodityCode || '') as string,
+    unit: 'PCE',
+    registered: !!company.efrisFeeRegisteredAt,
+    exciseEntity: null as any,
+    fee: true,
+  };
+}
+
+// ── ITEM CATEGORIES (Settings) ─────────────────────────────────────────────
+// Each business keeps its own list. Items and assets store the category name as
+// text, so the list is also topped up from whatever they are saved with (forms,
+// CSV imports), and renaming a category renames it on them too.
+
+async function rememberCategories(companyId: number, names: unknown[]) {
+  const clean = [...new Set(names.map(n => String(n ?? '').trim().slice(0, 100)).filter(Boolean))];
+  if (clean.length) {
+    await prisma.itemCategory.createMany({ data: clean.map(name => ({ companyId, name })), skipDuplicates: true });
+  }
+}
+
+async function categoryUsage(companyId: number) {
+  const [items, assets] = await Promise.all([
+    prisma.item.groupBy({ by: ['category'], where: { companyId }, _count: { _all: true } }),
+    prisma.serializedAsset.groupBy({ by: ['assetType'], where: { companyId }, _count: { _all: true } }),
+  ]);
+  const use = new Map<string, { items: number; assets: number }>();
+  const at = (n: string) => { const k = n.trim().toLowerCase(); if (!use.has(k)) use.set(k, { items: 0, assets: 0 }); return use.get(k)!; };
+  for (const r of items) at(r.category).items += r._count._all;
+  for (const r of assets) at(r.assetType).assets += r._count._all;
+  return use;
+}
+
+app.get('/api/item-categories', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    const [list, use] = await Promise.all([
+      prisma.itemCategory.findMany({ where: { companyId }, orderBy: { name: 'asc' } }),
+      categoryUsage(companyId),
+    ]);
+    res.json(list.map(c => ({ ...c, ...(use.get(c.name.toLowerCase()) || { items: 0, assets: 0 }) })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/item-categories', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const name = String(req.body?.name ?? '').trim();
+  if (!name) return res.status(400).json({ error: 'A category name is required.' });
+  if (name.length > 100) return res.status(400).json({ error: 'Keep the name under 100 characters.' });
+  try {
+    const existing = await prisma.itemCategory.findFirst({ where: { companyId, name } });
+    if (existing) return res.status(409).json({ error: `"${existing.name}" already exists.`, category: existing });
+    const created = await prisma.itemCategory.create({ data: { companyId, name } });
+    audit(req, 'CREATE', 'ItemCategory', created.id, created.name, `Item category added: ${created.name}.`);
+    res.status(201).json({ ...created, items: 0, assets: 0 });
+  } catch (err: any) {
+    if (err?.code === 'P2002') return res.status(409).json({ error: `"${name}" already exists.` });
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/item-categories/:id', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  const name = String(req.body?.name ?? '').trim();
+  if (!name) return res.status(400).json({ error: 'A category name is required.' });
+  if (name.length > 100) return res.status(400).json({ error: 'Keep the name under 100 characters.' });
+  try {
+    const existing = await prisma.itemCategory.findFirst({ where: { id, companyId } });
+    if (!existing) return res.status(404).json({ error: 'Category not found.' });
+    const clash = await prisma.itemCategory.findFirst({ where: { companyId, name, NOT: { id } } });
+    if (clash) return res.status(409).json({ error: `"${clash.name}" already exists.` });
+    const [updated, items, assets] = await prisma.$transaction([
+      prisma.itemCategory.update({ where: { id }, data: { name } }),
+      prisma.item.updateMany({ where: { companyId, category: existing.name }, data: { category: name } }),
+      prisma.serializedAsset.updateMany({ where: { companyId, assetType: existing.name }, data: { assetType: name } }),
+    ]);
+    audit(req, 'UPDATE', 'ItemCategory', id, name, `Item category renamed: ${existing.name} → ${name} (${items.count} item(s), ${assets.count} asset(s)).`);
+    res.json({ ...updated, items: items.count, assets: assets.count });
+  } catch (err: any) {
+    if (err?.code === 'P2002') return res.status(409).json({ error: `"${name}" already exists.` });
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/item-categories/:id', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  try {
+    const existing = await prisma.itemCategory.findFirst({ where: { id, companyId } });
+    if (!existing) return res.status(404).json({ error: 'Category not found.' });
+    const use = (await categoryUsage(companyId)).get(existing.name.toLowerCase());
+    if (use && use.items + use.assets > 0) {
+      return res.status(409).json({ error: `"${existing.name}" is still used by ${use.items} item(s) and ${use.assets} asset(s). Move them to another category first, or rename it instead.` });
+    }
+    await prisma.itemCategory.delete({ where: { id } });
+    audit(req, 'DELETE', 'ItemCategory', id, existing.name, `Item category removed: ${existing.name}.`);
+    res.json({ deleted: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // ── TAX RATES (Settings) ───────────────────────────────────────────────────
 
 app.get('/api/tax-rates', async (req, res) => {
@@ -8433,7 +8591,7 @@ app.get('/api/efris/commodities', async (req, res) => {
     const code = String(req.query.code ?? '').trim();
     const nodes = code
       ? (await searchCommodities(prisma, code, 40)).filter(n => n.code === code)
-      : q ? await searchCommodities(prisma, q) : await commodityChildren(prisma, parent || null);
+      : q ? await searchCommodities(prisma, q, 40, req.query.prefer === 'service' || req.query.prefer === 'goods' ? req.query.prefer : undefined) : await commodityChildren(prisma, parent || null);
     res.json({ nodes, loaded: !!state && state.count > 0, count: state?.count ?? 0, loadedAt: state?.loadedAt ?? null });
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
@@ -8509,6 +8667,8 @@ const EFRIS_KINDS = {
   item: { model: 'item' as const, kind: 'ITEM' as const, label: 'Item', isService: true },
   asset: { model: 'serializedAsset' as const, kind: 'ASSET' as const, label: 'Serialized asset', isService: true },
   consumable: { model: 'consumable' as const, kind: 'CONSUMABLE' as const, label: 'Consumable', isService: false },
+  // What hire is billed under at URA: "Plastic chair hire", "Generator hire".
+  service: { model: 'hireService' as const, kind: 'SERVICE' as const, label: 'Hire service', isService: true },
 };
 
 /**
@@ -8522,7 +8682,7 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
   const companyId = getCompanyId(req);
   const kindKey = String(req.params.kind) as keyof typeof EFRIS_KINDS;
   const spec = EFRIS_KINDS[kindKey];
-  if (!spec) return res.status(400).json({ error: 'Unknown catalogue type. Expected item, asset or consumable.' });
+  if (!spec) return res.status(400).json({ error: 'Unknown catalogue type. Expected item, asset, consumable or service.' });
   const id = parseInt(req.params.id);
 
   try {
@@ -8532,7 +8692,7 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
     // legacy free-text `unitOfMeasure`); consumables name it `unitOfMeasure`.
     // Asking a consumable for `unitOfMeasureRef` made every consumable
     // registration fail, so the include follows the model.
-    const unitRelation = kindKey === 'consumable' ? 'unitOfMeasure' : 'unitOfMeasureRef';
+    const unitRelation = kindKey === 'consumable' || kindKey === 'service' ? 'unitOfMeasure' : 'unitOfMeasureRef';
     const entity: any = await (prisma as any)[spec.model].findFirst({
       where: { id, companyId },
       include: { [unitRelation]: true, taxRate: true },
@@ -8562,7 +8722,10 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
     // registered price is the daily rate — the invoice reports the actual value.
     const netPrice = kindKey === 'consumable'
       ? Number(entity.unitPrice)
-      : Number(entity.dailyRentalRate);
+      : kindKey === 'service'
+        // URA needs a price on registration; each invoice line carries its own.
+        ? (Number(entity.dailyRate) || 1)
+        : Number(entity.dailyRentalRate);
     const taxFraction = Number(entity.taxRate?.rate) || 0;
     const company = await prisma.company.findUnique({ where: { id: companyId }, select: { pricesIncludeTax: true } });
     const grossPrice = company?.pricesIncludeTax ? netPrice : netPrice * (1 + taxFraction);
@@ -8665,6 +8828,127 @@ app.post('/api/efris/register/fee-item', async (req, res) => {
   }
 });
 
+// ── HIRE SERVICES ──────────────────────────────────────────────────────────
+// What hire is registered and billed as at URA. A chair stays a chair in the
+// store; URA sees "Plastic chair hire". Items and assets link to one.
+
+async function hireServiceFields(body: any, companyId: number, partial: boolean) {
+  const data: any = {};
+  const has = (k: string) => body[k] !== undefined;
+  if (!partial || has('name')) {
+    const name = String(body.name || '').trim();
+    if (!name) throw new WorkflowError('Give the service the name URA should know it by, e.g. "Plastic chair hire".');
+    data.name = name.slice(0, 255);
+  }
+  if (!partial || has('sku')) data.sku = String(body.sku || '').trim().slice(0, 50) || null;
+  if (!partial || has('dailyRate')) {
+    const rate = Number(body.dailyRate || 0);
+    if (!Number.isFinite(rate) || rate < 0) throw new WorkflowError('The daily rate must be zero or more.');
+    data.dailyRate = rate;
+  }
+  if (!partial || has('commodityCode')) data.commodityCode = String(body.commodityCode || '').trim() || null;
+  if (!partial || has('unitOfMeasureId')) data.unitOfMeasureId = body.unitOfMeasureId ? parseInt(body.unitOfMeasureId) : null;
+  if (!partial || has('taxRateId')) {
+    data.taxRateId = body.taxRateId ? parseInt(body.taxRateId) : null;
+    if (data.taxRateId && !(await prisma.taxRate.findFirst({ where: { id: data.taxRateId, companyId } }))) throw new WorkflowError('Tax rate not found.');
+  }
+  return data;
+}
+
+app.get('/api/hire-services', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const list = await prisma.hireService.findMany({
+    where: { companyId },
+    include: {
+      unitOfMeasure: { select: { id: true, name: true, abbreviation: true } },
+      taxRate: { select: { id: true, name: true, rate: true } },
+      items: { select: { id: true, name: true } },
+      assets: { select: { id: true, name: true, serialNumber: true } },
+    },
+    orderBy: { name: 'asc' },
+  });
+  res.json(list);
+});
+
+app.post('/api/hire-services', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    const data = await hireServiceFields(req.body || {}, companyId, false);
+    if (await prisma.hireService.findFirst({ where: { companyId, name: data.name } })) return res.status(409).json({ error: `There is already a service called "${data.name}".` });
+    const created = await prisma.hireService.create({ data: { ...data, companyId } });
+    audit(req, 'CREATE', 'HireService', created.id, created.name, `Hire service created: ${created.name}.`);
+    res.status(201).json(created);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/hire-services/:id', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  try {
+    const existing = await prisma.hireService.findFirst({ where: { id, companyId } });
+    if (!existing) return res.status(404).json({ error: 'Service not found.' });
+    const data = await hireServiceFields(req.body || {}, companyId, true);
+    // URA knows a registered service by its code; changing it would orphan the
+    // registration, the way changing an item's SKU does.
+    if (existing.efrisRegisteredAt && data.sku !== undefined && (data.sku || null) !== (existing.sku || null)) {
+      return res.status(400).json({ error: 'This service is registered with URA under its current code, so the code can no longer change.' });
+    }
+    if (data.name && data.name !== existing.name && await prisma.hireService.findFirst({ where: { companyId, name: data.name, id: { not: id } } })) {
+      return res.status(409).json({ error: `There is already a service called "${data.name}".` });
+    }
+    const updated = await prisma.hireService.update({ where: { id }, data });
+    audit(req, 'UPDATE', 'HireService', id, updated.name, `Hire service updated: ${updated.name}.`);
+    res.json(updated);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/hire-services/:id', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  const existing = await prisma.hireService.findFirst({ where: { id, companyId }, include: { _count: { select: { items: true, assets: true } } } });
+  if (!existing) return res.status(404).json({ error: 'Service not found.' });
+  const linked = existing._count.items + existing._count.assets;
+  if (linked) return res.status(409).json({ error: `${linked} item${linked === 1 ? ' is' : 's are'} billed under this service. Link ${linked === 1 ? 'it' : 'them'} to another service first.` });
+  await prisma.hireService.delete({ where: { id } });
+  audit(req, 'DELETE', 'HireService', id, existing.name, `Hire service deleted: ${existing.name}.`);
+  res.json({ ok: true });
+});
+
+/** Sets which items and assets are billed under this service (replacing the list). */
+app.put('/api/hire-services/:id/links', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  try {
+    const service = await prisma.hireService.findFirst({ where: { id, companyId } });
+    if (!service) return res.status(404).json({ error: 'Service not found.' });
+    const ids = (v: any) => (Array.isArray(v) ? v : []).map((x: any) => parseInt(x)).filter((n: number) => Number.isFinite(n));
+    const itemIds = ids(req.body?.itemIds), assetIds = ids(req.body?.assetIds);
+    await prisma.$transaction([
+      prisma.item.updateMany({ where: { companyId, hireServiceId: id, id: { notIn: itemIds.length ? itemIds : [0] } }, data: { hireServiceId: null } }),
+      prisma.serializedAsset.updateMany({ where: { companyId, hireServiceId: id, id: { notIn: assetIds.length ? assetIds : [0] } }, data: { hireServiceId: null } }),
+      prisma.item.updateMany({ where: { companyId, id: { in: itemIds } }, data: { hireServiceId: id } }),
+      prisma.serializedAsset.updateMany({ where: { companyId, id: { in: assetIds } }, data: { hireServiceId: id } }),
+    ]);
+    audit(req, 'UPDATE', 'HireService', id, service.name, `Billed under "${service.name}": ${itemIds.length} item(s), ${assetIds.length} asset(s).`);
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/** The hire service an item or asset is billed under, checked to be this company's. */
+async function hireServiceLink(body: any, companyId: number): Promise<{ hireServiceId?: number | null }> {
+  if (body.hireServiceId === undefined) return {};
+  if (!body.hireServiceId) return { hireServiceId: null };
+  const id = parseInt(body.hireServiceId);
+  if (!(await prisma.hireService.findFirst({ where: { id, companyId }, select: { id: true } }))) throw new WorkflowError('Hire service not found.');
+  return { hireServiceId: id };
+}
+
 /** Everything in the catalogue that still needs registering, for the EFRIS panel. */
 app.get('/api/efris/catalog-status', async (req, res) => {
   const companyId = getCompanyId(req);
@@ -8672,12 +8956,12 @@ app.get('/api/efris/catalog-status', async (req, res) => {
     const [items, assets, consumables, company] = await Promise.all([
       prisma.item.findMany({
         where: { companyId },
-        select: { id: true, name: true, sku: true, commodityCode: true, taxRateId: true, unitOfMeasureId: true, efrisRegisteredAt: true, efrisItemCode: true, haveExciseTax: true, exciseDutyCode: true },
+        select: { id: true, name: true, sku: true, commodityCode: true, taxRateId: true, unitOfMeasureId: true, efrisRegisteredAt: true, efrisItemCode: true, haveExciseTax: true, exciseDutyCode: true, hireService: { select: { id: true, name: true, efrisRegisteredAt: true } } },
         orderBy: { name: 'asc' },
       }),
       prisma.serializedAsset.findMany({
         where: { companyId },
-        select: { id: true, name: true, sku: true, serialNumber: true, commodityCode: true, taxRateId: true, unitOfMeasureId: true, efrisRegisteredAt: true, efrisItemCode: true, haveExciseTax: true, exciseDutyCode: true },
+        select: { id: true, name: true, sku: true, serialNumber: true, commodityCode: true, taxRateId: true, unitOfMeasureId: true, efrisRegisteredAt: true, efrisItemCode: true, haveExciseTax: true, exciseDutyCode: true, hireService: { select: { id: true, name: true, efrisRegisteredAt: true } } },
         orderBy: { name: 'asc' },
       }),
       prisma.consumable.findMany({
@@ -8694,9 +8978,10 @@ app.get('/api/efris/catalog-status', async (req, res) => {
     const decorate = (rows: any[], kind: string) => rows.map(r => ({
       ...r,
       kind,
-      registered: !!r.efrisRegisteredAt,
+      // Billed under a registered hire service counts as ready for URA.
+      registered: !!r.efrisRegisteredAt || !!r.hireService?.efrisRegisteredAt,
       // What still has to be filled in before URA will accept it.
-      missing: [
+      missing: r.hireService ? [] : [
         !r.commodityCode?.trim() ? 'commodity code' : null,
         r.haveExciseTax === '101' && !r.exciseDutyCode ? 'excise duty code' : null,
       ].filter(Boolean),
@@ -8706,6 +8991,7 @@ app.get('/api/efris/catalog-status', async (req, res) => {
       items: decorate(items, 'item'),
       assets: decorate(assets, 'asset'),
       consumables: decorate(consumables, 'consumable'),
+      services: decorate(await prisma.hireService.findMany({ where: { companyId }, orderBy: { name: 'asc' } }), 'service'),
       feeItem: company,
     });
   } catch (err: any) {
@@ -8751,13 +9037,18 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
   }
 
   // Nothing may be billed to URA under a code it doesn't know (guide §7.1).
+  // A retry of a submission URA may already hold repeats exactly what was sent
+  // the first time, even if an item has since been linked to another service.
+  const resend = invoice.efrisStatus === 'UNCERTAIN';
+  const identities = (invoice.lineItems as any[]).map((line) => (resend && line.efrisItemCode)
+    ? { name: line.efrisItemName, code: line.efrisItemCode, commodity: line.efrisCommodity || '', unit: line.efrisUnit || 'PCE', registered: true, exciseEntity: lineEntity(line)?.entity?.hireService ? null : lineEntity(line)?.entity, fee: !lineEntity(line) }
+    : uraLineIdentity(line, company));
   const unregistered: string[] = [];
   let usesFeeLines = false;
-  for (const line of invoice.lineItems as any[]) {
-    const found = lineEntity(line);
-    if (!found) { usesFeeLines = true; continue; }
-    if (!found.entity.efrisRegisteredAt) unregistered.push(found.entity.name);
-  }
+  identities.forEach((id) => {
+    if (id.fee) { usesFeeLines = true; return; }
+    if (!id.registered) unregistered.push(id.name);
+  });
   if (unregistered.length) {
     const list = [...new Set(unregistered)].join(', ');
     throw new Error(`These are not registered with URA yet: ${list}. Register them under Settings → URA EFRIS before fiscalizing.`);
@@ -8767,8 +9058,8 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
   }
 
   // Excise details for any line whose product carries duty.
-  const exciseCodes = [...new Set((invoice.lineItems as any[])
-    .map(l => lineEntity(l)?.entity)
+  const exciseCodes = [...new Set(identities
+    .map(id => id.exciseEntity)
     .filter(e => e?.haveExciseTax === '101' && e?.exciseDutyCode)
     .map(e => e.exciseDutyCode as string))];
   const exciseMap = new Map<string, any>();
@@ -8777,30 +9068,29 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
     for (const row of rows) exciseMap.set(row.code, row);
   }
 
-  const items = (invoice.lineItems as any[]).map((line) => {
-    const found = lineEntity(line);
-    const entity = found?.entity;
+  const items = (invoice.lineItems as any[]).map((line, idx) => {
+    const id = identities[idx];
+    const entity = id.exciseEntity;
     const excise = entity?.haveExciseTax === '101' && entity?.exciseDutyCode
       ? exciseMap.get(entity.exciseDutyCode) || null
       : null;
+    const days = Math.max(1, line.rentalDays || 1);
 
     return {
       // URA matches item_code AND item_name against the registered product
       // (error 2123), so a line goes out under its registered name, never an
-      // edited description. Charge lines go out as the service-charge product.
-      itemName: entity ? entity.name : company.efrisFeeItemName,
-      itemCode: entity
-        ? (entity.efrisItemCode || catalogItemCode(found!.kind, entity))
-        : company.efrisFeeItemCode,
-      commodityCode: entity?.commodityCode || company.efrisFeeCommodityCode || '',
-      // A rental line covers several days, and EFRIS has no notion of a rental
-      // period — so the days fold into the quantity and the unit price stays the
-      // per-day rate. Quantity x price then reproduces the line value exactly.
-      quantity: Number(line.quantity) * Math.max(1, line.rentalDays || 1),
-      unitPriceNet: Number(line.unitPrice),
+      // edited description.
+      itemName: id.name,
+      itemCode: id.code,
+      commodityCode: id.commodity,
+      // EFRIS has no rental period. The quantity is what the customer took
+      // (10 chairs) and the unit price covers the whole hire (daily rate x days),
+      // so quantity x price is the line value and the count reads true.
+      quantity: Number(line.quantity),
+      unitPriceNet: Number(line.unitPrice) * days,
       taxRateFraction: Number(line.taxRatePercent),
       taxCode: line.taxCode,
-      unitOfMeasure: entity ? lineUnitCode(line) : 'PCE',
+      unitOfMeasure: id.unit,
       discountNet: Number(line.discount) || 0,
       excise: excise ? {
         code: excise.code, name: excise.name, rate: excise.rate,
@@ -8842,6 +9132,11 @@ async function fiscalizeInvoice(companyId: number, invoiceId: number, operator: 
   // Kept before sending, so whatever happens next the retry sends this same
   // number and the same kind.
   await prisma.invoice.update({ where: { id: invoice.id }, data: { efrisInvoiceNo: invoiceNo, efrisInvoiceKind: kind } });
+  // What each line is reported as, kept for credit notes and retries.
+  await prisma.$transaction((invoice.lineItems as any[]).map((line, idx) => prisma.invoiceLineItem.update({
+    where: { id: line.id },
+    data: { efrisItemCode: items[idx].itemCode, efrisItemName: items[idx].itemName, efrisCommodity: items[idx].commodityCode || null, efrisUnit: items[idx].unitOfMeasure },
+  })));
 
   let result: any;
   try {
@@ -8970,7 +9265,7 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
 
   const invoiceLines = await prisma.invoiceLineItem.findMany({
     where: { invoiceId: note.invoiceId! },
-    include: { item: true, asset: true, consumable: true, unitOfMeasure: true },
+    include: { item: { include: { hireService: true } }, asset: { include: { hireService: true } }, consumable: true, unitOfMeasure: true },
   });
 
   // Excise on the original lines must be repeated exactly (error 1462).
@@ -9006,23 +9301,33 @@ async function fiscalizeCreditNote(companyId: number, creditNoteId: number, oper
         il.itemId === line.itemId && il.assetId === line.assetId && il.consumableId === line.consumableId
       ) as any;
       const found = source ? lineEntity(source) : null;
-      const entity = found?.entity;
+      // The original line's URA identity, as it was sent (a hire service, the
+      // item itself or the charge product). Older invoices have no record of it,
+      // so it is worked out again the way they were sent then.
+      const sent = source?.efrisItemCode
+        ? { name: source.efrisItemName, code: source.efrisItemCode, commodity: source.efrisCommodity || null, unit: source.efrisUnit || 'PCE' }
+        : null;
+      const entity = sent && found?.entity?.hireService ? null : found?.entity;
       const excise = entity?.haveExciseTax === '101' && entity?.exciseDutyCode ? exciseMap.get(entity.exciseDutyCode) || null : null;
       const qty = Number(line.quantity);
       // What was actually charged per unit: the stored unit price, unless the
       // line was discounted, in which case its net value over the quantity.
       const unitPrice = Number(line.unitPrice);
       const effective = qty > 0 && Math.abs(Number(line.lineNet) - qty * unitPrice) > 0.01 ? Number(line.lineNet) / qty : unitPrice;
+      const creditDays = Math.max(1, source?.rentalDays || 1);
       return {
         // The registered name, as on the original invoice (URA error 2123).
-        itemName: entity ? entity.name : company.efrisFeeItemName,
-        itemCode: entity
+        itemName: sent ? sent.name : entity ? entity.name : company.efrisFeeItemName,
+        itemCode: sent ? sent.code : entity
           ? (entity.efrisItemCode || catalogItemCode(found!.kind, entity))
           : company.efrisFeeItemCode || 'SERVICE-CHARGE',
-        commodityCode: entity?.commodityCode || (!entity ? company.efrisFeeCommodityCode : null) || null,
-        unitOfMeasure: source ? (entity ? lineUnitCode(source) : 'PCE') : 'PCE',
-        quantity: qty,
-        unitPriceNet: effective,
+        commodityCode: sent ? sent.commodity : entity?.commodityCode || (!entity ? company.efrisFeeCommodityCode : null) || null,
+        unitOfMeasure: sent ? sent.unit : source ? (entity ? lineUnitCode(source) : 'PCE') : 'PCE',
+        // A credit line holds units x days at the daily rate. An invoice sent
+        // with its days in the price (it has a recorded identity) is credited
+        // the same way: units, at the price for the whole hire.
+        quantity: sent ? Math.round(qty / creditDays * 100) / 100 : qty,
+        unitPriceNet: sent ? effective * creditDays : effective,
         taxRateFraction: Number(line.taxRatePercent),
         taxCode: line.taxCode,
         excise: excise ? {
@@ -9557,8 +9862,8 @@ app.get('/api/efris/attention', async (req, res) => {
       prisma.invoice.findMany({ where: { companyId, efrisStatus: stuck }, orderBy: { id: 'desc' }, take: 50, select: { id: true, referenceNumber: true, customerName: true, efrisStatus: true, efrisError: true } }),
       prisma.creditNote.findMany({ where: { companyId, efrisStatus: stuck }, orderBy: { id: 'desc' }, take: 50, select: { id: true, referenceNumber: true, efrisStatus: true, efrisError: true } }),
       prisma.efrisStockMovement.count({ where: { companyId, OR: [{ status: stuck }, { status: 'PENDING', createdAt: { lt: pendingCutoff } }] } }),
-      prisma.item.count({ where: { companyId, efrisRegisteredAt: null } }),
-      prisma.serializedAsset.count({ where: { companyId, efrisRegisteredAt: null } }),
+      prisma.item.count({ where: { companyId, efrisRegisteredAt: null, OR: [{ hireServiceId: null }, { hireService: { efrisRegisteredAt: null } }] } }),
+      prisma.serializedAsset.count({ where: { companyId, efrisRegisteredAt: null, OR: [{ hireServiceId: null }, { hireService: { efrisRegisteredAt: null } }] } }),
       prisma.consumable.count({ where: { companyId, efrisRegisteredAt: null } }),
     ]);
     res.json({
