@@ -114,6 +114,27 @@ function resolveBinary(name: 'mysqldump' | 'mysql'): string {
     const candidate = path.join(dir, exe);
     if (fs.existsSync(candidate)) return candidate;
   }
+  // Any installed MariaDB / MySQL version, newest first. A fixed version list
+  // goes stale the day MariaDB is upgraded (12.0 was missing from the one above,
+  // which silently stopped every backup).
+  if (process.platform === 'win32') {
+    for (const root of [process.env['ProgramFiles'] || 'C:\\Program Files', 'C:\\Program Files (x86)']) {
+      for (const [parent, prefix] of [[root, 'MariaDB'], [path.join(root, 'MySQL'), 'MySQL Server']] as const) {
+        let dirs: string[] = [];
+        try { dirs = fs.readdirSync(parent).filter(d => d.startsWith(prefix)); } catch { continue; }
+        const version = (d: string) => (d.match(/\d+(\.\d+)*/)?.[0] || '0').split('.').map(Number);
+        dirs.sort((a, b) => {
+          const va = version(a), vb = version(b);
+          for (let i = 0; i < Math.max(va.length, vb.length); i++) if ((vb[i] || 0) !== (va[i] || 0)) return (vb[i] || 0) - (va[i] || 0);
+          return 0;
+        });
+        for (const d of dirs) {
+          const candidate = path.join(parent, d, 'bin', exe);
+          if (fs.existsSync(candidate)) return candidate;
+        }
+      }
+    }
+  }
   return name; // let spawn surface a clear ENOENT-style failure
 }
 

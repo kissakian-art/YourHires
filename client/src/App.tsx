@@ -41,10 +41,18 @@ import {
   LifeBuoy,
   MessageSquare,
   Send,
+  BarChart3,
 } from 'lucide-react';
 import TaxRatesPanel from './TaxRatesPanel';
 import EfrisPanel from './EfrisPanel';
 import FiscalInvoice from './FiscalInvoice';
+import InvoicePrintModal from './InvoicePrintModal';
+import PlatformConsole from './console/PlatformConsole';
+import AnnouncementBar from './AnnouncementBar';
+import EfrisCatalogBar from './EfrisCatalogBar';
+import EfrisStockMovements from './EfrisStockMovements';
+import EfrisAttentionBar from './EfrisAttentionBar';
+import AccountingPage from './accounting/AccountingPage';
 import CatalogTaxModal, { type CatalogTarget } from './CatalogTaxModal';
 import {
   fmtMoney, CREDIT_NOTE_REASONS,
@@ -92,6 +100,20 @@ if (typeof window !== 'undefined' && !(window as any).__yhFetchPatched) {
             try { localStorage.removeItem('yourhires_user'); } catch { /* noop */ }
             window.location.reload();
           }
+          // The server refused because of the business's subscription. Read the
+          // reason from a copy so the caller still gets the response untouched.
+          if ((res.status === 402 || res.status === 403) && __sessionToken) {
+            res.clone().json().then((body: any) => {
+              if (body?.code === 'SUBSCRIPTION_EXPIRED') {
+                // Ran out mid-session: show the lock screen now, not at next sign-in.
+                window.dispatchEvent(new CustomEvent('yh-access', { detail: { accessState: 'EXPIRED' } }));
+              } else if (body?.code === 'ACCOUNT_SUSPENDED' && !__loggingOut) {
+                __loggingOut = true;
+                try { localStorage.removeItem('yourhires_user'); } catch { /* noop */ }
+                window.location.reload();
+              }
+            }).catch(() => { /* not JSON: nothing to act on */ });
+          }
           return res;
         });
       }
@@ -119,7 +141,7 @@ const SETTINGS_GROUPS: {
     group: 'Finance & Compliance',
     items: [
       { key: 'tax', title: 'Tax Rates', description: 'The rates this business charges and the URA category each is reported under.', icon: Percent },
-      { key: 'efris', title: 'URA EFRIS', description: 'Fiscalize invoices with URA, register your catalogue, and report stock.', icon: ShieldCheck },
+      { key: 'efris', title: 'URA EFRIS', description: 'Connect to URA: API key, VAT registration and the charges product.', icon: ShieldCheck },
     ],
   },
   {
@@ -391,7 +413,7 @@ function App() {
   });
 
   // Active navigation tab
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'dispatches' | 'invoices' | 'creditNotes' | 'inventory' | 'customers' | 'scheduling' | 'bookkeeping' | 'settings' | 'ledgers' | 'revenue' | 'help' | 'health'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'dispatches' | 'invoices' | 'creditNotes' | 'inventory' | 'customers' | 'scheduling' | 'bookkeeping' | 'settings' | 'ledgers' | 'revenue' | 'help' | 'health' | 'accounting'>('dashboard');
 
   // Same-origin in the hosted web build (VITE_API_URL is injected at build time,
   // e.g. https://hires.midwayug.com). Dev and the desktop Tauri build leave it
@@ -504,6 +526,36 @@ function App() {
     setSessionToken(currentUser?.sessionToken);
   }, [currentUser]);
 
+  // The business's standing (paid / trial / expired), kept with the signed-in
+  // user so the lock screen and banners follow it. Updated when the server
+  // refuses a change because the subscription ended, and on "check again".
+  const applyAccess = (patch: Record<string, any>) => {
+    setCurrentUser((u: any) => {
+      if (!u?.company) return u;
+      const next = { ...u, company: { ...u.company, ...patch } };
+      try { localStorage.setItem('yourhires_user', JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+  };
+  useEffect(() => {
+    const onAccess = (e: Event) => applyAccess((e as CustomEvent).detail || {});
+    window.addEventListener('yh-access', onAccess);
+    return () => window.removeEventListener('yh-access', onAccess);
+  }, []);
+  const [accessChecking, setAccessChecking] = useState(false);
+  const recheckAccess = async () => {
+    setAccessChecking(true);
+    try {
+      const res = await fetch(`${API_URL}/api/company/access`);
+      if (res.ok) {
+        const a = await res.json();
+        applyAccess(a);
+        if (a.accessState === 'EXPIRED') alert('Your subscription still shows as ended. If you have just paid, it can take a moment to be recorded; please try again shortly or contact support.');
+      }
+    } catch { /* offline: stay as is */ }
+    finally { setAccessChecking(false); }
+  };
+
   // Business-permission check for UI gating. System admins (and superusers) always
   // pass; other users are checked against their role's permission matrix from login.
   const can = (moduleKey: string, action: string): boolean => {
@@ -513,7 +565,7 @@ function App() {
     // Backward-compat: a session persisted before RBAC has no permission matrix —
     // approximate the old Staff behavior so it doesn't lock the user out.
     if (!u.permissions) {
-      if (['revenue', 'purchases', 'settings', 'team', 'ledgers', 'invoices', 'creditNotes'].includes(moduleKey)) return false;
+      if (['revenue', 'purchases', 'settings', 'team', 'ledgers', 'invoices', 'creditNotes', 'expenses', 'accounting'].includes(moduleKey)) return false;
       return action !== 'delete';
     }
     return !!(u.permissions[moduleKey] && u.permissions[moduleKey][action]);
@@ -712,13 +764,6 @@ function App() {
   const [activatingLicense, setActivatingLicense] = useState(false);
 
   // Super-admin (platform) console
-  const [adminMetrics, setAdminMetrics] = useState<any>(null);
-  const [adminCompanies, setAdminCompanies] = useState<any[]>([]);
-  const [adminGenFp, setAdminGenFp] = useState('');
-  const [adminGenDays, setAdminGenDays] = useState('365');
-  const [adminGenLicensee, setAdminGenLicensee] = useState('');
-  const [adminGenKey, setAdminGenKey] = useState('');
-  const [adminBusy, setAdminBusy] = useState(false);
 
   // Document printing states
   const [activeInvoiceToPrint, setActiveInvoiceToPrint] = useState<Invoice | null>(null);
@@ -857,6 +902,11 @@ function App() {
   const [selectedConsumable, setSelectedConsumable] = useState<any | null>(null);
   const [consumableLogs, setConsumableLogs] = useState<any[]>([]);
   const [consSubTab, setConsSubTab] = useState<'rentals' | 'assets' | 'consumables'>('rentals');
+  // URA on the catalogue lists: show only entries not registered yet; a key that
+  // changes after lists reload; and a signal to open the stock-to-URA section.
+  const [uraOnlyUnregistered, setUraOnlyUnregistered] = useState(false);
+  const [efrisReloadKey, setEfrisReloadKey] = useState(0);
+  const [openUraStock, setOpenUraStock] = useState(0);
 
   // Modals visibility
   const [showConsumableModal, setShowConsumableModal] = useState(false);
@@ -1664,6 +1714,10 @@ function App() {
 
   // Whether to show the fiscalize actions. Cheap and unguarded, so it can be
   // re-read after any EFRIS settings change without a permission round-trip.
+  // Credit notes keep a URA column while EFRIS is on, or once any note went to URA
+  // (switching EFRIS off must not hide what URA already holds).
+  const showUraCol = efrisConfig.enabled || creditNotes.some((n: any) => n.efrisStatus || n.efrisFDN);
+
   const refreshEfrisConfig = async () => {
     try {
       const res = await fetch(`${API_URL}/api/efris/config`, { headers: { 'x-company-id': String(selectedCompanyId) } });
@@ -1829,13 +1883,13 @@ function App() {
         efrisRegisteredAt: entry.efrisRegisteredAt,
       })}
       className={`px-2 py-1 text-[11px] font-bold rounded-lg active-shrink transition-all cursor-pointer ${
-        entry.efrisRegisteredAt
+        entry.efrisRegisteredAt && efrisConfig.enabled
           ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400'
           : 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-slate-500'
       }`}
-      title={entry.efrisRegisteredAt ? 'Registered with URA — open to review' : 'Set the tax rate and URA details'}
+      title={!efrisConfig.enabled ? 'Set the tax rate' : entry.efrisRegisteredAt ? 'Registered with URA — open to review' : 'Set the tax rate and URA details'}
     >
-      {entry.efrisRegisteredAt ? '✓ URA' : 'Tax & URA'}
+      {!efrisConfig.enabled ? 'Tax' : entry.efrisRegisteredAt ? '✓ URA' : 'Tax & URA'}
     </button>
   );
 
@@ -2138,60 +2192,6 @@ function App() {
       );
     }
   };
-
-  // ── Super-admin (platform) console ──
-  const fetchAdminData = async () => {
-    try {
-      const [mRes, cRes] = await Promise.all([
-        fetch(`${API_URL}/api/admin/metrics`),
-        fetch(`${API_URL}/api/admin/companies`),
-      ]);
-      if (mRes.ok) setAdminMetrics(await mRes.json());
-      if (cRes.ok) setAdminCompanies(await cRes.json());
-    } catch { /* ignore */ }
-  };
-
-  const handleAdminUpdateCompany = async (id: number, patch: any, confirmMsg?: string) => {
-    if (confirmMsg && !confirm(confirmMsg)) return;
-    setAdminBusy(true);
-    try {
-      const res = await fetch(`${API_URL}/api/admin/companies/${id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Update failed');
-      await fetchAdminData();
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setAdminBusy(false);
-    }
-  };
-
-  const handleAdminGenerateKey = async () => {
-    if (!adminGenFp.trim()) return alert("Enter the customer's machine fingerprint.");
-    setAdminBusy(true);
-    setAdminGenKey('');
-    try {
-      const res = await fetch(`${API_URL}/api/admin/licenses/generate`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fingerprint: adminGenFp.trim(), days: adminGenDays, licensee: adminGenLicensee }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Key generation failed');
-      setAdminGenKey(data.key);
-    } catch (err: any) {
-      alert(err.message);
-    } finally {
-      setAdminBusy(false);
-    }
-  };
-
-  // Load platform data once a superuser is signed in.
-  useEffect(() => {
-    if (currentUser?.user?.isSuperuser && currentUser?.adminToken) fetchAdminData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
 
   // ── Notifications ──
   const CAT_TO_PREF: Record<string, string> = { overdue: 'overdue', low_stock: 'lowStock', return: 'returns', payment: 'payments', booking: 'bookings' };
@@ -4179,6 +4179,9 @@ function App() {
       if (res.ok) {
         const data = await res.json();
         setSessionToken(data.sessionToken); // set synchronously so first data load is authenticated
+        // Same for the console token: the console's first request runs in a child
+        // effect, before the effect above that copies tokens from currentUser.
+        setAdminToken(data.adminToken);
         setCurrentUser(data);
         if (data.company) setSelectedCompanyId(data.company.id);
         localStorage.setItem('yourhires_user', JSON.stringify(data));
@@ -4195,8 +4198,12 @@ function App() {
     // Best-effort server-side session invalidation.
     fetch(`${API_URL}/api/auth/logout`, { method: 'POST', headers: { 'x-company-id': String(selectedCompanyId) } }).catch(() => {});
     setSessionToken('');
+    setAdminToken('');
     setCurrentUser(null);
     localStorage.removeItem('yourhires_user');
+    // The sign-in form is still mounted with what was typed: never leave the
+    // last person's password there for whoever uses this computer next.
+    setLoginPassword('');
   };
 
   const handleForgotPassword = async () => {
@@ -4916,147 +4923,19 @@ function App() {
     );
   }
 
-  // ── SUPER-ADMIN / PLATFORM CONSOLE ──
-  // Shown instead of the tenant app when a platform superuser signs in.
+  // ── PLATFORM CONSOLE ──
+  // Shown instead of the business app when a platform operator signs in.
   if (currentUser?.user?.isSuperuser) {
-    const fmt = (n: number) => (n || 0).toLocaleString();
     return (
-      <div className={`min-h-screen bg-neo transition-colors duration-300 ${isDarkMode ? 'dark' : ''}`}>
-        <div className="max-w-6xl mx-auto p-6 space-y-6">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-orange-600 flex items-center justify-center font-black text-white">YH</div>
-              <div>
-                <h1 className="text-lg font-black text-slate-800 dark:text-slate-100">Platform Console</h1>
-                <p className="text-xs text-slate-500">Signed in as <strong>{currentUser.user.username}</strong> · super-admin</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => setIsDarkMode(!isDarkMode)} className="p-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-slate-500 active-shrink transition-all cursor-pointer">{isDarkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
-              <button onClick={fetchAdminData} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><RotateCcw size={13} /> Refresh</button>
-              <button onClick={handleLogout} className="px-3 py-2 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm rounded-xl text-xs font-bold text-red-500 active-shrink transition-all cursor-pointer flex items-center gap-1.5"><LogOut size={13} /> Sign out</button>
-            </div>
-          </div>
-
-          {/* Metrics */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { label: 'Companies', value: adminMetrics?.totalCompanies, sub: `${adminMetrics?.activeCompanies ?? 0} active · ${adminMetrics?.suspendedCompanies ?? 0} suspended` },
-              { label: 'Total Users', value: adminMetrics?.totalUsers },
-              { label: 'Total Customers', value: adminMetrics?.totalCustomers },
-              { label: 'Platform Revenue', value: adminMetrics?.totalRevenue, money: true },
-            ].map((m) => (
-              <div key={m.label} className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl p-4">
-                <p className="text-[12px] uppercase font-black text-slate-500">{m.label}</p>
-                <p className="text-2xl font-black text-slate-800 dark:text-slate-100 mt-1">{m.money ? '' : ''}{adminMetrics ? fmt(m.value) : '—'}</p>
-                {m.sub && <p className="text-[12px] text-slate-500 mt-0.5">{m.sub}</p>}
-              </div>
-            ))}
-          </div>
-
-          {/* Companies */}
-          <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl p-5">
-            <h2 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 border-b border-slate-200/10 pb-2 mb-3">Tenants</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
-                    <th className="p-2.5">Company</th>
-                    <th className="p-2.5">Plan</th>
-                    <th className="p-2.5 text-center">Users</th>
-                    <th className="p-2.5 text-center">Orders</th>
-                    <th className="p-2.5 text-center">Billing</th>
-                    <th className="p-2.5 text-center">Status</th>
-                    <th className="p-2.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/10">
-                  {adminCompanies.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-200/5">
-                      <td className="p-2.5">
-                        <div className="font-bold text-slate-800 dark:text-slate-200">{c.name}</div>
-                        <div className="text-[12px] text-slate-500">{c.email || 'no email'} · since {new Date(c.createdAt).toLocaleDateString()}</div>
-                      </td>
-                      <td className="p-2.5 text-slate-600 dark:text-slate-400">{c.plan?.name || '—'}</td>
-                      <td className="p-2.5 text-center text-slate-600 dark:text-slate-400">{c.counts?.users ?? 0}{c.plan?.maxUsers ? ` / ${c.plan.maxUsers}` : ''}</td>
-                      <td className="p-2.5 text-center text-slate-600 dark:text-slate-400">{c.counts?.rentalOrders ?? 0}</td>
-                      <td className="p-2.5 text-center">
-                        <select
-                          value={c.paymentApprovalStatus}
-                          onChange={(e) => handleAdminUpdateCompany(c.id, { paymentApprovalStatus: e.target.value })}
-                          className="bg-neo shadow-neo-inset-sm border-none px-2 py-1 rounded-lg text-[12px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer focus:outline-none"
-                        >
-                          <option value="approved">approved</option>
-                          <option value="pending">pending</option>
-                          <option value="rejected">rejected</option>
-                        </select>
-                      </td>
-                      <td className="p-2.5 text-center">
-                        <span className={`text-[12px] font-black uppercase px-2 py-0.5 rounded-full ${c.isActive ? 'text-green-600 bg-green-500/10 border border-green-500/20' : 'text-red-500 bg-red-500/10 border border-red-500/20'}`}>
-                          {c.isActive ? 'Active' : 'Suspended'}
-                        </span>
-                      </td>
-                      <td className="p-2.5 text-right">
-                        <button
-                          disabled={adminBusy}
-                          onClick={() => handleAdminUpdateCompany(c.id, { isActive: !c.isActive },
-                            c.isActive ? `Suspend "${c.name}"? Its users will be unable to sign in until reactivated.` : undefined)}
-                          className={`px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40 ${c.isActive ? 'text-red-500' : 'text-green-600'}`}
-                        >
-                          {c.isActive ? 'Suspend' : 'Reactivate'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {adminCompanies.length === 0 && (
-                    <tr><td colSpan={7} className="p-4 text-center text-slate-400">No companies loaded.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Desktop license key generator */}
-          <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl p-5 space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200/10 pb-2">
-              <ShieldAlert size={15} className="text-orange-600 dark:text-orange-400" />
-              <h2 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">Issue Desktop License Key</h2>
-            </div>
-            {adminMetrics && adminMetrics.canSignLicenses === false ? (
-              <p className="text-xs text-amber-600">Signing key not present on this server — license generation is unavailable here. Run this on the vendor deployment that holds <code>license-signing-key.pem</code>.</p>
-            ) : (
-              <>
-                <p className="text-xs text-slate-500">The customer reads their machine fingerprint from their app (License screen). Paste it here to issue a key bound to that machine.</p>
-                <div className="grid sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-1">
-                    <label className="text-[12px] uppercase font-black text-slate-500">Machine Fingerprint</label>
-                    <input value={adminGenFp} onChange={(e) => setAdminGenFp(e.target.value)} placeholder="XXXX-XXXX-…" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
-                  </div>
-                  <div>
-                    <label className="text-[12px] uppercase font-black text-slate-500">Valid (days, 0 = perpetual)</label>
-                    <input type="number" value={adminGenDays} onChange={(e) => setAdminGenDays(e.target.value)} className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
-                  </div>
-                  <div>
-                    <label className="text-[12px] uppercase font-black text-slate-500">Licensee (name)</label>
-                    <input value={adminGenLicensee} onChange={(e) => setAdminGenLicensee(e.target.value)} placeholder="Acme Rentals Ltd" className="w-full bg-neo shadow-neo-inset-sm border-none rounded-lg p-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none mt-1" />
-                  </div>
-                </div>
-                <button onClick={handleAdminGenerateKey} disabled={adminBusy} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg active-shrink transition-all cursor-pointer">
-                  {adminBusy ? 'Generating…' : 'Generate Key'}
-                </button>
-                {adminGenKey && (
-                  <div className="bg-neo shadow-neo-inset-sm rounded-xl p-3 space-y-2">
-                    <p className="text-[12px] uppercase font-black text-slate-500">License key — send this to the customer</p>
-                    <code className="block text-xs font-mono text-slate-800 dark:text-slate-200 break-all select-all">{adminGenKey}</code>
-                    <button onClick={() => { navigator.clipboard?.writeText(adminGenKey); alert('Key copied.'); }} className="px-3 py-1.5 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer">Copy Key</button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      <PlatformConsole
+        apiUrl={API_URL}
+        isDarkMode={isDarkMode}
+        onToggleDark={() => setIsDarkMode(!isDarkMode)}
+        onSignOut={() => {
+          fetch(`${API_URL}/api/admin/logout`, { method: 'POST' }).catch(() => {});
+          handleLogout();
+        }}
+      />
     );
   }
 
@@ -5096,16 +4975,34 @@ function App() {
       )}
 
       {/* Trial Expired Blocking Overlay */}
-      {currentUser?.company?.trialActive === false && currentUser?.company?.trialDaysLeft === 0 && (
+      {/* Locked only when the server says access has run out (no paid period and
+          no trial left). Sessions saved before accessState existed fall back
+          to the old trial-only rule until their next sign-in. */}
+      {(currentUser?.company?.accessState
+        ? currentUser.company.accessState === 'EXPIRED'
+        : currentUser?.company?.trialActive === false && currentUser?.company?.trialDaysLeft === 0) && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm no-print">
           <div className="bg-neo shadow-neo-outset rounded-3xl p-10 max-w-md text-center space-y-5">
             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto">
               <AlertCircle size={32} className="text-red-500" />
             </div>
-            <h2 className="text-lg font-black text-slate-800 dark:text-white">Your Free Trial Has Expired</h2>
-            <p className="text-sm text-slate-500">Your 30-day free trial has ended. Upgrade to a paid plan to continue using YourHires without interruption.</p>
-            <button onClick={() => setActiveTab('settings')} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">
-              View Plans & Upgrade
+            {currentUser?.company?.paidUntil ? (
+              <>
+                <h2 className="text-lg font-black text-slate-800 dark:text-white">Your Subscription Has Ended</h2>
+                <p className="text-sm text-slate-500">Your paid period ended on {new Date(currentUser.company.paidUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. Renew to keep using YourHires; your records are safe in the meantime.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-black text-slate-800 dark:text-white">Your Free Trial Has Expired</h2>
+                <p className="text-sm text-slate-500">Your free trial has ended. Upgrade to a paid plan to continue using YourHires without interruption.</p>
+              </>
+            )}
+            <p className="text-xs text-slate-500">Contact YourHires to renew. Once your payment is recorded, check again here; there is no need to sign out.</p>
+            <button onClick={recheckAccess} disabled={accessChecking} className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-bold text-sm py-3 rounded-xl shadow-lg active-shrink cursor-pointer transition-all">
+              {accessChecking ? 'Checking…' : "I've renewed: check again"}
+            </button>
+            <button onClick={handleLogout} className="w-full text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer">
+              Sign out
             </button>
           </div>
         </div>
@@ -5151,6 +5048,7 @@ function App() {
               { id: 'invoices', label: 'Invoices', icon: FileText, perm: ['invoices', 'view'] },
               { id: 'creditNotes', label: 'Credit Notes', icon: DollarSign, perm: ['creditNotes', 'view'] },
               { id: 'revenue', label: 'Revenue Ledger', icon: TrendingUp, perm: ['revenue', 'view'] },
+              { id: 'accounting', label: 'Accounting', icon: BarChart3, perm: ['expenses', 'view'] },
               { id: 'bookkeeping', label: 'Purchases & Payroll', icon: DollarSign, perm: ['purchases', 'view'] },
             ]],
             ['Team', [
@@ -5227,6 +5125,22 @@ function App() {
       {/* MAIN CONTAINER */}
       <main className="flex-1 flex flex-col overflow-hidden p-6 space-y-6">
 
+        {/* Announcements from the platform console */}
+        {currentUser?.company && <AnnouncementBar apiUrl={API_URL} />}
+
+        {/* What needs doing at URA, for people who can act on it */}
+        {currentUser?.company && efrisConfig.enabled && can('efris', 'view') && (
+          <EfrisAttentionBar
+            apiUrl={API_URL}
+            reloadKey={efrisReloadKey}
+            onInvoices={() => setActiveTab('invoices')}
+            onCreditNotes={() => setActiveTab('creditNotes')}
+            onCatalog={(sub) => { setActiveTab('inventory'); setConsSubTab(sub); setUraOnlyUnregistered(true); }}
+            onStock={() => { setActiveTab('inventory'); setConsSubTab('consumables'); setOpenUraStock(n => n + 1); }}
+            onSettings={() => { setActiveTab('settings'); setSettingsSection('efris'); }}
+          />
+        )}
+
         {/* EMAIL VERIFICATION BANNER */}
         {currentUser?.user && currentUser.user.emailVerified === false && (
           <div className="shrink-0 flex items-center justify-between bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-2.5">
@@ -5241,7 +5155,7 @@ function App() {
         <header className="flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-lg font-black text-slate-800 dark:text-white capitalize">
-              {activeTab === 'creditNotes' ? 'Credit Notes' : activeTab === 'customers' ? 'Customers' : activeTab === 'ledgers' ? 'Customer Ledger Accounts' : activeTab === 'bookkeeping' ? 'Purchases & Payroll' : activeTab === 'revenue' ? 'Revenue Ledger' : activeTab === 'help' ? 'Help & Support Center' : activeTab === 'health' ? 'System Diagnostic & Health Board' : activeTab === 'scheduling' ? 'Staff & Scheduling' : activeTab === 'dispatches' ? 'Dispatches & Returns' : activeTab}
+              {activeTab === 'creditNotes' ? 'Credit Notes' : activeTab === 'customers' ? 'Customers' : activeTab === 'ledgers' ? 'Customer Ledger Accounts' : activeTab === 'bookkeeping' ? 'Purchases & Payroll' : activeTab === 'accounting' ? 'Accounting' : activeTab === 'revenue' ? 'Revenue Ledger' : activeTab === 'help' ? 'Help & Support Center' : activeTab === 'health' ? 'System Diagnostic & Health Board' : activeTab === 'scheduling' ? 'Staff & Scheduling' : activeTab === 'dispatches' ? 'Dispatches & Returns' : activeTab}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">Scoped to {activeCompany.name}</p>
           </div>
@@ -6203,13 +6117,13 @@ function App() {
                       <th className="p-4 text-right">Net</th>
                       <th className="p-4 text-right">Tax</th>
                       <th className="p-4 text-right">Credited</th>
-                      <th className="p-4 text-center">URA</th>
+                      {showUraCol && <th className="p-4 text-center">URA</th>}
                     </tr>
                   </thead>
                   <tbody className="text-xs divide-y divide-slate-200/10">
                     {creditNotes.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="p-8 text-center text-slate-400">
+                        <td colSpan={showUraCol ? 9 : 8} className="p-8 text-center text-slate-400">
                           No credit notes issued yet.
                         </td>
                       </tr>
@@ -6221,7 +6135,7 @@ function App() {
                           <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{note.customerName}</td>
                           <td className="p-4 text-slate-500">
                             {note.reason}
-                            {note.reasonLabel && <span className="block text-[11px] text-slate-400 mt-0.5">URA: {note.reasonLabel}</span>}
+                            {showUraCol && note.reasonLabel && <span className="block text-[11px] text-slate-400 mt-0.5">URA: {note.reasonLabel}</span>}
                           </td>
                           <td className="p-4 font-mono">{String(note.createdAt).split('T')[0]}</td>
                           <td className="p-4 text-right font-mono text-slate-500">{Number(note.subtotal || 0).toLocaleString()}</td>
@@ -6229,7 +6143,7 @@ function App() {
                           <td className="p-4 text-right font-mono font-bold text-green-600 dark:text-green-400">
                             {fmtMoney(note.amount, bizSettings.currency)}
                           </td>
-                          <td className="p-4 text-center space-y-1">
+                          {showUraCol && <td className="p-4 text-center space-y-1">
                             {note.efrisFDN ? (
                               <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-orange-600 bg-orange-500/10" title={`FDN ${note.efrisFDN}`}>
                                 Issued by URA
@@ -6276,7 +6190,7 @@ function App() {
                             {(note.efrisStatus === 'FAILED' || note.efrisStatus === 'UNCERTAIN' || note.efrisStatus === 'REJECTED') && note.efrisError && (
                               <span className={`block text-[11px] mt-1 ${note.efrisStatus === 'UNCERTAIN' ? 'text-amber-600' : 'text-red-500'}`}>{note.efrisError}</span>
                             )}
-                          </td>
+                          </td>}
                         </tr>
                       ))
                     )}
@@ -6942,6 +6856,16 @@ function App() {
           )}
 
           {/* TAB: REVENUE LEDGER */}
+          {/* TAB: ACCOUNTING (double-entry books, expenses, bills, petty cash, reports) */}
+          {activeTab === 'accounting' && (
+            <AccountingPage
+              apiUrl={API_URL}
+              company={activeCompany.name}
+              vatRegistered={(efrisConfig as any).vatRegistered !== false && (activeCompany as any).vatRegistered !== false}
+              can={can}
+            />
+          )}
+
           {activeTab === 'revenue' && (
             <div className="space-y-6 animate-fade-in">
               
@@ -7258,7 +7182,6 @@ function App() {
                   {([
                     { id: 'suppliers', label: 'Suppliers Directory' },
                     { id: 'pos', label: 'Purchase Orders' },
-                    { id: 'expenses', label: 'Operating Expenses' },
                     { id: 'payroll', label: 'Payroll Periods' }
                   ] as const).map(sub => (
                     <button
@@ -8796,6 +8719,18 @@ function App() {
                 })()}
               </div>
 
+              {/* URA registration for the list on show (when EFRIS is in use) */}
+              {efrisConfig.enabled && efrisConfig.configured && (
+                <EfrisCatalogBar
+                  apiUrl={API_URL}
+                  kind={consSubTab === 'rentals' ? 'item' : consSubTab === 'assets' ? 'asset' : 'consumable'}
+                  onlyUnregistered={uraOnlyUnregistered}
+                  onToggle={setUraOnlyUnregistered}
+                  onChanged={async () => { await fetchAllData(); setEfrisReloadKey(k => k + 1); }}
+                  reloadKey={efrisReloadKey}
+                />
+              )}
+
               {/* RENTAL ITEMS SUB-TAB */}
               {consSubTab === 'rentals' && (
                 <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl space-y-4">
@@ -8808,7 +8743,7 @@ function App() {
                           <th className="p-2">Category</th>
                           <th className="p-2 text-right">Daily Rate</th>
                           <th className="p-2 text-center">Stock</th>
-                          <th className="p-2 text-right">Tax &amp; URA</th>
+                          <th className="p-2 text-right">{efrisConfig.enabled ? 'Tax & URA' : 'Tax'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200/10">
@@ -8817,7 +8752,7 @@ function App() {
                             <td colSpan={5} className="p-4 text-center text-slate-400">No catalog items created yet.</td>
                           </tr>
                         ) : (
-                          items.map(item => (
+                          (uraOnlyUnregistered && efrisConfig.enabled ? items.filter((x: any) => !x.efrisRegisteredAt) : items).map(item => (
                             <tr key={item.id} className="hover:bg-slate-200/5">
                               <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{item.name}</td>
                               <td className="p-2 text-slate-500">{item.category}</td>
@@ -8858,7 +8793,7 @@ function App() {
                             <td colSpan={5} className="p-4 text-center text-slate-400">No tracked assets created yet.</td>
                           </tr>
                         ) : (
-                          assets.map(asset => (
+                          (uraOnlyUnregistered && efrisConfig.enabled ? assets.filter((x: any) => !x.efrisRegisteredAt) : assets).map(asset => (
                             <tr key={asset.id} className="hover:bg-slate-200/5">
                               <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{asset.name}</td>
                               <td className="p-2 font-mono">{asset.serialNumber}</td>
@@ -8926,7 +8861,7 @@ function App() {
                             <td colSpan={7} className="p-4 text-center text-slate-400">No consumable items registered yet.</td>
                           </tr>
                         ) : (
-                          consumables.map(item => {
+                          (uraOnlyUnregistered && efrisConfig.enabled ? consumables.filter((x: any) => !x.efrisRegisteredAt) : consumables).map(item => {
                             const isLowStock = item.stockQty <= item.restockLevel;
                             
                             // Helper to format stock quantity with packages and pieces
@@ -9032,6 +8967,11 @@ function App() {
                     </table>
                   </div>
                 </div>
+              )}
+
+              {/* Consumable stock as reported to URA (moved here from Settings) */}
+              {consSubTab === 'consumables' && efrisConfig.enabled && efrisConfig.configured && (
+                <EfrisStockMovements apiUrl={API_URL} startOpen={openUraStock > 0} reloadKey={`${efrisReloadKey}-${openUraStock}`} />
               )}
 
             </div>
@@ -9582,7 +9522,7 @@ function App() {
                   type="text"
                   value={newSupplierTin}
                   onChange={e => setNewSupplierTin(e.target.value)}
-                  placeholder="Needed when consumables bought from them are reported to URA"
+                  placeholder={efrisConfig.enabled ? 'Needed when consumables bought from them are reported to URA' : 'Optional'}
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
               </div>
@@ -9743,7 +9683,7 @@ function App() {
                           {consumables.length > 0 && (
                             <optgroup label="Consumables">
                               {consumables.map((c: any) => (
-                                <option key={`c${c.id}`} value={`c:${c.id}`}>{c.name}{c.efrisRegisteredAt ? ' · URA' : ''}</option>
+                                <option key={`c${c.id}`} value={`c:${c.id}`}>{c.name}{efrisConfig.enabled && c.efrisRegisteredAt ? ' · URA' : ''}</option>
                               ))}
                             </optgroup>
                           )}
@@ -10165,7 +10105,7 @@ function App() {
           units={uoms as any}
           efrisReady={efrisConfig.enabled && efrisConfig.configured}
           onClose={() => setTaxTarget(null)}
-          onSaved={async () => { await fetchAllData(); await refreshTaxRates(); }}
+          onSaved={async () => { await fetchAllData(); await refreshTaxRates(); setEfrisReloadKey(k => k + 1); }}
         />
       )}
 
@@ -13032,7 +12972,7 @@ function App() {
                   placeholder="For businesses — leave blank for individuals"
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
                 />
-                <p className="text-[11px] text-slate-400">With a TIN their invoices go to URA as B2B; without one, as B2C.</p>
+                {efrisConfig.enabled && <p className="text-[11px] text-slate-400">With a TIN their invoices go to URA as B2B; without one, as B2C.</p>}
               </div>
             </div>
 
@@ -13581,177 +13521,24 @@ function App() {
         </div>
       )}
 
-      {/* INVOICE PRINT PREVIEW MODAL */}
+      {/* INVOICE PRINT PREVIEW MODAL: thermal receipt or A4, as in the POS */}
       {activeInvoiceToPrint && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto no-print animate-fade-in">
-          <div className="bg-neo shadow-neo-outset rounded-3xl p-6 w-full max-w-3xl space-y-6 bg-white dark:bg-slate-900 border border-slate-200/10">
-            
-            {/* Header bar */}
-            <div className="flex items-center justify-between border-b border-slate-200/10 pb-3 no-print">
-              <div>
-                <h3 className="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Invoice Document Preview</h3>
-                <p className="text-[12px] text-slate-500">Corporate invoice template for paper print or PDF export</p>
-              </div>
-              <div className="flex items-center space-x-3">
-                <button
-                  onClick={() => openServerPdf(`/api/invoices/${activeInvoiceToPrint.id}/pdf`)}
-                  className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-orange-600 dark:text-orange-400 font-bold text-xs active-shrink cursor-pointer transition-all"
-                >
-                  Download PDF
-                </button>
-                <button
-                  onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-md active-shrink cursor-pointer transition-all"
-                >
-                  Print / Save PDF
-                </button>
-                <button
-                  onClick={() => setActiveInvoiceToPrint(null)}
-                  className="p-2 rounded-xl bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 active-shrink cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            </div>
-
-            {/* Document sheet */}
-            <div className="p-8 border border-slate-200/10 rounded-2xl bg-white text-slate-900 space-y-6 font-sans">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h2 className="text-xl font-black text-orange-600 uppercase tracking-wide">INVOICE</h2>
-                  <p className="text-xs font-mono font-bold text-slate-500 mt-1">Ref: {activeInvoiceToPrint.referenceNumber}</p>
-                </div>
-                <div className="text-right text-xs">
-                  <h3 className="font-extrabold text-slate-800">{activeCompany.name}</h3>
-                  <p className="text-slate-400">Universal Rental Engine Tenant</p>
-                  <p className="text-slate-400">Kampala, Uganda</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6 text-xs border-t border-b border-slate-200/10 py-4 font-sans">
-                <div>
-                  <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Bill To</p>
-                  <h4 className="font-extrabold text-slate-800 mt-1">{activeInvoiceToPrint.customerName}</h4>
-                  <p className="text-slate-500">Universal Customer Directory Registry</p>
-                </div>
-                <div className="text-right space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Issue Date:</span>
-                    <span className="font-mono text-slate-700">{new Date(activeInvoiceToPrint.createdAt || Date.now()).toISOString().split('T')[0]}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Due Date:</span>
-                    <span className="font-mono text-slate-700">{activeInvoiceToPrint.dueDate}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Payment Status:</span>
-                    <span className={`font-bold uppercase ${activeInvoiceToPrint.status === 'Paid' ? 'text-green-600' : 'text-red-500'}`}>{activeInvoiceToPrint.status}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Items grid. Amounts are shown NET with tax in its own column, so
-                  the column adds up to the subtotal and subtotal + tax reaches the
-                  total — the standard tax-invoice layout. */}
-              <div className="space-y-4">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-400 uppercase text-[11px] font-bold">
-                      <th className="py-2">Description</th>
-                      <th className="py-2 text-right">Rate</th>
-                      <th className="py-2 text-center">Qty / Period</th>
-                      <th className="py-2 text-right">Tax</th>
-                      <th className="py-2 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(activeInvoiceToPrint.lineItems && activeInvoiceToPrint.lineItems.length > 0)
-                      ? activeInvoiceToPrint.lineItems.map((l: InvoiceLine) => {
-                          const days = Math.max(1, l.rentalDays || 1);
-                          return (
-                            <tr key={l.id} className="border-b border-slate-100">
-                              <td className="py-3 font-medium">{l.description}</td>
-                              <td className="py-3 text-right font-mono">{Number(l.unitPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                              <td className="py-3 text-center font-mono">{Number(l.quantity)}{days > 1 ? ` × ${days} days` : ''}</td>
-                              <td className="py-3 text-right font-mono">{Number(l.lineTax).toLocaleString()}</td>
-                              <td className="py-3 text-right font-mono font-bold">{Number(l.lineNet).toLocaleString()}</td>
-                            </tr>
-                          );
-                        })
-                      : (
-                        // Invoices raised before line items existed still print.
-                        <tr className="border-b border-slate-100">
-                          <td className="py-3 font-medium">{activeInvoiceToPrint.description}</td>
-                          <td className="py-3 text-right font-mono">{Number(activeInvoiceToPrint.amount).toLocaleString()}</td>
-                          <td className="py-3 text-center font-mono">1</td>
-                          <td className="py-3 text-right font-mono">—</td>
-                          <td className="py-3 text-right font-mono font-bold">{Number(activeInvoiceToPrint.amount).toLocaleString()}</td>
-                        </tr>
-                      )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Totals */}
-              <div className="flex justify-end pt-4 border-t border-slate-200">
-                <div className="w-72 space-y-2 text-xs">
-                  <div className="flex justify-between font-bold text-slate-400">
-                    <span>Subtotal (excl. tax)</span>
-                    <span className="font-mono text-slate-800">UGX {Number(activeInvoiceToPrint.subtotal ?? activeInvoiceToPrint.amount).toLocaleString()}</span>
-                  </div>
-                  {Number(activeInvoiceToPrint.discountTotal) > 0 && (
-                    <div className="flex justify-between font-bold text-slate-400">
-                      <span>Discount</span>
-                      <span className="font-mono text-slate-800">-UGX {Number(activeInvoiceToPrint.discountTotal).toLocaleString()}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-bold text-slate-400">
-                    <span>Tax</span>
-                    <span className="font-mono text-slate-800">UGX {Number(activeInvoiceToPrint.taxTotal || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-slate-400 border-t border-slate-100 pt-2">
-                    <span>Total</span>
-                    <span className="font-mono text-slate-800">UGX {Number(activeInvoiceToPrint.amount).toLocaleString()}</span>
-                  </div>
-                  {Number(activeInvoiceToPrint.amountPaid) > 0 && (
-                    <div className="flex justify-between font-bold text-slate-400">
-                      <span>Paid</span>
-                      <span className="font-mono text-slate-800">-UGX {Number(activeInvoiceToPrint.amountPaid).toLocaleString()}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-sm font-black text-slate-800 border-t border-slate-100 pt-2">
-                    <span>Balance Due</span>
-                    <span className="font-mono text-green-600">
-                      UGX {Number(activeInvoiceToPrint.balanceDue ?? (Number(activeInvoiceToPrint.amount) - Number(activeInvoiceToPrint.amountPaid || 0))).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* The URA fiscal block, once the invoice has been reported */}
-              {activeInvoiceToPrint.efrisFDN && (
-                <div className="border border-orange-600 rounded-xl p-3 space-y-1">
-                  <p className="text-[11px] font-black uppercase tracking-wide text-orange-700">URA EFRIS — Fiscalized e-Invoice</p>
-                  <div className="flex justify-between items-start gap-4">
-                    <div>
-                      <p className="text-[11px] uppercase text-slate-400 font-bold">Fiscal Document Number</p>
-                      <p className="text-sm font-black text-orange-700 font-mono break-all">{activeInvoiceToPrint.efrisFDN}</p>
-                    </div>
-                    <div className="text-right text-[12px] space-y-0.5">
-                      {efrisConfig.tin && <p><span className="text-slate-400">Seller TIN: </span><span className="font-mono font-bold text-slate-700">{efrisConfig.tin}</span></p>}
-                      {activeInvoiceToPrint.customerTin && <p><span className="text-slate-400">Buyer TIN: </span><span className="font-mono font-bold text-slate-700">{activeInvoiceToPrint.customerTin}</span></p>}
-                      {activeInvoiceToPrint.efrisVerificationCode && <p><span className="text-slate-400">Verification: </span><span className="font-mono font-bold text-slate-700">{activeInvoiceToPrint.efrisVerificationCode}</span></p>}
-                    </div>
-                  </div>
-                  {activeInvoiceToPrint.efrisQRCode && (
-                    <p className="text-[11px] text-slate-400 break-all pt-1">Verify on the URA portal: {activeInvoiceToPrint.efrisQRCode}</p>
-                  )}
-                </div>
-              )}
-            </div>
-
-          </div>
-        </div>
+        <InvoicePrintModal
+          apiUrl={API_URL}
+          companyId={selectedCompanyId}
+          invoice={activeInvoiceToPrint}
+          company={{
+            name: activeCompany.name,
+            address: (activeCompany as any).address,
+            phone: (activeCompany as any).phone,
+            email: (activeCompany as any).email,
+            efrisTin: efrisConfig.tin || (activeCompany as any).efrisTin,
+            vatRegistered: (activeCompany as any).vatRegistered,
+          }}
+          servedBy={[currentUser?.user?.firstName, currentUser?.user?.lastName].filter(Boolean).join(' ') || currentUser?.user?.username || ''}
+          onDownloadPdf={() => openServerPdf(`/api/invoices/${activeInvoiceToPrint.id}/pdf`)}
+          onClose={() => setActiveInvoiceToPrint(null)}
+        />
       )}
 
       {/* BOOKING DEPOSIT RECEIPT PRINT MODAL */}

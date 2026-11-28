@@ -34,6 +34,8 @@ export const MODULES: ModuleDef[] = [
   { key: 'purchases',   label: 'Purchases & Payroll',  actions: ['view', 'create', 'edit', 'delete'], financial: true },
   { key: 'invoices',    label: 'Invoices',             actions: ['view', 'create', 'edit', 'delete'], financial: true },
   { key: 'creditNotes', label: 'Credit Notes',         actions: ['view', 'create'], financial: true },
+  { key: 'expenses',    label: 'Expenses & Petty Cash', actions: ['view', 'create', 'edit', 'delete'], financial: true },
+  { key: 'accounting',  label: 'Accounting & Reports',  actions: ['view', 'manage'], financial: true },
   { key: 'efris',       label: 'URA EFRIS',            actions: ['view', 'manage', 'register', 'submit', 'stock'], financial: true },
   { key: 'settings',    label: 'Business Settings',    actions: ['manage'] },
   { key: 'team',        label: 'Team & Roles',         actions: ['manage'] },

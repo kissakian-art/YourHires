@@ -8,6 +8,9 @@ import { PrismaClient } from '@prisma/client';
 import { streamInvoicePdf, streamBookingReceiptPdf, streamRentalOrderPdf } from './pdf';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { mountAccounting, billForReceivedPurchaseOrder } from './accounting-api';
+import { scheduleLedgerSync, freezeSnapshots } from './ledger';
+import { mountPlatformConsole, issueAdminSession, roleOf, effectiveAccess, refuseByAccess, forgetAccess, type ConsoleDeps } from './platform-console';
 import { sendEmail, buildVerificationEmail, buildPasswordResetEmail, devEmailLog, CLIENT_URL } from './email';
 import {
   getBackupConfig, saveBackupConfig, listBackups, runBackup, restoreBackup,
@@ -44,6 +47,7 @@ import {
   EFRIS_RECEIPT, documentKindFor, documentKindOf, documentLineProblems, failureStatus,
   summarizeCreditNoteResponse, readCreditNoteApplication, detectVatRegistration,
 } from './efris';
+import { commodityChildren, commodityRowsFrom, searchCommodities, storeCommodities } from './efris-commodities';
 
 const prisma = new PrismaClient();
 const app = express();
@@ -185,6 +189,20 @@ app.use(async (req: express.Request, res: express.Response, next: express.NextFu
     return res.status(403).json({ error: 'Your account is not linked to a company.' });
   }
   (req as any).__tenantCompanyId = sess.companyId;
+  // Trials and paid periods: a suspended business is refused, an expired one
+  // is read-only. Desktop installs are governed by their licence instead.
+  if (await refuseByAccess(prisma, sess.companyId, req, res)) return;
+  // Any change a business makes may move money: bring its books up to date
+  // shortly after (a burst of changes becomes one sync; see ledger.ts).
+  if (req.method !== 'GET' && req.method !== 'OPTIONS') {
+    const companyForBooks = sess.companyId;
+    res.on('finish', () => {
+      if (res.statusCode >= 400) return;
+      // Value what just moved at today's cost right away; the entries follow shortly.
+      freezeSnapshots(prisma, companyForBooks).catch(err => console.error('[Ledger] snapshot failed:', err?.message))
+        .finally(() => scheduleLedgerSync(prisma, companyForBooks));
+    });
+  }
   (req as any).__isSuperuser = sess.isSuperuser;
   // Always set (not only when sent): 16 legacy handlers still read
   // body.companyId, and must get the session's tenant whatever the client sends.
@@ -400,6 +418,7 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   { method: 'POST',   re: /^\/api\/efris\/settings$/,                 module: 'efris',       action: 'manage' },
   { method: 'POST',   re: /^\/api\/efris\/test$/,                     module: 'efris',       action: 'manage' },
   { method: 'POST',   re: /^\/api\/efris\/sync-excise-codes$/,        module: 'efris',       action: 'manage' },
+  { method: 'POST',   re: /^\/api\/efris\/commodities\/load$/,        module: 'efris',       action: 'manage' },
   { method: 'POST',   re: /^\/api\/efris\/register\/[a-z]+\/\d+$/,    module: 'efris',       action: 'register' },
   { method: 'POST',   re: /^\/api\/efris\/stock-(increase|decrease)$/, module: 'efris',      action: 'stock'  },
   // Business settings + backup
@@ -1068,7 +1087,9 @@ async function resolveSession(req: any): Promise<{ userId: number; username: str
     if (!sess) return null;
     if (sess.expiresAt < new Date()) { prisma.session.delete({ where: { token } }).catch(() => {}); return null; }
     if (!sess.user || !sess.user.isActive) return null;
-    return { userId: sess.user.id, username: sess.user.username, companyId: sess.user.profile?.companyId ?? null, isSuperuser: sess.user.isSuperuser };
+    // Only a console OWNER is an installation operator (backups, system status);
+    // STAFF console accounts work in the console only.
+    return { userId: sess.user.id, username: sess.user.username, companyId: sess.user.profile?.companyId ?? null, isSuperuser: sess.user.isSuperuser && roleOf(sess.user) === 'OWNER' };
   } catch { return null; }
 }
 async function destroySession(token: string) {
@@ -1076,31 +1097,8 @@ async function destroySession(token: string) {
 }
 
 // ── SUPER-ADMIN SESSIONS ───────────────────────────────────────────────────
-// Platform (superuser) console auth. Unlike the tenant app — which trusts the
-// x-company-id header — super-admin endpoints require a real bearer token issued
-// at login and sent as `x-admin-token`, so tenant admins can't reach them by
-// spoofing a header. Tokens live in memory (a server restart forces re-login),
-// which is acceptable for this single-server deployment.
-const adminSessions = new Map<string, { userId: number; username: string; expiresAt: number }>();
-const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-
-function issueAdminSession(userId: number, username: string): string {
-  const token = makeToken();
-  adminSessions.set(token, { userId, username, expiresAt: Date.now() + ADMIN_SESSION_TTL_MS });
-  return token;
-}
-
-// Returns the session if the request carries a valid, unexpired admin token whose
-// user is still an active superuser; otherwise null.
-async function requireSuperuser(req: any): Promise<{ userId: number; username: string } | null> {
-  const token = req.headers?.['x-admin-token'];
-  if (typeof token !== 'string' || !token) return null;
-  const sess = adminSessions.get(token);
-  if (!sess || sess.expiresAt < Date.now()) { if (sess) adminSessions.delete(token); return null; }
-  const user = await prisma.user.findUnique({ where: { id: sess.userId } });
-  if (!user || !user.isActive || !user.isSuperuser) { adminSessions.delete(token); return null; }
-  return { userId: sess.userId, username: sess.username };
-}
+// Console sessions (x-admin-token) live in the database and are handled by
+// platform-console.ts, so a restart or redeploy does not sign operators out.
 
 // Issues a single-use auth token (email verification / password reset).
 async function issueAuthToken(userId: number, purpose: 'email_verification' | 'password_reset', ttlMs: number) {
@@ -1669,113 +1667,17 @@ app.post('/api/license/activate', (req, res) => {
 });
 
 // ── SUPER-ADMIN / PLATFORM CONSOLE ─────────────────────────────────────────
-// All endpoints require a valid superuser session (x-admin-token). These bypass
-// company scoping — they operate across all tenants.
+// Overview, customers, payments, announcements, health and console accounts.
+// Every /api/admin/* route needs a console session (x-admin-token); see
+// platform-console.ts. /api/announcements/active is the tenant-side read.
+const consoleDeps: ConsoleDeps = {
+  prisma, hashPassword, passwordMatches, makeToken, logAudit, getCompanyId,
+  canSignLicenses, signLicense,
+};
+mountPlatformConsole(app, consoleDeps);
 
-// Platform-wide metrics.
-app.get('/api/admin/metrics', async (req, res) => {
-  if (!(await requireSuperuser(req))) return res.status(401).json({ error: 'Unauthorized.' });
-  try {
-    const [totalCompanies, activeCompanies, totalUsers, totalCustomers, totalOrders, revenueAgg] = await Promise.all([
-      prisma.company.count(),
-      prisma.company.count({ where: { isActive: true } }),
-      prisma.user.count(),
-      prisma.customer.count(),
-      prisma.rentalOrder.count(),
-      prisma.income.aggregate({ _sum: { amount: true } }),
-    ]);
-    res.json({
-      totalCompanies,
-      activeCompanies,
-      suspendedCompanies: totalCompanies - activeCompanies,
-      totalUsers,
-      totalCustomers,
-      totalOrders,
-      totalRevenue: Number(revenueAgg._sum.amount || 0),
-      canSignLicenses: canSignLicenses(),
-    });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// All companies with plan, usage counts and status.
-app.get('/api/admin/companies', async (req, res) => {
-  if (!(await requireSuperuser(req))) return res.status(401).json({ error: 'Unauthorized.' });
-  try {
-    const companies = await prisma.company.findMany({
-      orderBy: { id: 'asc' },
-      include: {
-        plan: true,
-        _count: { select: { users: true, customers: true, rentalOrders: true, bookings: true } },
-      },
-    });
-    res.json(companies.map(c => ({
-      id: c.id,
-      name: c.name,
-      email: c.email,
-      phone: c.phone,
-      isActive: c.isActive,
-      paymentApprovalStatus: c.paymentApprovalStatus,
-      plan: c.plan ? { id: c.plan.id, name: c.plan.name, planType: c.plan.planType, maxUsers: c.plan.maxUsers, maxItems: c.plan.maxItems } : null,
-      trialActive: c.trialActive,
-      trialEndsAt: c.trialEndsAt,
-      publicBookingsEnabled: c.publicBookingsEnabled,
-      createdAt: c.createdAt,
-      counts: c._count,
-    })));
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Update a tenant: suspend/reactivate (isActive), change plan, set billing status.
-app.patch('/api/admin/companies/:id', async (req, res) => {
-  const admin = await requireSuperuser(req);
-  if (!admin) return res.status(401).json({ error: 'Unauthorized.' });
-  const id = parseInt(req.params.id);
-  const { isActive, planId, paymentApprovalStatus } = req.body || {};
-  try {
-    const existing = await prisma.company.findUnique({ where: { id } });
-    if (!existing) return res.status(404).json({ error: 'Company not found.' });
-
-    const data: any = {};
-    if (typeof isActive === 'boolean') data.isActive = isActive;
-    if (planId !== undefined) data.planId = planId === null ? null : parseInt(planId);
-    if (typeof paymentApprovalStatus === 'string') data.paymentApprovalStatus = paymentApprovalStatus;
-    if (Object.keys(data).length === 0) return res.status(400).json({ error: 'No changes provided.' });
-
-    const updated = await prisma.company.update({ where: { id }, data, include: { plan: true } });
-
-    // Audit into the affected company's own trail so it's visible to them too.
-    const changes: string[] = [];
-    if (data.isActive !== undefined) changes.push(data.isActive ? 'reactivated' : 'suspended');
-    if (data.planId !== undefined) changes.push(`plan → ${updated.plan?.name || 'none'}`);
-    if (data.paymentApprovalStatus !== undefined) changes.push(`billing → ${data.paymentApprovalStatus}`);
-    await logAudit(id, admin.username, 'PLATFORM_ADMIN', 'Company', id, updated.name,
-      `Platform admin ${admin.username}: ${changes.join(', ')}.`);
-
-    res.json({ ok: true, company: { id: updated.id, name: updated.name, isActive: updated.isActive, paymentApprovalStatus: updated.paymentApprovalStatus, planId: updated.planId } });
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// Generate a desktop license key (vendor-side; needs the private signing key).
-app.post('/api/admin/licenses/generate', async (req, res) => {
-  const admin = await requireSuperuser(req);
-  if (!admin) return res.status(401).json({ error: 'Unauthorized.' });
-  const { fingerprint, days, plan, licensee } = req.body || {};
-  if (!fingerprint || typeof fingerprint !== 'string') return res.status(400).json({ error: 'A machine fingerprint is required.' });
-  try {
-    const key = signLicense({ fp: fingerprint, days: days ? parseInt(days) : 0, plan, licensee });
-    await logAudit(1, admin.username, 'LICENSE_ISSUED', 'License', null, licensee || fingerprint,
-      `Platform admin ${admin.username} issued a license for ${fingerprint}${days ? ` (${days} days)` : ' (perpetual)'}.`);
-    res.json({ key, fingerprint, days: days ? parseInt(days) : 0, plan: plan || null, licensee: licensee || null });
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
+// ── ACCOUNTING (double-entry books, expenses, bills, petty cash, reports) ──
+mountAccounting(app, { prisma, getCompanyId, getActor, requirePermission, audit });
 
 // List notifications for the company (+ unread count)
 app.get('/api/notifications', async (req, res) => {
@@ -2024,7 +1926,7 @@ app.post('/api/companies/subscription/upgrade', async (req, res) => {
       `Simulated Stripe subscription payment confirmed for Professional/Enterprise plan [${plan.name}]. Cardholder: ${cardHolderName || 'Billing Account'}. Amount Billed: UGX ${Number(plan.priceMonthly).toLocaleString()}/month.`
     );
 
-    res.json(company);
+    res.json(clientCompany(company));
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -2411,7 +2313,8 @@ app.post('/api/auth/register', async (req, res) => {
         permissions: fullAccess(),
       },
       company: {
-        ...company,
+        ...clientCompany(company),
+        accessState: 'TRIAL',
         trialDaysLeft
       }
     });
@@ -2469,12 +2372,25 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(403).json({ error: "Your organization's account has been suspended. Please contact support." });
     }
 
-    const companyData = profile?.company
-      ? { ...profile.company, trialDaysLeft }
+    // Where the business stands: paid (from a payment recorded in the platform
+    // console), on trial, expired, or unmetered. The app locks only on EXPIRED;
+    // trialActive/trialDaysLeft keep meaning "on trial, this many days left".
+    // Signing in starts from the database, not a cached answer.
+    if (profile?.companyId) forgetAccess(profile.companyId);
+    const access = profile?.company ? effectiveAccess(profile.company) : null;
+    const companyData = profile?.company && access
+      ? {
+          ...clientCompany(profile.company),
+          accessState: access.state,
+          trialActive: access.state === 'TRIAL',
+          trialDaysLeft: access.state === 'TRIAL' ? access.daysLeft : trialDaysLeft,
+          paidDaysLeft: access.state === 'PAID' ? access.daysLeft : 0,
+        }
       : null;
 
     // Superusers get a platform-admin session token for the super-admin console.
-    const adminToken = user.isSuperuser ? issueAdminSession(user.id, user.username) : undefined;
+    const adminToken = user.isSuperuser ? await issueAdminSession(consoleDeps, user.id) : undefined;
+    prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }).catch(() => {});
 
     // Per-user session token — authoritative identity for permission enforcement.
     const sessionToken = await createSession(user.id);
@@ -2869,11 +2785,21 @@ app.delete('/api/company/roles/:id', async (req, res) => {
 });
 
 // 2. Fetch companies
+/**
+ * A company row as the browser may see it. The EFRIS API key is a credential
+ * for this taxpayer at URA: it is only ever used server-side, so it never goes
+ * out. The client only needs to know whether one is saved.
+ */
+function clientCompany<T extends { efrisApiKey?: string | null }>(c: T) {
+  const { efrisApiKey, ...rest } = c;
+  return { ...rest, efrisKeySaved: !!efrisApiKey };
+}
+
 app.get('/api/companies', async (req, res) => {
   try {
     // Only the caller's own company: other tenants' records are not theirs to see.
     const list = await prisma.company.findMany({ where: { id: getCompanyId(req) } });
-    res.json(list);
+    res.json(list.map(clientCompany));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -2914,7 +2840,7 @@ app.patch('/api/companies/:id/settings', async (req, res) => {
     await logAudit(id, getActor(req), 'SETTINGS_UPDATED', 'Company', id, company.name,
       `Business settings updated. Late fee/day: ${company.lateFeePercentPerDay}%, Damage fee: ${company.damageFeePercent}%, Lost fee: ${company.lostFeePercent}%, Restock returns: ${company.restockReturnedItems}, Terms: Net ${company.defaultPaymentTermsDays}.`);
 
-    res.json(company);
+    res.json(clientCompany(company));
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -3682,20 +3608,8 @@ app.post('/api/function-items/:id/dispatch', async (req, res) => {
         }
       });
 
-      // Record Expense
-      const totalCost = Number(consumable.costPrice) * baseQty;
-      if (totalCost > 0) {
-        await prisma.expense.create({
-          data: {
-            companyId,
-            amount: totalCost,
-            expenseCategory: 'Event Setup Expenses',
-            expenseDate: new Date().toISOString().split('T')[0],
-            paymentMethod: 'internal',
-            notes: `Event Setup Cost: ${assignment.quantity} x ${consumable.name} (Ceremony: Function #${assignment.functionId})`
-          }
-        });
-      }
+      // The cost of stock used is posted once, by the books, from the stock
+      // movement above (see ledger.ts). It is not also written as an expense.
     }
 
     const name = assignment.item?.name || assignment.asset?.name || '';
@@ -3774,20 +3688,8 @@ app.post('/api/function-items/:id/return', async (req, res) => {
         }
       });
 
-      // Record a Reversal Expense (Negative Expense to offset the COGS)
-      const totalCost = Number(consumable.costPrice) * baseQty;
-      if (totalCost > 0) {
-        await prisma.expense.create({
-          data: {
-            companyId,
-            amount: -totalCost,
-            expenseCategory: 'Event Setup Expenses',
-            expenseDate: new Date().toISOString().split('T')[0],
-            paymentMethod: 'internal',
-            notes: `Event Cost Reversal: Returned unused ${assignment.quantity} x ${consumable.name}`
-          }
-        });
-      }
+      // The cost of stock returned is credited back once, by the books, from the stock
+      // movement above (see ledger.ts). It is not also written as an expense.
     }
 
     const name = assignment.item?.name || assignment.asset?.name || '';
@@ -5432,7 +5334,7 @@ app.patch('/api/purchase-orders/:id/status', async (req, res) => {
     await prisma.$transaction(async (tx) => {
       // Conditional on the status we validated: a concurrent receipt can't also
       // pass, so stock is received exactly once.
-      const moved = await tx.purchaseOrder.updateMany({ where: { id: poId, companyId, status: oldStatus }, data: { status: newStatus } });
+      const moved = await tx.purchaseOrder.updateMany({ where: { id: poId, companyId, status: oldStatus }, data: { status: newStatus, ...(newStatus === 'Received' ? { receivedAt: new Date() } : {}) } });
       if (moved.count !== 1) throw new WorkflowError('This purchase order was updated by someone else. Refresh and try again.', 409);
       if (newStatus === 'Received') {
         for (const itemLine of existingPo.lineItems) {
@@ -5447,13 +5349,15 @@ app.patch('/api/purchase-orders/:id/status', async (req, res) => {
             if (took.count === 1) {
               await tx.consumableLog.create({
                 data: {
-                  consumableId: itemLine.consumableId, action: 'restock', quantity: itemLine.quantity,
+                  consumableId: itemLine.consumableId, action: 'restock', quantity: itemLine.quantity, unitCost: itemLine.unitCost,
                   operator: getActor(req) || 'staff', notes: `Received on purchase order ${existingPo.poNumber}.`,
                 },
               });
             }
           }
         }
+        // What is owed for it, written with the receipt: both or neither.
+        await billForReceivedPurchaseOrder(tx as any, companyId, poId, getActor(req));
       }
     });
 
@@ -5472,7 +5376,11 @@ app.patch('/api/purchase-orders/:id/status', async (req, res) => {
 
     audit(req, 'PO_STATUS', 'PurchaseOrder', poId, existingPo.poNumber,
       `Purchase order ${existingPo.poNumber} status: ${oldStatus} → ${newStatus}${newStatus === 'Received' && oldStatus !== 'Received' ? ' (stock received into inventory)' : ''}.`);
-    res.json({ success: true, newStatus, efris });
+    // Received goods are owed to the supplier: the bill was written with the receipt.
+    const bill = newStatus === 'Received'
+      ? await prisma.supplierBill.findFirst({ where: { companyId, source: 'PURCHASE_ORDER', sourceId: poId }, select: { id: true, number: true } })
+      : null;
+    res.json({ success: true, newStatus, efris, bill });
   } catch (err: any) {
     if (err instanceof WorkflowError) return res.status(err.status).json({ error: err.message });
     res.status(400).json({ error: err.message });
@@ -6117,16 +6025,7 @@ app.post('/api/bookings/:id/dispatch', async (req, res) => {
               notes: `Sold ${li.quantity} ${li.unitOfMeasureId === dbConsumable.packageUnitId ? 'Big Unit' : 'Small Unit'} (${baseQty} base units) in Order #${orderNum} (Booking #${booking.bookingNumber})`
             }
           });
-          const totalCost = Number(dbConsumable.costPrice) * baseQty;
-          if (totalCost > 0) {
-            await tx.expense.create({
-              data: {
-                companyId, amount: totalCost, expenseCategory: 'Cost of Goods Sold',
-                expenseDate: new Date().toISOString().split('T')[0], paymentMethod: 'internal',
-                notes: `COGS: ${li.quantity} x ${dbConsumable.name} (Sold in Order #${orderNum})`
-              }
-            });
-          }
+          // Its cost of sale is posted once, from the invoice line (ledger.ts).
         } else if (li.itemType === 'item' && li.itemId) {
           const took = await tx.item.updateMany({
             where: { id: li.itemId, companyId, currentStock: { gte: li.quantity } },
@@ -6680,12 +6579,18 @@ app.get('/api/invoices/:id/pdf', async (req, res) => {
   try {
     const invoice = await prisma.invoice.findFirst({
       where: { id: parseInt(req.params.id), companyId },
-      include: { lineItems: { orderBy: { sortOrder: 'asc' } } }
+      include: INVOICE_INCLUDE,
     });
     if (!invoice) return res.status(404).json({ error: 'Invoice not found.' });
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     if (!company) return res.status(404).json({ error: 'Company not found.' });
-    streamInvoicePdf(res, company, invoice as any);
+    // "Served by" on the document, as on the printed copy: whoever is producing it.
+    const actor = getActor(req);
+    const user = actor !== 'system'
+      ? await prisma.user.findUnique({ where: { username: actor }, select: { firstName: true, lastName: true, username: true } })
+      : null;
+    const servedBy = user ? ([user.firstName, user.lastName].filter(Boolean).join(' ') || user.username) : '';
+    streamInvoicePdf(res, company, withInvoiceSummary(invoice) as any, servedBy);
   } catch (err: any) {
     if (!res.headersSent) res.status(500).json({ error: err.message });
   }
@@ -7486,7 +7391,7 @@ async function ensureSuperuser() {
       data: {
         username, email, password: hashPassword(password),
         firstName: 'Platform', lastName: 'Admin',
-        isActive: true, isSuperuser: true, emailVerified: true,
+        isActive: true, isSuperuser: true, emailVerified: true, consoleRole: 'OWNER',
       },
     });
     console.log(`[Platform] Created platform administrator '${username}'. Remove PLATFORM_ADMIN_PASSWORD from the environment now.`);
@@ -8071,6 +7976,20 @@ async function requireEfris(companyId: number) {
 }
 
 /**
+ * When URA's commodity tree is held locally, a code that is not in it or is not
+ * the last level is refused here with a clear reason, instead of URA's opaque
+ * rejection. Without the tree, the code is passed on as typed.
+ */
+async function commodityCodeProblem(code: string): Promise<string | null> {
+  const loaded = await prisma.efrisDictionaryState.findUnique({ where: { key: 'commodities' } });
+  if (!loaded || loaded.count === 0) return null;
+  const row = await prisma.efrisCommodity.findUnique({ where: { code } });
+  if (!row || !row.enabled) return `Commodity code ${code} is not in URA's current commodity list. Pick one with "Find code".`;
+  if (!row.isLeaf) return `Commodity code ${code} (${row.name}) is a category heading, not the last level. URA accepts only last-level codes: open it with "Find code" and pick one under it.`;
+  return null;
+}
+
+/**
  * The seller as it should appear on a fiscal invoice. URA's own response is
  * preferred over our local record — that is what was actually filed.
  */
@@ -8407,16 +8326,59 @@ app.post('/api/efris/sync-excise-codes', async (req, res) => {
   }
 });
 
-/** Commodity classification codes, for picking a product's commodity code. */
-app.get('/api/efris/commodity-categories', async (req, res) => {
-  const companyId = getCompanyId(req);
+// ── URA's commodity categories (the commodity code field's search and tree) ──
+// The tree is URA's and shared by every business; see efris-commodities.ts.
+// The gateway's own /commodity-categories ignores its search term and pages
+// through ~156k rows, so the whole list is kept here instead.
+
+/**
+ * GET /api/efris/commodities?q=water  - search by code start or name words
+ * GET /api/efris/commodities?parent=X - the branches under X (none: top level)
+ * GET /api/efris/commodities?code=X   - one code, to show what a typed code is
+ * Each with how much of URA's list is held and when it was loaded.
+ */
+app.get('/api/efris/commodities', async (req, res) => {
   try {
+    const state = await prisma.efrisDictionaryState.findUnique({ where: { key: 'commodities' } });
+    const q = String(req.query.q ?? '').trim();
+    const parent = String(req.query.parent ?? '').trim();
+    const code = String(req.query.code ?? '').trim();
+    const nodes = code
+      ? (await searchCommodities(prisma, code, 40)).filter(n => n.code === code)
+      : q ? await searchCommodities(prisma, q) : await commodityChildren(prisma, parent || null);
+    res.json({ nodes, loaded: !!state && state.count > 0, count: state?.count ?? 0, loadedAt: state?.loadedAt ?? null });
+  } catch (err: any) { res.status(500).json({ error: err.message }); }
+});
+
+let commodityLoad: Promise<unknown> | null = null;
+/**
+ * POST /api/efris/commodities/load - loads (or refreshes) URA's full commodity
+ * list (T123) through this business's EFRIS service. One load at a time for the
+ * whole server; only what changed is written.
+ */
+app.post('/api/efris/commodities/load', async (req, res) => {
+  if (commodityLoad) return res.status(409).json({ error: "URA's list is being loaded right now. Try again in a minute." });
+  const companyId = getCompanyId(req);
+  const run = (async () => {
     const { cfg } = await requireEfris(companyId);
-    const search = String(req.query.search || '').trim();
-    const result = await efrisRequest(cfg, `/commodity-categories${search ? `?search=${encodeURIComponent(search)}` : ''}`);
-    res.json(result);
+    // ~20 MB of JSON from URA; the gateways take a minute or more.
+    const body = await efrisRequest(cfg, '/commodity-category-list', { timeoutMs: 300_000 });
+    const rows = commodityRowsFrom(body);
+    // URA's list runs to many thousands; a handful means the reply was not the list.
+    if (rows.length < 100) throw new Error(`The EFRIS service sent ${rows.length} categories, not URA's list. Nothing was changed.`);
+    return storeCommodities(prisma, rows, getActor(req));
+  })();
+  commodityLoad = run;
+  try {
+    const out: any = await run;
+    audit(req, 'SYNC', 'EfrisCommodity', null, 'Commodity categories',
+      `Loaded URA's commodity list: ${out.added} added, ${out.updated} updated, ${out.switchedOff} switched off (${out.count} in use).`);
+    res.json({ ok: true, ...out });
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    console.error('[EFRIS] commodity list load failed:', err?.message);
+    res.status(502).json({ error: err.message });
+  } finally {
+    commodityLoad = null;
   }
 });
 
@@ -8492,9 +8454,11 @@ app.post('/api/efris/register/:kind/:id', async (req, res) => {
 
     if (!entity.commodityCode?.trim()) {
       return res.status(400).json({
-        error: `${spec.label} "${entity.name}" needs a URA commodity code before it can be registered. Look one up under Commodity Categories.`,
+        error: `${spec.label} "${entity.name}" needs a URA commodity code before it can be registered. Pick one with "Find code" in its tax details.`,
       });
     }
+    const commodityProblem = await commodityCodeProblem(entity.commodityCode.trim());
+    if (commodityProblem) return res.status(400).json({ error: commodityProblem });
 
     // Excise duty details come from the cached registry, because URA needs the
     // rule and unit to agree with the code (guide §2).
@@ -8586,6 +8550,8 @@ app.post('/api/efris/register/fee-item', async (req, res) => {
     if (!company.efrisFeeCommodityCode?.trim()) {
       return res.status(400).json({ error: 'Set a commodity code for service charges under Settings → URA EFRIS first.' });
     }
+    const feeCommodityProblem = await commodityCodeProblem(company.efrisFeeCommodityCode.trim());
+    if (feeCommodityProblem) return res.status(400).json({ error: feeCommodityProblem });
 
     const payload = buildRegisterProductPayload({
       itemCode: company.efrisFeeItemCode,
@@ -9485,6 +9451,40 @@ app.post('/api/efris/stock-decrease', async (req, res) => {
 });
 
 /** The stock movements already reported, so failures can be found and retried. */
+/**
+ * What needs someone's attention at URA, for the bar across the top of the app:
+ * invoices and credit notes URA refused or never confirmed, stock movements that
+ * did not reach URA, and catalogue entries not registered yet (an invoice using
+ * one is refused). Empty when EFRIS is off.
+ */
+app.get('/api/efris/attention', async (req, res) => {
+  const companyId = getCompanyId(req);
+  try {
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { efrisEnabled: true, efrisApiKey: true, efrisFeeRegisteredAt: true } });
+    if (!company?.efrisEnabled || !company.efrisApiKey?.trim()) return res.json({ enabled: false });
+    const stuck = { in: ['FAILED', 'UNCERTAIN'] };
+    // A movement still PENDING after a few minutes did not get through either.
+    const pendingCutoff = new Date(Date.now() - 5 * 60_000);
+    const [invoices, creditNotes, movements, items, assets, consumables] = await Promise.all([
+      prisma.invoice.findMany({ where: { companyId, efrisStatus: stuck }, orderBy: { id: 'desc' }, take: 50, select: { id: true, referenceNumber: true, customerName: true, efrisStatus: true, efrisError: true } }),
+      prisma.creditNote.findMany({ where: { companyId, efrisStatus: stuck }, orderBy: { id: 'desc' }, take: 50, select: { id: true, referenceNumber: true, efrisStatus: true, efrisError: true } }),
+      prisma.efrisStockMovement.count({ where: { companyId, OR: [{ status: stuck }, { status: 'PENDING', createdAt: { lt: pendingCutoff } }] } }),
+      prisma.item.count({ where: { companyId, efrisRegisteredAt: null } }),
+      prisma.serializedAsset.count({ where: { companyId, efrisRegisteredAt: null } }),
+      prisma.consumable.count({ where: { companyId, efrisRegisteredAt: null } }),
+    ]);
+    res.json({
+      enabled: true,
+      invoices, creditNotes,
+      stockMovements: movements,
+      unregistered: { items, assets, consumables },
+      feeItemRegistered: !!company.efrisFeeRegisteredAt,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/efris/stock-movements', async (req, res) => {
   const companyId = getCompanyId(req);
   try {

@@ -68,6 +68,20 @@ model Company {
   efrisFeeRegisteredAt    DateTime?                @map("efris_fee_registered_at")
   /// VAT-registered businesses issue tax invoices at URA; the rest issue receipts with no VAT.
   vatRegistered           Boolean                  @default(true) @map("vat_registered")
+  /// Paid access runs to this date (set from the platform console when a payment is
+  /// recorded). Null: never paid — access then rests on the trial.
+  paidUntil               DateTime?                @map("paid_until")
+  /// When this business's double-entry books began. Records before it are
+  /// posted as already settled (purchase orders as paid on receipt).
+  ledgerStartedAt         DateTime?                @map("ledger_started_at")
+  /// Nothing may be posted on or before this date (a closed period).
+  booksLockedUntil        DateTime?                @map("books_locked_until")
+  /// Which posting rules this business's automatic entries follow (see ledger.ts).
+  ledgerVersion           Int                      @default(0) @map("ledger_version")
+  /// Why the platform suspended this business (shown to the operator, not the tenant).
+  suspendReason           String?                  @map("suspend_reason") @db.VarChar(255)
+  platformPayments        PlatformPayment[]
+  consoleNotes            CompanyNote[]
   users                   UserProfile[]
   customers               Customer[]
   items                   Item[]
@@ -118,6 +132,11 @@ model User {
   lastName               String?                 @map("last_name") @db.VarChar(150)
   isActive               Boolean                 @default(true) @map("is_active")
   isSuperuser            Boolean                 @default(false) @map("is_superuser")
+  /// Platform console role for a superuser: OWNER (everything) or STAFF (customers,
+  /// payments, support; not announcements, console accounts or installation backups).
+  /// Null on a superuser means OWNER, which is what every superuser was before roles.
+  consoleRole            String?                 @map("console_role") @db.VarChar(10)
+  lastLoginAt            DateTime?               @map("last_login_at")
   emailVerified          Boolean                 @default(false) @map("email_verified")
   createdAt              DateTime                @default(now()) @map("created_at")
   profile                UserProfile?
@@ -566,6 +585,8 @@ model InvoiceLineItem {
   description     String           @db.VarChar(255)
   quantity        Decimal          @default(1.00) @db.Decimal(12, 2)
   rentalDays      Int              @default(1) @map("rental_days")
+  /// What the consumables on this line cost when sold (base units × cost then).
+  costSnapshot    Decimal?         @map("cost_snapshot") @db.Decimal(14, 2)
   // Net (tax-exclusive) price of one unit for one day.
   unitPrice       Decimal          @db.Decimal(12, 4)
   discount        Decimal          @default(0.00) @db.Decimal(12, 2)
@@ -780,6 +801,7 @@ model Supplier {
   createdAt      DateTime        @default(now()) @map("created_at")
   purchaseOrders PurchaseOrder[]
   expenses       Expense[]
+  bills          SupplierBill[]
 
   @@map("suppliers")
 }
@@ -795,6 +817,7 @@ model PurchaseOrder {
   deliveryDate String?                 @map("delivery_date") @db.VarChar(50)
   totalAmount  Decimal                 @default(0.00) @map("total_amount") @db.Decimal(10, 2)
   status       String                  @default("Draft") @db.VarChar(50) // Draft, Ordered, Received, Cancelled
+  receivedAt   DateTime?               @map("received_at")
   notes        String?                 @db.Text
   createdAt    DateTime                @default(now()) @map("created_at")
   lineItems    PurchaseOrderLineItem[]
@@ -833,6 +856,31 @@ model Expense {
   notes           String?   @db.Text
   createdAt       DateTime  @default(now()) @map("created_at")
 
+  // ── Double-entry era fields (older rows are filled in on start-up) ──
+  /// EXP-00001, per business.
+  number          String?          @db.VarChar(20)
+  categoryId      Int?             @map("category_id")
+  category        ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  description     String?          @db.VarChar(255)
+  /// Who was paid, when it was not a listed supplier.
+  payee           String?          @db.VarChar(150)
+  /// CASH | BANK | MOBILE_MONEY | PETTY_CASH | CREDIT (a supplier bill to pay later)
+  paidFrom        String?          @map("paid_from") @db.VarChar(20)
+  spentAt         DateTime?        @map("spent_at")
+  /// VAT on it that can be claimed back (VAT-registered businesses only).
+  taxAmount       Decimal          @default(0.00) @map("tax_amount") @db.Decimal(12, 2)
+  /// The supplier's receipt or invoice number.
+  reference       String?          @db.VarChar(100)
+  status          String           @default("RECORDED") @db.VarChar(10) // RECORDED | VOID
+  voidedAt        DateTime?        @map("voided_at")
+  voidReason      String?          @map("void_reason") @db.VarChar(255)
+  voidedBy        String?          @map("voided_by") @db.VarChar(150)
+  pettyCashId     Int?             @map("petty_cash_id")
+  billId          Int?             @map("bill_id")
+  createdBy       String?          @map("created_by") @db.VarChar(150)
+  attachments     ExpenseAttachment[]
+
+  @@index([companyId, spentAt])
   @@map("expenses")
 }
 
@@ -1102,6 +1150,8 @@ model ConsumableLog {
   consumableId Int        @map("consumable_id")
   consumable   Consumable @relation(fields: [consumableId], references: [id], onDelete: Cascade)
   action       String     @db.VarChar(50) // use, restock, write_off, adjustment
+  /// Cost per unit when this movement happened (for the books).
+  unitCost     Decimal?   @map("unit_cost") @db.Decimal(14, 4)
   quantity     Int        @default(0)
   operator     String     @db.VarChar(100)
   notes        String     @db.Text
@@ -1336,4 +1386,314 @@ model ReturnEvent {
   @@unique([rentalOrderId, sequence])
   @@index([companyId])
   @@map("return_events")
+}
+
+/// URA's commodity category tree (EFRIS T123). URA's, so shared by every
+/// business: loaded through whichever business's EFRIS service asks first, then
+/// refreshed in place. Codes URA drops are switched off, never deleted, since
+/// products may still carry them.
+model EfrisCommodity {
+  code       String   @id @db.VarChar(20)
+  parentCode String?  @map("parent_code") @db.VarChar(20)
+  name       String   @db.VarChar(255)
+  level      Int      @default(1)
+  isLeaf     Boolean  @default(false) @map("is_leaf")
+  isService  Boolean  @default(false) @map("is_service")
+  rate       String?  @db.VarChar(20)
+  isZeroRate Boolean  @default(false) @map("is_zero_rate")
+  isExempt   Boolean  @default(false) @map("is_exempt")
+  /// URA's exclusion: 0 zero, 1 exempt, 2 none, 3 both.
+  exclusion  String?  @db.VarChar(4)
+  enabled    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([parentCode])
+  @@index([name])
+  @@map("efris_commodities")
+}
+
+/// When a shared URA list (the commodity tree) was last loaded, and how big it is.
+model EfrisDictionaryState {
+  key      String   @id @db.VarChar(40)
+  count    Int      @default(0)
+  loadedAt DateTime @default(now()) @map("loaded_at")
+  loadedBy String?  @map("loaded_by") @db.VarChar(120)
+
+  @@map("efris_dictionary_state")
+}
+
+// ── Platform console ─────────────────────────────────────────────────────────
+
+/// A signed-in platform console session (x-admin-token). Kept in the database so
+/// a server restart or redeploy does not sign the operators out.
+model AdminSession {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique @db.VarChar(128)
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+
+  @@index([userId])
+  @@map("admin_sessions")
+}
+
+/// Money a business paid YourHires for its subscription. Recorded by hand in the
+/// console; a payment is voided, never deleted, so the receipt trail stays whole.
+model PlatformPayment {
+  id          Int       @id @default(autoincrement())
+  companyId   Int       @map("company_id")
+  company     Company   @relation(fields: [companyId], references: [id])
+  receiptNo   String    @unique @map("receipt_no") @db.VarChar(30)
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("UGX") @db.VarChar(10)
+  method      String    @db.VarChar(20) // CASH | MOBILE_MONEY | BANK | CARD | OTHER
+  reference   String?   @db.VarChar(120)
+  description String    @db.VarChar(255)
+  /// Months of access this payment bought (0: not tied to a period).
+  months      Int       @default(0)
+  /// What paidUntil became when this payment was recorded, for the receipt.
+  coversUntil DateTime? @map("covers_until")
+  paidAt      DateTime  @map("paid_at")
+  note        String?   @db.VarChar(500)
+  recordedBy  String    @map("recorded_by") @db.VarChar(150)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  voidedAt    DateTime? @map("voided_at")
+  voidReason  String?   @map("void_reason") @db.VarChar(255)
+  voidedBy    String?   @map("voided_by") @db.VarChar(150)
+
+  @@index([companyId])
+  @@index([paidAt])
+  @@map("platform_payments")
+}
+
+/// The operator's own notes about a business (calls, promises, context).
+model CompanyNote {
+  id        Int      @id @default(autoincrement())
+  companyId Int      @map("company_id")
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  body      String   @db.Text
+  author    String   @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([companyId])
+  @@map("company_notes")
+}
+
+/// A banner shown inside every business's app between two dates.
+model PlatformAnnouncement {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(150)
+  body        String    @db.Text
+  level       String    @default("INFO") @db.VarChar(10) // INFO | WARNING | CRITICAL
+  audience    String    @default("ALL") @db.VarChar(10) // ALL | TRIAL | PAID
+  startsAt    DateTime  @map("starts_at")
+  endsAt      DateTime  @map("ends_at")
+  createdBy   String    @map("created_by") @db.VarChar(150)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  withdrawnAt DateTime? @map("withdrawn_at")
+
+  @@index([startsAt, endsAt])
+  @@map("platform_announcements")
+}
+
+// ── Double-entry accounting ─────────────────────────────────────────────────
+
+/// One account in a business's chart of accounts. System accounts (systemKey)
+/// are where YourHires posts by itself; the business may add its own.
+model LedgerAccount {
+  id          Int       @id @default(autoincrement())
+  companyId   Int       @map("company_id")
+  code        String    @db.VarChar(20)
+  name        String    @db.VarChar(120)
+  /// ASSET | LIABILITY | EQUITY | INCOME | EXPENSE
+  type        String    @db.VarChar(10)
+  /// CASH, BANK, AR, VAT_OUTPUT... for the accounts the app posts to itself.
+  systemKey   String?   @map("system_key") @db.VarChar(30)
+  description String?   @db.VarChar(255)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  lines       JournalLine[]
+  categories  ExpenseCategory[]
+
+  @@unique([companyId, code])
+  @@unique([companyId, systemKey])
+  @@map("ledger_accounts")
+}
+
+/// A balanced journal entry. Automatic ones are derived from a source record
+/// (sourceKey, e.g. "INVOICE:12") and kept in step with it; MANUAL ones are
+/// typed in and only ever voided, never edited.
+model JournalEntry {
+  id          Int       @id @default(autoincrement())
+  companyId   Int       @map("company_id")
+  date        DateTime
+  memo        String    @db.VarChar(255)
+  reference   String?   @db.VarChar(100)
+  /// INVOICE, PAYMENT, DEPOSIT, CREDIT_NOTE, EXPENSE, BILL_PAYMENT, PURCHASE, PAYROLL, STOCK, INCOME, PETTY_CASH, MANUAL, OPENING
+  sourceType  String    @map("source_type") @db.VarChar(20)
+  sourceId    Int?      @map("source_id")
+  sourceKey   String?   @map("source_key") @db.VarChar(60)
+  fingerprint String?   @db.VarChar(64)
+  /// ORIGINAL, REVERSAL (cancels reversalOfId) or CORRECTION (replaces it).
+  kind        String    @default("ORIGINAL") @db.VarChar(12)
+  reversalOfId Int?     @map("reversal_of_id")
+  /// Entries are never deleted or edited once posted; "VOID" exists only for
+  /// rows from before that rule. A manual void posts a reversal and stamps voidedAt.
+  status      String    @default("POSTED") @db.VarChar(10)
+  voidedAt    DateTime? @map("voided_at")
+  voidReason  String?   @map("void_reason") @db.VarChar(255)
+  createdBy   String?   @map("created_by") @db.VarChar(150)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  lines       JournalLine[]
+
+  @@index([companyId, sourceKey])
+  @@index([companyId, date])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id        Int           @id @default(autoincrement())
+  companyId Int           @map("company_id")
+  entryId   Int           @map("entry_id")
+  entry     JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  accountId Int           @map("account_id")
+  account   LedgerAccount @relation(fields: [accountId], references: [id])
+  debit     Decimal       @default(0.00) @db.Decimal(14, 2)
+  credit    Decimal       @default(0.00) @db.Decimal(14, 2)
+  memo      String?       @db.VarChar(255)
+
+  @@index([companyId, accountId])
+  @@index([entryId])
+  @@map("journal_lines")
+}
+
+/// What an expense was for; each posts to its own account.
+model ExpenseCategory {
+  id            Int            @id @default(autoincrement())
+  companyId     Int            @map("company_id")
+  name          String         @db.VarChar(80)
+  accountId     Int            @map("account_id")
+  account       LedgerAccount  @relation(fields: [accountId], references: [id])
+  /// Spending target per month (none when null).
+  monthlyBudget Decimal?       @map("monthly_budget") @db.Decimal(14, 2)
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  expenses      Expense[]
+
+  @@unique([companyId, name])
+  @@map("expense_categories")
+}
+
+/// A receipt photo or PDF kept with an expense.
+model ExpenseAttachment {
+  id        Int      @id @default(autoincrement())
+  companyId Int      @map("company_id")
+  expenseId Int      @map("expense_id")
+  expense   Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  fileName  String   @map("file_name") @db.VarChar(150)
+  mimeType  String   @map("mime_type") @db.VarChar(80)
+  size      Int
+  data      String   @db.LongText // base64
+  createdBy String?  @map("created_by") @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([companyId, expenseId])
+  @@map("expense_attachments")
+}
+
+/// Money owed to a supplier: an expense bought on credit, or a purchase order
+/// received. Paid in one or more payments.
+model SupplierBill {
+  id          Int       @id @default(autoincrement())
+  companyId   Int       @map("company_id")
+  supplierId  Int       @map("supplier_id")
+  supplier    Supplier  @relation(fields: [supplierId], references: [id])
+  number      String    @db.VarChar(20) // BILL-00001
+  source      String    @db.VarChar(20) // EXPENSE | PURCHASE_ORDER
+  sourceId    Int?      @map("source_id")
+  supplierRef String?   @map("supplier_ref") @db.VarChar(100)
+  description String    @db.VarChar(255)
+  billDate    DateTime  @map("bill_date")
+  dueDate     DateTime? @map("due_date")
+  total       Decimal   @db.Decimal(14, 2)
+  amountPaid  Decimal   @default(0.00) @map("amount_paid") @db.Decimal(14, 2)
+  status      String    @default("OPEN") @db.VarChar(10) // OPEN | PART_PAID | PAID | VOID
+  createdBy   String?   @map("created_by") @db.VarChar(150)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  payments    SupplierBillPayment[]
+
+  @@unique([companyId, number])
+  @@index([companyId, status])
+  @@map("supplier_bills")
+}
+
+model SupplierBillPayment {
+  id        Int          @id @default(autoincrement())
+  companyId Int          @map("company_id")
+  billId    Int          @map("bill_id")
+  bill      SupplierBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  amount    Decimal      @db.Decimal(14, 2)
+  paidFrom  String       @map("paid_from") @db.VarChar(20) // CASH | BANK | MOBILE_MONEY | PETTY_CASH
+  paidAt    DateTime     @map("paid_at")
+  reference String?      @db.VarChar(100)
+  createdBy String?      @map("created_by") @db.VarChar(150)
+  createdAt DateTime     @default(now()) @map("created_at")
+  voidedAt  DateTime?    @map("voided_at")
+  /// The client's key for this payment: a retried request is recorded once.
+  requestKey String?     @map("request_key") @db.VarChar(64)
+
+  @@unique([companyId, requestKey])
+  @@index([companyId, billId])
+  @@map("supplier_bill_payments")
+}
+
+/// Cash handed to someone to spend: requested, approved, handed out, spent
+/// (as expenses paid from petty cash), and settled with the change returned.
+model PettyCashRequest {
+  id             Int       @id @default(autoincrement())
+  companyId      Int       @map("company_id")
+  number         String    @db.VarChar(20) // PC-00001
+  requestedBy    String    @map("requested_by") @db.VarChar(150)
+  reason         String    @db.VarChar(255)
+  amount         Decimal   @db.Decimal(14, 2)
+  /// PENDING | APPROVED | DECLINED | ISSUED | SETTLED | CANCELLED
+  status         String    @default("PENDING") @db.VarChar(10)
+  approvedAmount Decimal?  @map("approved_amount") @db.Decimal(14, 2)
+  decidedBy      String?   @map("decided_by") @db.VarChar(150)
+  decidedAt      DateTime? @map("decided_at")
+  decisionNote   String?   @map("decision_note") @db.VarChar(255)
+  issuedAmount   Decimal?  @map("issued_amount") @db.Decimal(14, 2)
+  issuedFrom     String?   @map("issued_from") @db.VarChar(20)
+  issuedBy       String?   @map("issued_by") @db.VarChar(150)
+  issuedAt       DateTime? @map("issued_at")
+  returnedAmount Decimal   @default(0.00) @map("returned_amount") @db.Decimal(14, 2)
+  /// Expenses recorded against this float, kept here so spending is checked atomically.
+  spentAmount    Decimal   @default(0.00) @map("spent_amount") @db.Decimal(14, 2)
+  returnedInto   String?   @map("returned_into") @db.VarChar(20)
+  settledAt      DateTime? @map("settled_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@unique([companyId, number])
+  @@map("petty_cash_requests")
+}
+
+/// Where each automatic source stands in the books: the entry that currently
+/// represents it, its fingerprint, and whether the record could be posted.
+/// A source that turns invalid keeps its last good entry (status INVALID).
+model LedgerSourceState {
+  id             Int      @id @default(autoincrement())
+  companyId      Int      @map("company_id")
+  sourceKey      String   @map("source_key") @db.VarChar(60)
+  /// The entry currently standing for this source (null once removed).
+  currentEntryId Int?     @map("current_entry_id")
+  fingerprint    String?  @db.VarChar(64)
+  /// OK | INVALID | REMOVED
+  status         String   @default("OK") @db.VarChar(10)
+  problem        String?  @db.VarChar(255)
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([companyId, sourceKey])
+  @@index([companyId, status])
+  @@map("ledger_source_states")
 }

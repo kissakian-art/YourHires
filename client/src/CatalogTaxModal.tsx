@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { X, Search } from 'lucide-react';
 import SearchableUnitSelect from './SearchableUnitSelect';
+import CommodityField from './CommodityField';
 import type { TaxRate, ExciseCode } from './efris-types';
 
 export type CatalogKind = 'item' | 'asset' | 'consumable';
@@ -133,7 +134,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
       <div className="bg-neo shadow-neo-outset rounded-2xl p-6 w-full max-w-lg space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between border-b border-slate-200/10 pb-3">
           <div>
-            <h3 className="text-sm font-black text-slate-800 dark:text-white">Tax &amp; URA details</h3>
+            <h3 className="text-sm font-black text-slate-800 dark:text-white">{efrisReady ? 'Tax & URA details' : 'Tax details'}</h3>
             <p className="text-xs text-slate-500 mt-0.5">{kindLabel} · {target.name}</p>
           </div>
           <button
@@ -154,7 +155,9 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
                 placeholder="Your own product code"
                 className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
               />
-              <p className="text-[11px] text-slate-400">URA identifies the product by this. Changing it after registering orphans the registration.</p>
+              <p className="text-[11px] text-slate-400">{efrisReady
+                ? 'URA identifies the product by this. Changing it after registering orphans the registration.'
+                : 'Your own short code for this entry.'}</p>
             </div>
             <div className="space-y-1">
               <label className="text-[12px] uppercase font-bold text-slate-500 block">Tax rate</label>
@@ -177,7 +180,7 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
               options={units}
               value={form.unitOfMeasureId}
               onChange={v => setForm(f => ({ ...f, unitOfMeasureId: v }))}
-              placeholder="Search URA units…"
+              placeholder={efrisReady ? 'Search URA units…' : 'Search units…'}
             />
           </div>
 
@@ -185,11 +188,13 @@ export default function CatalogTaxModal({ apiUrl, companyId, target, taxRates, u
             <>
               <div className="space-y-1">
                 <label className="text-[12px] uppercase font-bold text-slate-500 block">URA commodity code *</label>
-                <input
+                <CommodityField
+                  apiUrl={apiUrl}
+                  companyId={companyId}
                   value={form.commodityCode}
-                  onChange={e => setForm(f => ({ ...f, commodityCode: e.target.value }))}
-                  placeholder="e.g. 73110000"
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+                  onChange={code => setForm(f => ({ ...f, commodityCode: code }))}
+                  // Hire (items, assets) registers as a service; consumables as goods.
+                  expectService={target.kind !== 'consumable'}
                 />
                 <p className="text-[11px] text-slate-400">URA's classification for this product. Required before it can be registered.</p>
               </div>

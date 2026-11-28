@@ -11,17 +11,18 @@
  * URA-facing work — but a wrong key or URL still breaks fiscalization mid-invoice,
  * which is why there is a Test button rather than finding out then.
  *
- * The panel also covers the two things that must exist before an invoice can be
- * fiscalized at all: every catalogue entry registered with URA (T130), and a
- * service product for charges that aren't catalogue items (late fees, damage
- * recovery).
+ * Settings holds only what is set up once: the connection, VAT registration
+ * and the service product for charges that aren't catalogue items. Day-to-day
+ * URA work lives where it happens: registering products on Items & Assets,
+ * stock reports under Consumable Stock, and problems in the attention bar.
  */
 import { useEffect, useState } from 'react';
 import {
-  ShieldCheck, AlertTriangle, Plug, KeyRound, RefreshCw, CheckCircle2,
-  CircleDashed, Package, Boxes, Wrench,
+  ShieldCheck, AlertTriangle, KeyRound, RefreshCw, CheckCircle2,
+  CircleDashed, Wrench,
 } from 'lucide-react';
-import type { EfrisSettings, EfrisCatalogEntry, StockMovement } from './efris-types';
+import type { EfrisSettings } from './efris-types';
+import CommodityField from './CommodityField';
 
 interface Props {
   apiUrl: string;
@@ -30,17 +31,11 @@ interface Props {
   onSaved?: () => void;
 }
 
-type Tab = 'connection' | 'catalog' | 'stock';
-
 export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
-  const [tab, setTab] = useState<Tab>('connection');
   const [settings, setSettings] = useState<EfrisSettings | null>(null);
   const [form, setForm] = useState({ enabled: false, apiUrl: '', apiKey: '', feeItemName: '', feeCommodityCode: '', vatRegistered: true });
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-
-  const [catalog, setCatalog] = useState<{ items: EfrisCatalogEntry[]; assets: EfrisCatalogEntry[]; consumables: EfrisCatalogEntry[] } | null>(null);
-  const [movements, setMovements] = useState<StockMovement[]>([]);
 
   const headers = { 'Content-Type': 'application/json', 'x-company-id': String(companyId) };
 
@@ -73,25 +68,7 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
     }
   };
 
-  const loadCatalog = async () => {
-    try {
-      const res = await fetch(`${apiUrl}/api/efris/catalog-status`, { headers: { 'x-company-id': String(companyId) } });
-      if (res.ok) setCatalog(await res.json());
-    } catch { /* the panel simply shows nothing */ }
-  };
-
-  const loadMovements = async () => {
-    try {
-      const res = await fetch(`${apiUrl}/api/efris/stock-movements`, { headers: { 'x-company-id': String(companyId) } });
-      if (res.ok) setMovements(await res.json());
-    } catch { /* ignore */ }
-  };
-
   useEffect(() => { loadSettings(); }, [companyId]);
-  useEffect(() => {
-    if (tab === 'catalog') loadCatalog();
-    if (tab === 'stock') loadMovements();
-  }, [tab, companyId]);
 
   const save = async () => {
     setBusy('save');
@@ -173,12 +150,6 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
     );
   }
 
-  const tabs: { key: Tab; label: string; icon: any }[] = [
-    { key: 'connection', label: 'Connection', icon: Plug },
-    { key: 'catalog', label: 'Product registration', icon: Package },
-    { key: 'stock', label: 'Stock reports', icon: Boxes },
-  ];
-
   return (
     <div className="space-y-4">
       <div>
@@ -186,30 +157,13 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
           <ShieldCheck size={13} /> URA EFRIS e-Invoicing
         </h3>
         <p className="text-[12px] text-slate-500 mt-1 leading-relaxed">
-          Fiscalize invoices and credit notes with URA, register your catalogue, and report
-          consumable stock. Your API key is issued by URA against your own TIN and is stored
-          only on this business's record.
+          Connect this business to URA. Your API key is issued by URA against your own TIN and is
+          stored only on this business's record. Registering products is done on Items &amp; Assets,
+          and stock reports are under Consumable Stock.
         </p>
       </div>
 
-      <div className="flex gap-1.5">
-        {tabs.map(t => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-bold transition-all cursor-pointer ${
-              tab === t.key
-                ? 'bg-orange-600 text-white'
-                : 'bg-neo shadow-neo-outset text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-            }`}
-          >
-            <t.icon size={12} /> {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'connection' && (
-        <div className="space-y-3">
+      <div className="space-y-3">
           <label className="flex items-center justify-between bg-neo shadow-neo-inset-sm rounded-xl p-3 cursor-pointer border border-transparent">
             <span>
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">Use URA EFRIS</span>
@@ -298,7 +252,7 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
               them under one service product. Register it once and every charge invoice can be
               fiscalized.
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2">
               <div className="space-y-1">
                 <label className="text-[11px] uppercase font-bold text-slate-500 block">Product name</label>
                 <input
@@ -309,11 +263,13 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] uppercase font-bold text-slate-500 block">URA commodity code</label>
-                <input
+                <CommodityField
+                  apiUrl={apiUrl}
+                  companyId={companyId}
                   value={form.feeCommodityCode}
-                  onChange={e => setForm(f => ({ ...f, feeCommodityCode: e.target.value }))}
-                  placeholder="e.g. 73110000"
-                  className="w-full bg-neo shadow-neo-outset border-none p-2 rounded-lg text-[12px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+                  onChange={code => setForm(f => ({ ...f, feeCommodityCode: code }))}
+                  expectService
+                  compact
                 />
               </div>
             </div>
@@ -357,25 +313,7 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
           >
             <RefreshCw size={11} /> {busy === 'excise' ? 'Syncing…' : 'Sync excise duty codes from URA'}
           </button>
-        </div>
-      )}
-
-      {tab === 'catalog' && (
-        <CatalogTab
-          catalog={catalog}
-          busy={busy}
-          configured={settings.configured && settings.enabled}
-          onRegister={(kind, id) => post(`/api/efris/register/${kind}/${id}`, `reg-${kind}-${id}`, loadCatalog)}
-        />
-      )}
-
-      {tab === 'stock' && (
-        <StockTab
-          movements={movements}
-          busy={busy}
-          onRetry={(m, body) => post(`/api/efris/stock-movements/${m.id}/retry`, `stock-${m.id}`, loadMovements, body)}
-        />
-      )}
+      </div>
 
       {message && (
         <div className={`rounded-xl p-2.5 text-[12px] leading-relaxed flex items-start gap-2 ${
@@ -387,201 +325,6 @@ export default function EfrisPanel({ apiUrl, companyId, onSaved }: Props) {
           <span>{message.text}</span>
         </div>
       )}
-    </div>
-  );
-}
-
-const STOCK_STATUS_STYLE: Record<string, string> = {
-  ACCEPTED: 'text-emerald-600 bg-emerald-500/10',
-  UNCERTAIN: 'text-amber-600 bg-amber-500/10',
-  PENDING: 'text-slate-500 bg-slate-500/10',
-  FAILED: 'text-red-500 bg-red-500/10',
-};
-const STOCK_STATUS_LABEL: Record<string, string> = {
-  ACCEPTED: 'At URA', UNCERTAIN: 'No answer', PENDING: 'Sending', FAILED: 'Not sent',
-};
-
-/**
- * Stock movements sent to URA. These happen on their own (opening stock when a
- * consumable is registered, restocks, received purchase orders and stock used),
- * so this list is where anything URA didn't take is found and sent again.
- */
-function StockTab({ movements, busy, onRetry }: {
-  movements: StockMovement[];
-  busy: string | null;
-  onRetry: (m: StockMovement, body?: any) => void;
-}) {
-  const [open, setOpen] = useState<number | null>(null);
-  const [supplier, setSupplier] = useState({ name: '', tin: '' });
-  const needsSupplier = (m: StockMovement) =>
-    m.direction === 'INCREASE' && (m.stockInType === '101' || m.stockInType === '102') && !m.supplierName;
-
-  return (
-    <div className="space-y-2">
-      <p className="text-[12px] text-slate-500 leading-relaxed">
-        Only consumables carry stock at URA. Hired items and assets are registered as services,
-        so they go out and come back without being sold. Stock is reported on its own: opening
-        stock when a consumable is registered, restocks, received purchase orders, and stock used.
-        A sale reduces URA's stock through its fiscal invoice.
-      </p>
-      {movements.length === 0 ? (
-        <p className="text-[12px] text-slate-400 text-center py-6">Nothing reported to URA yet.</p>
-      ) : (
-        <div className="bg-neo shadow-neo-inset-sm rounded-xl overflow-hidden border border-transparent">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="text-[11px] text-slate-500 uppercase font-black">
-                <th className="p-2.5">Reference</th>
-                <th className="p-2.5">Movement</th>
-                <th className="p-2.5">When</th>
-                <th className="p-2.5 text-center">Status</th>
-                <th className="p-2.5"></th>
-              </tr>
-            </thead>
-            <tbody className="text-xs divide-y divide-slate-200/10">
-              {movements.map(m => [
-                <tr key={m.id}>
-                  <td className="p-2.5 font-mono text-slate-600 dark:text-slate-400">{m.reference}</td>
-                  <td className="p-2.5 text-slate-500">
-                    {m.direction === 'INCREASE' ? 'In' : 'Out'} · {m.typeLabel}
-                    {m.supplierName && <span className="block text-[11px] text-slate-400">{m.supplierName}</span>}
-                  </td>
-                  <td className="p-2.5 font-mono text-[12px] text-slate-400">{m.createdAt?.split('T')[0]}</td>
-                  <td className="p-2.5 text-center">
-                    <span className={`text-[11px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap ${STOCK_STATUS_STYLE[m.status] || STOCK_STATUS_STYLE.FAILED}`}>
-                      {STOCK_STATUS_LABEL[m.status] || m.status}
-                    </span>
-                  </td>
-                  <td className="p-2.5 text-right">
-                    {m.status !== 'ACCEPTED' && (
-                      <button
-                        onClick={() => { setOpen(open === m.id ? null : m.id); setSupplier({ name: '', tin: '' }); }}
-                        className="text-[12px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        {open === m.id ? 'Close' : 'Fix & send'}
-                      </button>
-                    )}
-                  </td>
-                </tr>,
-                open === m.id ? (
-                  <tr key={`${m.id}-fix`}>
-                    <td colSpan={5} className="p-3 bg-slate-500/5">
-                      <div className="space-y-2">
-                        {m.error && <p className="text-[12px] text-red-600 dark:text-red-400 leading-snug">{m.error}</p>}
-                        {m.status === 'UNCERTAIN' && (
-                          <p className="text-[12px] text-amber-600 dark:text-amber-400 leading-snug">
-                            This was sent but no answer came back, so URA may already have it. Check the item's
-                            stock on the EFRIS portal first: sending it again when URA has it counts it twice.
-                          </p>
-                        )}
-                        {needsSupplier(m) && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              value={supplier.name}
-                              onChange={e => setSupplier(s => ({ ...s, name: e.target.value }))}
-                              placeholder="Supplier name"
-                              className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[12px] text-slate-800 dark:text-slate-200 focus:outline-none"
-                            />
-                            <input
-                              value={supplier.tin}
-                              onChange={e => setSupplier(s => ({ ...s, tin: e.target.value }))}
-                              placeholder="Supplier TIN (if any)"
-                              className="bg-neo shadow-neo-inset-sm border-none p-2 rounded-lg text-[12px] font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
-                            />
-                          </div>
-                        )}
-                        <button
-                          disabled={!!busy || (needsSupplier(m) && !supplier.name.trim())}
-                          onClick={() => {
-                            if (m.status === 'UNCERTAIN' && !window.confirm('Send this to URA again? Only do this after checking URA does not already have it.')) return;
-                            onRetry(m, {
-                              force: m.status === 'UNCERTAIN',
-                              ...(needsSupplier(m) ? { supplierName: supplier.name.trim(), supplierTin: supplier.tin.trim() } : {}),
-                            });
-                          }}
-                          className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-40"
-                        >
-                          {busy === `stock-${m.id}` ? 'Sending…' : m.status === 'UNCERTAIN' ? 'Send anyway' : 'Send to URA'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : null,
-              ])}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The registration state of everything billable, and the button to fix it. */
-function CatalogTab({ catalog, busy, configured, onRegister }: {
-  catalog: { items: EfrisCatalogEntry[]; assets: EfrisCatalogEntry[]; consumables: EfrisCatalogEntry[] } | null;
-  busy: string | null;
-  configured: boolean;
-  onRegister: (kind: string, id: number) => void;
-}) {
-  if (!catalog) return <p className="text-xs text-slate-400">Loading catalogue…</p>;
-
-  const groups: { key: string; label: string; note: string; rows: EfrisCatalogEntry[] }[] = [
-    { key: 'item', label: 'Hire items', note: 'Registered as services — hiring is a service, so URA holds no stock for them.', rows: catalog.items },
-    { key: 'asset', label: 'Serialized assets', note: 'Also services.', rows: catalog.assets },
-    { key: 'consumable', label: 'Consumables', note: 'Registered as goods, because they are sold outright — these are what stock reports cover.', rows: catalog.consumables },
-  ];
-
-  return (
-    <div className="space-y-4">
-      {!configured && (
-        <p className="text-[12px] text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-lg p-2">
-          Turn EFRIS on and save your API key before registering anything.
-        </p>
-      )}
-      {groups.map(g => (
-        <div key={g.key} className="space-y-1.5">
-          <p className="text-[12px] uppercase font-black text-slate-500">{g.label}</p>
-          <p className="text-[11px] text-slate-400 leading-relaxed">{g.note}</p>
-          {g.rows.length === 0 ? (
-            <p className="text-[12px] text-slate-400 py-2">None yet.</p>
-          ) : (
-            <div className="bg-neo shadow-neo-inset-sm rounded-xl overflow-hidden border border-transparent">
-              <table className="w-full text-left">
-                <tbody className="text-xs divide-y divide-slate-200/10">
-                  {g.rows.map(r => (
-                    <tr key={r.id}>
-                      <td className="p-2.5">
-                        <span className="font-bold text-slate-700 dark:text-slate-300">{r.name}</span>
-                        {r.missing.length > 0 && (
-                          <span className="block text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">
-                            Needs a {r.missing.join(' and ')} first
-                          </span>
-                        )}
-                        {r.registered && r.efrisItemCode && (
-                          <span className="block text-[11px] text-slate-400 font-mono mt-0.5">{r.efrisItemCode}</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-right w-32">
-                        {r.registered ? (
-                          <span className="text-[11px] font-black uppercase text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">Registered</span>
-                        ) : (
-                          <button
-                            onClick={() => onRegister(g.key, r.id)}
-                            disabled={!!busy || !configured || r.missing.length > 0}
-                            className="px-2 py-1 bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-30"
-                          >
-                            {busy === `reg-${g.key}-${r.id}` ? 'Sending…' : 'Register'}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ))}
     </div>
   );
 }
