@@ -1738,7 +1738,9 @@ function App() {
       if (res.ok) setEfrisConfig(await res.json());
     } catch { /* EFRIS actions simply stay hidden */ }
   };
-  useEffect(() => { refreshEfrisConfig(); }, [selectedCompanyId]);
+  // Re-read on sign-in too: read before it, the request is refused and EFRIS
+  // would look switched off (hiding the Hire Services tab and fiscalize buttons).
+  useEffect(() => { refreshEfrisConfig(); }, [selectedCompanyId, currentUser?.sessionToken]);
 
   // The catalogue editor offers the business's own rates, so they're loaded here
   // rather than inside the dialog — the list barely changes and every row needs it.
