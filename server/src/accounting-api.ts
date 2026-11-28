@@ -615,14 +615,21 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
   app.post('/api/accounting/receivables/:invoiceId/settle-before-books', route('accounting', 'manage', async (req, res, companyId) => {
     const acc = await ensureBooks(prisma, companyId);
     const invoiceId = parseInt(req.params.invoiceId);
-    const row = (await receivablesReconciliation(prisma, companyId)).find(r => r.invoiceId === invoiceId);
-    if (!row) throw new HttpError(404, 'This invoice already agrees with the books.');
-    if (row.difference <= 0) throw new HttpError(400, 'The books show less owed than the invoice register; correct the invoice or its payments instead.');
+    if (!Number.isFinite(invoiceId)) throw new HttpError(404, 'Invoice not found.');
     const note = String(req.body?.note || '').trim();
     if (!note) throw new HttpError(400, 'Say how it was settled (for the record).');
     const lock = await lockOf(companyId);
-    const date = lock && row.issueDate <= lock ? new Date(lock.getTime() + 1) : row.issueDate;
-    const e = await prisma.$transaction(async (tx) => {
+    // The difference is worked out again inside the transaction, with the
+    // invoice row locked, so two requests at once settle it only once: the
+    // second waits for the first, then finds nothing left to settle.
+    // READ COMMITTED lets it see the first one's entry once the lock is free.
+    const { e, row } = await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<{ id: number }[]>`SELECT id FROM invoices WHERE id = ${invoiceId} AND company_id = ${companyId} FOR UPDATE`;
+      if (!locked.length) throw new HttpError(404, 'Invoice not found.');
+      const row = (await receivablesReconciliation(tx, companyId, invoiceId)).find(r => r.invoiceId === invoiceId);
+      if (!row) throw new HttpError(409, 'This invoice already agrees with the books.');
+      if (row.difference <= 0) throw new HttpError(400, 'The books show less owed than the invoice register; correct the invoice or its payments instead.');
+      const date = lock && row.issueDate <= lock ? new Date(lock.getTime() + 1) : row.issueDate;
       const created = await tx.journalEntry.create({
         data: { companyId, date, memo: `Settled before the books began: ${row.referenceNumber} — ${note}`.slice(0, 255), reference: row.referenceNumber, sourceType: 'OPENING', sourceKey: `CUTOVER:${invoiceId}`, createdBy: deps.getActor(req) },
       });
@@ -630,8 +637,8 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
         { companyId, entryId: created.id, accountId: acc.get('OPENING')!.id, debit: row.difference, credit: 0, memo: row.customerName },
         { companyId, entryId: created.id, accountId: acc.get('AR')!.id, debit: 0, credit: row.difference, memo: row.customerName },
       ] });
-      return created;
-    });
+      return { e: created, row };
+    }, { isolationLevel: 'ReadCommitted' });
     deps.audit(req, 'CUTOVER', 'Invoice', invoiceId, row.referenceNumber, `Receivable of ${row.difference.toLocaleString()} settled as before the books began: ${note}.`);
     res.status(201).json({ ok: true, entryId: e.id });
   }));

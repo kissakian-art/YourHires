@@ -28,7 +28,7 @@
  *  - Petty cash:       issued Dr Petty cash / Cr source; change back Dr into / Cr Petty cash
  */
 import crypto from 'crypto';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient, Prisma } from '@prisma/client';
 
 type Db = PrismaClient;
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
@@ -693,13 +693,13 @@ export async function ledgerExceptions(prisma: Db, companyId: number) {
  * against what the books hold for it. Differences are listed, never guessed:
  * someone settles each one deliberately (see the cutover settlement endpoint).
  */
-export async function receivablesReconciliation(prisma: Db, companyId: number) {
+export async function receivablesReconciliation(prisma: Db | Prisma.TransactionClient, companyId: number, onlyInvoiceId?: number) {
   const invoices = await prisma.invoice.findMany({
-    where: { companyId },
+    where: { companyId, ...(onlyInvoiceId ? { id: onlyInvoiceId } : {}) },
     include: { payments: true, rentalOrder: { select: { totalAmountPaid: true } } },
     orderBy: { issueDate: 'asc' },
   });
-  const notes = await prisma.creditNote.findMany({ where: { companyId, invoiceId: { not: null }, OR: [{ efrisStatus: null }, { efrisStatus: { notIn: ['VOIDED', 'REJECTED'] } }] }, select: { invoiceId: true, amount: true } });
+  const notes = await prisma.creditNote.findMany({ where: { companyId, invoiceId: onlyInvoiceId ?? { not: null }, OR: [{ efrisStatus: null }, { efrisStatus: { notIn: ['VOIDED', 'REJECTED'] } }] }, select: { invoiceId: true, amount: true } });
   const credited = new Map<number, number>();
   for (const n of notes) credited.set(n.invoiceId!, (credited.get(n.invoiceId!) || 0) + toCents(n.amount));
   // Settlements made deliberately (CUTOVER:<invoiceId>) and their reversals
@@ -707,7 +707,7 @@ export async function receivablesReconciliation(prisma: Db, companyId: number) {
   // credit less debit on the receivables account — so a settlement and its
   // reversal cancel, instead of both counting as money settled.
   const arAccount = await prisma.ledgerAccount.findFirst({ where: { companyId, systemKey: 'AR' }, select: { id: true } });
-  const cutovers = await prisma.journalEntry.findMany({ where: { companyId, sourceType: 'OPENING', sourceKey: { startsWith: 'CUTOVER:' } }, include: { lines: true } });
+  const cutovers = await prisma.journalEntry.findMany({ where: { companyId, sourceType: 'OPENING', ...(onlyInvoiceId ? { OR: [{ sourceKey: `CUTOVER:${onlyInvoiceId}` }, { sourceKey: { startsWith: `CUTOVER:${onlyInvoiceId}:` } }] } : { sourceKey: { startsWith: 'CUTOVER:' } }) }, include: { lines: true } });
   const settled = new Map<number, number>();
   for (const e of cutovers) {
     const id = parseInt(String(e.sourceKey).split(':')[1]);

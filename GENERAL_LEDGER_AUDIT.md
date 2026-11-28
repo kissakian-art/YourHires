@@ -1,5 +1,11 @@
 # YourHires general ledger audit
 
+## Independent recheck at commit 1d8e1a8
+
+Both production builds passed, and the ledger acceptance suite completed against a fresh MariaDB database and the running API. It confirmed the corrected sign on a reversed legacy settlement, transaction-time cost capture for the tested sale and stock-use paths, and refusal to close while posting exceptions remain.
+
+**Open P1: concurrent legacy settlements post twice.** In a separate disposable MariaDB test of the accounting route, two authorized requests settled the same 200 discrepancy concurrently. Both returned HTTP 201 and the database contained two settlement journals. Together they credited receivables by 400. The handler reads the discrepancy before starting the write transaction. Serialize settlement and reversal per invoice, then recompute the remaining discrepancy while holding that lock. A regression test should send two concurrent requests and verify one effective 200 credit, including after a legitimate reversal and resettlement. See `server/src/accounting-api.ts:617`.
+
 ## Recheck at commit 80bda69, 28 November 2026
 
 Both production builds passed. The ledger acceptance suite passed all eleven scenario groups against a fresh, isolated MariaDB database and the running API. The original audit below documents the earlier implementation. Three gaps remain before using period-close reports.

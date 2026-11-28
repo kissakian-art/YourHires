@@ -123,6 +123,12 @@ async function main() {
     rec = await http('GET', '/exceptions');
     const back = (rec.body.receivables || []).find((r: any) => r.invoiceId === legacy.id);
     check('…and the invoice is owed 200 again (not −200)', back?.books === 200 && back?.difference === 200, JSON.stringify(back));
+    const twice = await Promise.all([1, 2].map(() => http('POST', `/receivables/${legacy.id}/settle-before-books`, { note: 'cash, old book' })));
+    const arId = (await prisma.ledgerAccount.findFirst({ where: { companyId: C, systemKey: 'AR' } }))!.id;
+    const cutLines = await prisma.journalLine.findMany({ where: { companyId: C, accountId: arId, entry: { sourceKey: { in: [`CUTOVER:${legacy.id}`, `CUTOVER:${legacy.id}:REV`] } } } });
+    const arCredit = cutLines.reduce((s, l) => s + Number(l.credit) - Number(l.debit), 0);
+    check('two settlements at once: exactly one is accepted', twice.filter(r => r.status === 201).length === 1, twice.map(r => r.status).join(','));
+    check('…and receivables are credited 200 once, not 400', Math.round(arCredit * 100) === 20000, `net AR credit ${arCredit}`);
 
     console.log('6. Two payments at once cannot overpay a bill');
     const cat = (await prisma.expenseCategory.findFirst({ where: { companyId: C, name: 'General' } }))!;
