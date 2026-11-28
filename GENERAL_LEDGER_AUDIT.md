@@ -1,5 +1,15 @@
 # YourHires general ledger audit
 
+## Recheck at commit 80bda69, 28 November 2026
+
+Both production builds passed. The ledger acceptance suite passed all eleven scenario groups against a fresh, isolated MariaDB database and the running API. The original audit below documents the earlier implementation. Three gaps remain before using period-close reports.
+
+| Remaining finding | Evidence | Fix and regression check |
+|---|---|---|
+| P1 · Reversing a historical receivables settlement doubles its apparent effect | Reconciliation sums every credit on both the original cutover journal and the reversal. An isolated fixture with a 200 invoice, a 200 settlement and its exact reversal returned **−200** as the books balance. The journal's net AR is **+200**. See `server/src/ledger.ts:705` and `server/src/accounting-api.ts:565`. | Sum signed movements on the AR account only. Verify the discrepancy reappears at its original amount after a reversal. Serialize settlement per invoice so concurrent operators cannot both post the same difference. |
+| P1 · Cost can change between the sale and its first snapshot | Snapshots run after the response and read the current catalog cost. The passing test changes the price after the first sync. A separate fixture showed that a sale left unsnapshotted until the cost changed from 40 to 60 freezes at 60. See `server/src/server.ts:202` and `server/src/ledger.ts:210`. | Capture cost and unit conversion inside the transaction that moves stock. Test a price update immediately after a sale, before any background sync. Flag historical estimates separately. |
+| P1 · A period can close while its reports show incomplete postings | The close handler awaits sync but ignores its invalid sources and then writes the lock date. This finding follows from the handler. See `server/src/accounting-api.ts:589`. | Reject a close with unresolved posting exceptions affecting that period. Verify the lock date stays unchanged until correction. |
+
 28 November 2026 · Local working tree based on `30aff7b`. The accounting module, migration, and screens reviewed were uncommitted. References below identify the reviewed working files.
 
 **Release decision: hold financial reporting.** The journal can balance while understating profit, reducing cash for an internal stock movement, or showing receivables on an invoice already settled. The client production build also fails. Existing customer balances need a reconciliation before anyone uses these reports for a period close.

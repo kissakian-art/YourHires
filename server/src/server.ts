@@ -3603,6 +3603,7 @@ app.post('/api/function-items/:id/dispatch', async (req, res) => {
           consumableId: assignment.consumableId,
           action: 'use',
           quantity: baseQty,
+          unitCost: consumable.costPrice, // valued at its cost now, for the books
           operator: 'system',
           notes: `Used in event Ceremony load-out (Assignment #${assignment.id})`
         }
@@ -3683,6 +3684,7 @@ app.post('/api/function-items/:id/return', async (req, res) => {
           consumableId: assignment.consumableId,
           action: 'restock',
           quantity: baseQty,
+          unitCost: consumable.costPrice, // valued at its cost now, for the books
           operator: 'system',
           notes: `Returned unused from event Ceremony (Assignment #${assignment.id})`
         }
@@ -4374,6 +4376,7 @@ app.post('/api/consumables', async (req, res) => {
           consumableId: record.id,
           action: 'adjustment',
           quantity: record.stockQty,
+          unitCost: record.costPrice,
           operator: 'system',
           notes: 'Initial stock register audit inflow.'
         }
@@ -4455,6 +4458,7 @@ app.post('/api/consumables/:id/use', async (req, res) => {
           consumableId,
           action: 'use',
           quantity: qty,
+          unitCost: consumable.costPrice,
           operator: operator || getActor(req) || 'staff',
           notes: notes || 'Stock consumption.'
         }
@@ -4518,6 +4522,7 @@ app.post('/api/consumables/:id/restock', async (req, res) => {
           consumableId,
           action: 'restock',
           quantity: qty,
+          unitCost: updatedItem.costPrice,
           operator: operator || getActor(req) || 'staff',
           notes: notes || (sName ? `Restock from ${sName}.` : 'Restock replenishment.')
         }
@@ -6021,7 +6026,7 @@ app.post('/api/bookings/:id/dispatch', async (req, res) => {
           if (took.count !== 1) throw new WorkflowError(`Insufficient stock for consumable "${dbConsumable.name}". Available: ${dbConsumable.stockQty}, Required: ${baseQty}`);
           await tx.consumableLog.create({
             data: {
-              consumableId: dbConsumable.id, action: 'use', quantity: baseQty, operator: 'system',
+              consumableId: dbConsumable.id, action: 'use', quantity: baseQty, unitCost: dbConsumable.costPrice, operator: 'system',
               notes: `Sold ${li.quantity} ${li.unitOfMeasureId === dbConsumable.packageUnitId ? 'Big Unit' : 'Small Unit'} (${baseQty} base units) in Order #${orderNum} (Booking #${booking.bookingNumber})`
             }
           });
@@ -9609,7 +9614,7 @@ app.post('/api/invoices', async (req, res) => {
           throw new InvoiceStockError(`Not enough "${c.name}" in stock: ${c.stockQty} available, ${baseQty} on this invoice.`);
         }
         await tx.consumableLog.create({
-          data: { consumableId: c.id, action: 'use', quantity: baseQty, operator: getActor(req), notes: `Sold on invoice ${ref}.` },
+          data: { consumableId: c.id, action: 'use', quantity: baseQty, unitCost: c.costPrice, operator: getActor(req), notes: `Sold on invoice ${ref}.` },
         });
       }
       return created;

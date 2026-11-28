@@ -702,12 +702,17 @@ export async function receivablesReconciliation(prisma: Db, companyId: number) {
   const notes = await prisma.creditNote.findMany({ where: { companyId, invoiceId: { not: null }, OR: [{ efrisStatus: null }, { efrisStatus: { notIn: ['VOIDED', 'REJECTED'] } }] }, select: { invoiceId: true, amount: true } });
   const credited = new Map<number, number>();
   for (const n of notes) credited.set(n.invoiceId!, (credited.get(n.invoiceId!) || 0) + toCents(n.amount));
+  // Settlements made deliberately (CUTOVER:<invoiceId>) and their reversals
+  // (CUTOVER:<invoiceId>:REV). Only what each does to Receivables counts —
+  // credit less debit on the receivables account — so a settlement and its
+  // reversal cancel, instead of both counting as money settled.
+  const arAccount = await prisma.ledgerAccount.findFirst({ where: { companyId, systemKey: 'AR' }, select: { id: true } });
   const cutovers = await prisma.journalEntry.findMany({ where: { companyId, sourceType: 'OPENING', sourceKey: { startsWith: 'CUTOVER:' } }, include: { lines: true } });
   const settled = new Map<number, number>();
   for (const e of cutovers) {
     const id = parseInt(String(e.sourceKey).split(':')[1]);
-    // A settlement is Dr Opening / Cr Receivables: its credit side is the amount settled.
-    settled.set(id, (settled.get(id) || 0) + e.lines.reduce((s, l) => s + toCents(l.credit), 0));
+    const arNetCreditC = e.lines.filter(l => l.accountId === arAccount?.id).reduce((s, l) => s + toCents(l.credit) - toCents(l.debit), 0);
+    settled.set(id, (settled.get(id) || 0) + arNetCreditC);
   }
   const rows = [];
   for (const inv of invoices) {

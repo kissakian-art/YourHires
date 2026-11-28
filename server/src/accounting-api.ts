@@ -587,6 +587,13 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
       if (until.getTime() > Date.now() + 86_400_000) throw new HttpError(400, 'A period can only be closed once it has ended.');
       // Bring the books up to date first, so everything up to the date is in.
       await syncLedger(prisma, companyId);
+      // A period whose records are not all posted cannot be closed: its figures
+      // would be frozen incomplete. Whatever the sync just reported, check the
+      // standing exceptions too (one left from an earlier sync still counts).
+      const open = await ledgerExceptions(prisma, companyId);
+      if (open.length) {
+        throw new HttpError(409, `${open.length} record${open.length === 1 ? '' : 's'} could not be posted (${open.slice(0, 3).map(x => x.sourceKey).join(', ')}${open.length > 3 ? ', …' : ''}). Correct ${open.length === 1 ? 'it' : 'them'} under Close & reconcile, then close the period.`);
+      }
     }
     await prisma.company.update({ where: { id: companyId }, data: { booksLockedUntil: until } });
     deps.audit(req, 'PERIOD_LOCK', 'Company', companyId, 'Books', until ? `Books closed up to ${until.toISOString().slice(0, 10)}.` : 'Books reopened.');

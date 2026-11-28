@@ -118,6 +118,11 @@ async function main() {
     check('settling it deliberately is accepted', st.status === 201, JSON.stringify(st.body));
     rec = await http('GET', '/exceptions');
     check('…and it no longer differs', !(rec.body.receivables || []).some((r: any) => r.invoiceId === legacy.id));
+    const undo = await http('POST', `/journal/${st.body.entryId}/void`, { reason: 'settled by mistake' });
+    check('reversing that settlement is accepted', undo.status === 200, JSON.stringify(undo.body));
+    rec = await http('GET', '/exceptions');
+    const back = (rec.body.receivables || []).find((r: any) => r.invoiceId === legacy.id);
+    check('…and the invoice is owed 200 again (not −200)', back?.books === 200 && back?.difference === 200, JSON.stringify(back));
 
     console.log('6. Two payments at once cannot overpay a bill');
     const cat = (await prisma.expenseCategory.findFirst({ where: { companyId: C, name: 'General' } }))!;
@@ -196,7 +201,38 @@ async function main() {
     const used = Number(float!.spentAmount) + Number(float!.returnedAmount);
     check('only one of spend / settle took the money', [sp.status, se.status].filter(s => s === 200 || s === 201).length === 1 && used <= 100, `spend ${sp.status} settle ${se.status} used ${used}`);
 
-    console.log('11. Two syncs in a row change nothing; the books balance');
+    console.log('12. Cost is captured when the sale or stock movement is written, before any sync');
+    const cons2 = await prisma.consumable.create({ data: { companyId: C, name: 'Verify Ice', costPrice: 40, unitPrice: 100, stockQty: 5 } as any });
+    await sync();
+    const cogsBefore = await bal('COGS'), usedBefore = await bal('STOCK_USED');
+    const saleRes = await fetch(`${API}/api/invoices`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-session-token': token },
+      body: JSON.stringify({ customerId: customer.id, customerName: customer.name, description: 'Ice sale', dueDate: '2026-12-31', lines: [{ consumableId: cons2.id, quantity: 1, unitPrice: 100 }] }) });
+    const sale = await saleRes.json() as any;
+    const useRes = await fetch(`${API}/api/consumables/${cons2.id}/use`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-session-token': token }, body: JSON.stringify({ quantity: 1, notes: 'Used at the office' }) });
+    // The catalogue cost changes before the books have synced either movement.
+    await prisma.consumable.update({ where: { id: cons2.id }, data: { costPrice: 60 } });
+    const line = await prisma.invoiceLineItem.findFirst({ where: { invoiceId: sale.id, consumableId: cons2.id } });
+    const useLog = await prisma.consumableLog.findFirst({ where: { consumableId: cons2.id, action: 'use', notes: 'Used at the office' } });
+    check('sale accepted and its line already carries the cost (40)', saleRes.status === 201 && Number(line?.costSnapshot) === 40, `${saleRes.status} ${line?.costSnapshot}`);
+    check('stock use accepted and already carries the cost (40)', useRes.status === 200 && Number(useLog?.unitCost) === 40, `${useRes.status} ${useLog?.unitCost}`);
+    await sync();
+    check('cost of sales rose by 40, not 60', (await bal('COGS')) - cogsBefore === 40, `+${(await bal('COGS')) - cogsBefore}`);
+    check('consumables used rose by 40, not 60', (await bal('STOCK_USED')) - usedBefore === 40, `+${(await bal('STOCK_USED')) - usedBefore}`);
+
+    console.log('13. A period cannot be closed while records are unposted');
+    await prisma.invoice.update({ where: { id: inv.id }, data: { amount: 105 } });
+    await sync();
+    const closeBad = await http('PUT', '/period-lock', { lockedUntil: '2026-11-25' });
+    check('closing is refused while a record is unposted', closeBad.status === 409, `${closeBad.status} ${JSON.stringify(closeBad.body)}`);
+    check('…and the lock was not saved', !(await prisma.company.findUnique({ where: { id: C } }))?.booksLockedUntil);
+    await prisma.invoice.update({ where: { id: inv.id }, data: { amount: 100 } });
+    const closeOk = await http('PUT', '/period-lock', { lockedUntil: '2026-11-25' });
+    check('once corrected, it closes', closeOk.status === 200, `${closeOk.status} ${JSON.stringify(closeOk.body)}`);
+    const lateJ = await http('POST', '/journal', { date: '2026-11-20', memo: 'into a closed period', lines: [{ accountId: id('BANK'), debit: 1 }, { accountId: id('OPENING'), credit: 1 }] });
+    check('posting into the closed period is refused', lateJ.status === 409, String(lateJ.status));
+    await http('PUT', '/period-lock', { lockedUntil: null });
+
+    console.log('14. Two syncs in a row change nothing; the books balance');
     await sync();
     const again = await sync();
     check('second sync posts nothing', again.posted === 0 && again.corrected === 0 && again.reversed === 0, JSON.stringify(again));

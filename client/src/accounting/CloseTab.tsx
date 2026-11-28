@@ -86,13 +86,14 @@ export default function CloseTab({ api, canManage }: { api: AcctApi; canManage: 
         {canManage ? (
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-44"><Field label="Close up to and including"><input type="date" value={until} onChange={e => setUntil(e.target.value)} className={inputCls} /></Field></div>
-            <Btn kind="primary" disabled={!until} onClick={() => {
-              if (!clean && !confirm('There are unresolved items above. Close the period anyway?')) return;
+            <Btn kind="primary" disabled={!until || !!ex?.ledger.length} onClick={() => {
+              if (ex?.receivables.length && !confirm('Some receivables still differ from the invoice register. Close the period anyway?')) return;
               run(() => api('/period-lock', { method: 'PUT', body: { lockedUntil: until } }), `Books closed up to ${until}.`);
             }}><Lock size={12} /> Close</Btn>
             {lock?.lockedUntil && <Btn onClick={() => { if (confirm('Reopen the books? Postings into the closed period become possible again.')) run(() => api('/period-lock', { method: 'PUT', body: { lockedUntil: null } }), 'Books reopened.'); }}><Unlock size={12} /> Reopen</Btn>}
           </div>
         ) : <p className="text-xs text-slate-400">Only someone who manages the books can close a period.</p>}
+        {canManage && !!ex?.ledger.length && <p className="mt-2 text-[12px] font-bold text-amber-600">A period cannot be closed while records are not posted: correct the ones listed above first.</p>}
       </Card>
     </div>
   );

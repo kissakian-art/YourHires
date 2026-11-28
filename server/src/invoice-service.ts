@@ -170,6 +170,25 @@ export interface CreateInvoiceInput {
 }
 
 /**
+ * Values consumable lines at what the stock costs at the moment of the sale
+ * (base units × cost price), written with the line itself. The books post the
+ * cost of sale from this, so a later change to the catalogue cost or package
+ * size can never re-price a sale already made.
+ */
+async function withCostSnapshots<T extends { itemType: string; consumableId?: number | null; quantity: any; unitOfMeasureId?: number | null }>(db: Db, lines: T[]): Promise<T[]> {
+  const ids = [...new Set(lines.filter(l => l.itemType === 'consumable' && l.consumableId).map(l => l.consumableId!))];
+  if (!ids.length) return lines;
+  const cons = new Map((await db.consumable.findMany({ where: { id: { in: ids } }, select: { id: true, costPrice: true, packageUnitId: true, unitRatio: true } })).map(c => [c.id, c]));
+  return lines.map(l => {
+    const c = l.itemType === 'consumable' && l.consumableId ? cons.get(l.consumableId) : null;
+    if (!c) return l;
+    const qty = Number(l.quantity) || 0;
+    const base = l.unitOfMeasureId && c.packageUnitId && l.unitOfMeasureId === c.packageUnitId ? qty * (c.unitRatio || 1) : qty;
+    return { ...l, costSnapshot: Math.round(base * Number(c.costPrice) * 100) / 100 };
+  });
+}
+
+/**
  * Creates an invoice and its lines in one transaction, with the header totals
  * derived from the lines rather than passed in — so a header can never claim a
  * figure its lines don't add up to.
@@ -204,7 +223,7 @@ export async function createInvoice(
       description: input.description,
       notes: input.notes ?? null,
       terms: input.terms ?? null,
-      lineItems: { create: lines },
+      lineItems: { create: await withCostSnapshots(prisma, lines) },
     },
     include: { lineItems: true },
   });
@@ -270,7 +289,7 @@ export async function upsertPenaltyInvoice(
           dueDate: params.dueDate,
           status: 'Unpaid',
           description: `${params.description} (additional)`,
-          lineItems: { create: sup.lines },
+          lineItems: { create: await withCostSnapshots(prisma, sup.lines) },
         },
         include: { lineItems: true },
       });
@@ -290,7 +309,7 @@ export async function upsertPenaltyInvoice(
           currency: ctx.currency,
           invoiceType: 'PENALTY',
           status: 'Unpaid',
-          lineItems: { create: lines },
+          lineItems: { create: await withCostSnapshots(tx, lines) },
         },
         include: { lineItems: true },
       });
@@ -312,7 +331,7 @@ export async function upsertPenaltyInvoice(
       dueDate: params.dueDate,
       status: 'Unpaid',
       description: params.description,
-      lineItems: { create: lines },
+      lineItems: { create: await withCostSnapshots(prisma, lines) },
     },
     include: { lineItems: true },
   });
