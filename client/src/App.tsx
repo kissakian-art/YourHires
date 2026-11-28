@@ -60,6 +60,8 @@ import {
   type Invoice, type CreditNote, type InvoiceLine,
 } from './efris-types';
 import SearchableUnitSelect from './SearchableUnitSelect';
+import CustomerFormModal, { type CustomerRecord } from './CustomerFormModal';
+import { Pencil } from 'lucide-react';
 
 // Attribute API mutations to the signed-in user for the server-side audit trail.
 // The app has no auth-session middleware, so we tag every /api/ request with an
@@ -218,6 +220,7 @@ interface Booking {
   bookingNumber: string;
   customerName: string;
   contactInfo: string;
+  siteAddress?: string | null;
   bookingType: 'customer' | 'function';
   scheduledPickupDate: string;
   scheduledReturnDate: string;
@@ -257,6 +260,7 @@ interface RentalOrder {
   id: number;
   companyOrderNumber: string;
   customerName: string;
+  siteAddress?: string | null;
   checkoutDate: string;
   expectedReturnDate: string;
   actualReturnDate?: string;
@@ -272,10 +276,7 @@ interface RentalOrder {
 // Invoice and CreditNote now live in efris-types.ts — they carry line items, a
 // tax breakdown and the URA fiscal fields, and are shared with the panels.
 
-interface Customer {
-  id: number;
-  name: string;
-  contactInfo: string;
+interface Customer extends CustomerRecord {
   isOnWatchList: boolean;
   watchListReason?: string;
   _count?: { rentalOrders: number; bookings: number };
@@ -771,8 +772,8 @@ function App() {
 
   // Customer module state
   const [showCustomerModal, setShowCustomerModal] = useState(false);
-  const [newCustName, setNewCustName] = useState('');
-  const [newCustContact, setNewCustContact] = useState('');
+  // The customer being edited in the customer form (null = adding a new one).
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [custSearch, setCustSearch] = useState('');
   const [watchlistFilter, setWatchlistFilter] = useState<'all' | 'watchlisted' | 'clear'>('all');
   const [customerHistoryId, setCustomerHistoryId] = useState<number | null>(null);
@@ -1082,8 +1083,8 @@ function App() {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
   // A customer's TIN turns their invoices into B2B ones at URA.
-  const [newCustTin, setNewCustTin] = useState('');
   const [newContactInfo, setNewContactInfo] = useState('');
+  const [newSiteAddress, setNewSiteAddress] = useState('');
   const [newBookingType, setNewBookingType] = useState<'customer' | 'function'>('customer');
   const [newPickupDate, setNewPickupDate] = useState('');
   const [newReturnDate, setNewReturnDate] = useState('');
@@ -1566,6 +1567,7 @@ function App() {
           companyId: selectedCompanyId,
           customerName: newCustomerName,
           contactInfo: newContactInfo,
+          siteAddress: newSiteAddress,
           bookingType: newBookingType,
           scheduledPickupDate: newPickupDate,
           scheduledReturnDate: newReturnDate,
@@ -1584,6 +1586,7 @@ function App() {
       // Reset Form
       setNewCustomerName('');
       setNewContactInfo('');
+      setNewSiteAddress('');
       setNewBookingType('customer');
       setNewPickupDate('');
       setNewReturnDate('');
@@ -2426,23 +2429,6 @@ function App() {
   };
 
   // ── CUSTOMER HANDLERS ──────────────────────────────────────────────────
-  const handleCreateCustomer = async () => {
-    if (!newCustName) { alert('Customer name is required.'); return; }
-    try {
-      const res = await fetch(`${API_URL}/api/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companyId: selectedCompanyId, name: newCustName, contactInfo: newCustContact, taxId: newCustTin })
-      });
-      if (!res.ok) throw new Error((await res.json()).error);
-      await fetchAllData();
-      setNewCustName('');
-      setNewCustContact('');
-      setNewCustTin('');
-      setShowCustomerModal(false);
-    } catch (err: any) { alert(err.message); }
-  };
-
   const handleToggleWatchlist = async (customer: Customer) => {
     const newState = !customer.isOnWatchList;
     const reason = newState ? prompt('Enter watchlist reason (optional):') ?? '' : '';
@@ -5770,7 +5756,7 @@ function App() {
                                 )}
                               </div>
                             </td>
-                            <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{order.customerName}</td>
+                            <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{order.customerName}{order.siteAddress && <span className="block text-[11px] font-normal text-slate-400">At: {order.siteAddress}</span>}</td>
                             <td className="p-4 font-mono text-xs">{order.checkoutDate}</td>
                             <td className={`p-4 font-mono text-xs ${isOverdue ? 'text-red-500 font-bold' : ''}`}>{order.expectedReturnDate}</td>
                             <td className="p-4 text-right font-mono text-xs">{companyCurrency} {Number(order.estimatedTotal).toLocaleString()}</td>
@@ -5918,18 +5904,15 @@ function App() {
           {/* TAB 4: INVOICES */}
           {activeTab === 'invoices' && (
             <div className="space-y-6">
-              <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
+              <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-x-auto">
+                <table className="w-full min-w-[960px] text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
-                      <th className="p-4">Invoice #</th>
+                      <th className="p-4 whitespace-nowrap">Invoice</th>
                       <th className="p-4">Customer</th>
                       <th className="p-4">Details</th>
-                      <th className="p-4">Due Date</th>
-                      <th className="p-4 text-right">Net</th>
-                      <th className="p-4 text-right">Tax</th>
-                      <th className="p-4 text-right">Total</th>
-                      <th className="p-4 text-right">Balance</th>
+                      <th className="p-4 text-right whitespace-nowrap">Amount</th>
+                      <th className="p-4 text-right whitespace-nowrap">Balance</th>
                       <th className="p-4 text-center">Status</th>
                       <th className="p-4 text-right">Actions</th>
                     </tr>
@@ -5940,127 +5923,132 @@ function App() {
                       const expanded = expandedInvoiceId === inv.id;
                       const balance = inv.balanceDue ?? (Number(inv.amount) - Number(inv.amountPaid || 0));
                       const sym = inv.currency || bizSettings.currency;
+                      const dueDate = String(inv.dueDate).split('T')[0];
+                      const overdue = balance > 0 && inv.status !== 'Credited' && dueDate < new Date().toISOString().slice(0, 10);
+                      const actionBtn = 'px-2.5 py-1 text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer whitespace-nowrap disabled:opacity-50';
+                      const plainBtn = `${actionBtn} bg-neo shadow-neo-outset hover:shadow-neo-inset-sm`;
                       return (
                         <Fragment key={inv.id}>
-                          <tr className="hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
-                            <td className="p-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                              {lines.length > 0 && (
-                                <button
-                                  onClick={() => setExpandedInvoiceId(expanded ? null : inv.id)}
-                                  className="mr-1.5 text-slate-400 hover:text-orange-600 cursor-pointer align-middle"
-                                  title={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
-                                >
-                                  {expanded ? <ChevronDown size={12} className="inline" /> : <ChevronRight size={12} className="inline" />}
-                                </button>
-                              )}
-                              {inv.referenceNumber}
+                          <tr className="align-top hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
+                            <td className="p-4 whitespace-nowrap">
+                              <div className="flex items-start gap-1.5">
+                                {lines.length > 0 ? (
+                                  <button
+                                    onClick={() => setExpandedInvoiceId(expanded ? null : inv.id)}
+                                    className="mt-0.5 text-slate-400 hover:text-orange-600 cursor-pointer"
+                                    title={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
+                                    aria-label={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
+                                    aria-expanded={expanded}
+                                  >
+                                    {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                                  </button>
+                                ) : <span className="w-[13px]" />}
+                                <div>
+                                  <p className="font-mono font-bold text-slate-700 dark:text-slate-300">{inv.referenceNumber}</p>
+                                  <p className={`text-[11px] mt-0.5 ${overdue ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
+                                    Due {dueDate}{overdue ? ' · overdue' : ''}
+                                  </p>
+                                </div>
+                              </div>
                             </td>
-                            <td className="p-4 font-bold text-slate-800 dark:text-slate-200">
+                            <td className="p-4 font-bold text-slate-800 dark:text-slate-200 min-w-[140px]">
                               {inv.customerName}
                               {inv.customerTin && <span className="block text-[11px] text-slate-400 font-mono font-normal">TIN {inv.customerTin}</span>}
                             </td>
-                            <td className="p-4 text-slate-500">
-                              <p>{inv.description}</p>
+                            <td className="p-4 text-slate-500 min-w-[200px] max-w-[320px]">
+                              <p className="line-clamp-2" title={inv.description}>{inv.description}</p>
                               {inv.paymentMethod && Number(inv.amountPaid) > 0 && (
-                                <span className="text-[12px] text-green-600 dark:text-green-400 block mt-0.5 font-medium">
-                                  {fmtMoney(inv.amountPaid, sym)} via {inv.paymentMethod}{inv.paymentDate ? ` on ${inv.paymentDate.split('T')[0]}` : ''}
-                                </span>
+                                <p className="text-[11px] text-green-600 dark:text-green-400 mt-1 font-medium">
+                                  Paid {fmtMoney(inv.amountPaid, sym)} · {inv.paymentMethod}{inv.paymentDate ? ` · ${inv.paymentDate.split('T')[0]}` : ''}
+                                </p>
                               )}
                               {inv.efrisStatus === 'FAILED' && inv.efrisError && (
-                                <span className="text-[12px] text-red-500 block mt-0.5">URA rejected it: {inv.efrisError}</span>
+                                <p className="text-[11px] text-red-500 mt-1 line-clamp-2" title={inv.efrisError}>URA rejected it: {inv.efrisError}</p>
                               )}
                             </td>
-                            <td className="p-4 font-mono">{String(inv.dueDate).split('T')[0]}</td>
-                            <td className="p-4 text-right font-mono text-slate-500">{Number(inv.subtotal || 0).toLocaleString()}</td>
-                            <td className="p-4 text-right font-mono text-slate-500">{Number(inv.taxTotal || 0).toLocaleString()}</td>
-                            <td className="p-4 text-right font-mono font-bold text-slate-900 dark:text-white">
-                              {fmtMoney(inv.amount, sym)}
+                            <td className="p-4 text-right whitespace-nowrap">
+                              <p className="font-mono font-bold text-slate-900 dark:text-white">{fmtMoney(inv.amount, sym)}</p>
+                              <p className="font-mono text-[11px] text-slate-400 mt-0.5" title="Net + tax">
+                                {Number(inv.subtotal || 0).toLocaleString()} + {Number(inv.taxTotal || 0).toLocaleString()} tax
+                              </p>
                             </td>
-                            <td className="p-4 text-right font-mono font-bold text-slate-600 dark:text-slate-400">
+                            <td className={`p-4 text-right font-mono font-bold whitespace-nowrap ${balance > 0 ? (overdue ? 'text-red-500' : 'text-slate-700 dark:text-slate-300') : 'text-slate-400'}`}>
                               {balance > 0 ? Number(balance).toLocaleString() : '—'}
                             </td>
-                            <td className="p-4 text-center space-y-1">
-                              <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full block ${
-                                inv.status === 'Paid' ? 'text-green-600 bg-green-500/10' :
-                                inv.status === 'Credited' ? 'text-slate-500 bg-slate-500/10' :
-                                inv.status === 'Part Paid' ? 'text-amber-600 bg-amber-500/10' :
-                                'text-red-500 bg-red-500/10'
-                              }`}>
-                                {inv.status}
-                              </span>
-                              {inv.efrisFDN && (
-                                <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-orange-600 bg-orange-500/10 block" title={`FDN ${inv.efrisFDN}`}>
-                                  {inv.efrisInvoiceKind === '2' ? 'URA receipt' : 'Fiscalized'}
+                            <td className="p-4">
+                              <div className="flex flex-col items-center gap-1">
+                                <span className={`text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full whitespace-nowrap ${
+                                  inv.status === 'Paid' ? 'text-green-600 bg-green-500/10' :
+                                  inv.status === 'Credited' ? 'text-slate-500 bg-slate-500/10' :
+                                  inv.status === 'Part Paid' ? 'text-amber-600 bg-amber-500/10' :
+                                  'text-red-500 bg-red-500/10'
+                                }`}>
+                                  {inv.status}
                                 </span>
-                              )}
-                              {!inv.efrisFDN && inv.efrisStatus === 'UNCERTAIN' && (
-                                <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-full text-amber-600 bg-amber-500/10 block" title={inv.efrisError || ''}>
-                                  URA: no answer
-                                </span>
-                              )}
+                                {inv.efrisFDN && (
+                                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap text-orange-600 bg-orange-500/10" title={`FDN ${inv.efrisFDN}`}>
+                                    {inv.efrisInvoiceKind === '2' ? 'URA receipt' : 'Fiscalized'}
+                                  </span>
+                                )}
+                                {!inv.efrisFDN && inv.efrisStatus === 'UNCERTAIN' && (
+                                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap text-amber-600 bg-amber-500/10" title={inv.efrisError || ''}>
+                                    URA: no answer
+                                  </span>
+                                )}
+                              </div>
                             </td>
-                            <td className="p-4 text-right space-x-2 whitespace-nowrap">
-                              <button
-                                onClick={() => setActiveInvoiceToPrint(inv)}
-                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-slate-600 dark:text-slate-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
-                              >
-                                Print
-                              </button>
-                              <button
-                                onClick={() => openServerPdf(`/api/invoices/${inv.id}/pdf`)}
-                                className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-orange-600 dark:text-orange-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
-                              >
-                                PDF
-                              </button>
-                              {efrisConfig.enabled && efrisConfig.configured && (
-                                <button
-                                  onClick={() => fiscalizeInvoice(inv)}
-                                  disabled={fiscalizingId === inv.id}
-                                  className={`px-2.5 py-1 text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50 ${
-                                    inv.efrisFDN
-                                      ? 'bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-orange-600 dark:text-orange-400'
-                                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                  }`}
-                                  title={inv.efrisFDN ? 'View the URA fiscal invoice' : 'Report this invoice to URA'}
-                                >
-                                  {fiscalizingId === inv.id ? 'Sending…' : inv.efrisFDN ? 'Fiscal Invoice' : 'Fiscalize'}
-                                </button>
-                              )}
-                              {inv.efrisFDN && inv.status !== 'Credited' && efrisConfig.enabled && efrisConfig.configured && (
-                                <button
-                                  onClick={() => cancelAtUra(inv)}
-                                  disabled={fiscalizingId === inv.id}
-                                  className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-red-600 dark:text-red-400 rounded-lg active-shrink transition-all cursor-pointer disabled:opacity-50"
-                                  title="Cancel this fiscal document at URA with a full credit note"
-                                >
-                                  Cancel at URA
-                                </button>
-                              )}
-                              {inv.status !== 'Paid' && inv.status !== 'Credited' && (
-                                <>
+                            <td className="p-4">
+                              <div className="flex flex-wrap justify-end gap-1.5 min-w-[150px] max-w-[230px] ml-auto">
+                                {inv.status !== 'Paid' && inv.status !== 'Credited' && (
                                   <button
                                     onClick={() => {
                                       setPayInvoiceId(inv.id);
                                       setPayInvoiceDate(new Date().toISOString().split('T')[0]);
                                       setShowPayInvoiceModal(true);
                                     }}
-                                    className="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-[12px] font-bold text-white rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                    className={`${actionBtn} bg-orange-600 hover:bg-orange-700 text-white`}
                                   >
                                     Record Pay
                                   </button>
+                                )}
+                                <button onClick={() => setActiveInvoiceToPrint(inv)} className={`${plainBtn} text-slate-600 dark:text-slate-400`}>
+                                  Print
+                                </button>
+                                <button onClick={() => openServerPdf(`/api/invoices/${inv.id}/pdf`)} className={`${plainBtn} text-orange-600 dark:text-orange-400`}>
+                                  PDF
+                                </button>
+                                {efrisConfig.enabled && efrisConfig.configured && (
                                   <button
-                                    onClick={() => handleIssueCreditNote(inv)}
-                                    className="px-2.5 py-1 bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold text-amber-600 dark:text-amber-400 rounded-lg active-shrink transition-all cursor-pointer font-medium"
+                                    onClick={() => fiscalizeInvoice(inv)}
+                                    disabled={fiscalizingId === inv.id}
+                                    className={inv.efrisFDN ? `${plainBtn} text-orange-600 dark:text-orange-400` : `${actionBtn} bg-emerald-600 hover:bg-emerald-700 text-white`}
+                                    title={inv.efrisFDN ? 'View the URA fiscal invoice' : 'Report this invoice to URA'}
                                   >
+                                    {fiscalizingId === inv.id ? 'Sending…' : inv.efrisFDN ? 'Fiscal Invoice' : 'Fiscalize'}
+                                  </button>
+                                )}
+                                {inv.status !== 'Paid' && inv.status !== 'Credited' && (
+                                  <button onClick={() => handleIssueCreditNote(inv)} className={`${plainBtn} text-amber-600 dark:text-amber-400`}>
                                     Credit Memo
                                   </button>
-                                </>
-                              )}
+                                )}
+                                {inv.efrisFDN && inv.status !== 'Credited' && efrisConfig.enabled && efrisConfig.configured && (
+                                  <button
+                                    onClick={() => cancelAtUra(inv)}
+                                    disabled={fiscalizingId === inv.id}
+                                    className={`${plainBtn} text-red-600 dark:text-red-400`}
+                                    title="Cancel this fiscal document at URA with a full credit note"
+                                  >
+                                    Cancel at URA
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                           {expanded && (
                             <tr className="bg-slate-200/5 dark:bg-slate-800/10">
-                              <td colSpan={10} className="px-8 py-4">
+                              <td colSpan={7} className="px-8 py-4">
+                                <div className="overflow-x-auto">
                                 <table className="w-full text-left">
                                   <thead>
                                     <tr className="text-[11px] uppercase font-black text-slate-500 border-b border-slate-200/10">
@@ -6090,6 +6078,7 @@ function App() {
                                     ))}
                                   </tbody>
                                 </table>
+                                </div>
                               </td>
                             </tr>
                           )}
@@ -6253,7 +6242,7 @@ function App() {
                     Export CSV
                   </button>
                   <button
-                    onClick={() => setShowCustomerModal(true)}
+                    onClick={() => { setEditingCustomer(null); setShowCustomerModal(true); }}
                     className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all cursor-pointer font-medium"
                   >
                     <Plus size={14} />
@@ -6289,9 +6278,10 @@ function App() {
                   <tbody>
                     {customers
                       .filter(c => {
+                        const q = custSearch.toLowerCase();
                         const matchSearch = custSearch === '' ||
-                          c.name.toLowerCase().includes(custSearch.toLowerCase()) ||
-                          c.contactInfo.toLowerCase().includes(custSearch.toLowerCase());
+                          [c.name, c.contactInfo, c.phone, c.phoneAlt, c.email, c.idNumber, c.district, c.contactPerson]
+                            .some(x => (x || '').toLowerCase().includes(q));
                         const matchFilter =
                           watchlistFilter === 'all' ||
                           (watchlistFilter === 'watchlisted' && c.isOnWatchList) ||
@@ -6315,8 +6305,15 @@ function App() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-xs text-slate-500 max-w-[180px] truncate">
-                            {customer.contactInfo || '—'}
+                          <td className="px-4 py-3 text-xs text-slate-500 max-w-[220px]">
+                            {customer.phone || customer.email || customer.district ? (
+                              <div className="space-y-0.5">
+                                {customer.phone && <p className="text-slate-700 dark:text-slate-300 font-medium truncate">{customer.phone}</p>}
+                                {(customer.email || customer.district) && <p className="truncate">{[customer.email, customer.district].filter(Boolean).join(' · ')}</p>}
+                              </div>
+                            ) : (
+                              <p className="truncate">{customer.contactInfo || '—'}</p>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-center">
                             <span className="bg-neo shadow-neo-inset-sm text-xs font-mono font-bold text-slate-700 dark:text-slate-300 px-2 py-1 rounded-lg">
@@ -6339,6 +6336,14 @@ function App() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center space-x-2">
+                              <button
+                                onClick={() => { setEditingCustomer(customer); setShowCustomerModal(true); }}
+                                title="Edit customer details"
+                                aria-label={`Edit ${customer.name}`}
+                                className="p-1.5 rounded-lg bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 hover:text-orange-600 transition-all active-shrink"
+                              >
+                                <Pencil size={13} />
+                              </button>
                               <button
                                 onClick={() => handleViewCustomerHistory(customer.id)}
                                 title="View rental history"
@@ -12925,73 +12930,15 @@ function App() {
         </div>
       )}
 
-      {/* CREATE CUSTOMER MODAL */}
+      {/* CUSTOMER FORM (add or edit) */}
       {showCustomerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-neo shadow-neo-outset rounded-2xl p-6 w-full max-w-md space-y-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-black text-slate-800 dark:text-white">New Customer</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Add a customer to the register</p>
-              </div>
-              <button
-                onClick={() => setShowCustomerModal(false)}
-                className="p-2 rounded-xl bg-neo shadow-neo-outset-sm hover:shadow-neo-inset-sm text-slate-500 active-shrink"
-              >
-                <X size={14} />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[12px] uppercase font-bold text-slate-500 block">Full Name *</label>
-                <input
-                  type="text"
-                  value={newCustName}
-                  onChange={e => setNewCustName(e.target.value)}
-                  placeholder="E.g. John Ssekandi"
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Info</label>
-                <input
-                  type="text"
-                  value={newCustContact}
-                  onChange={e => setNewCustContact(e.target.value)}
-                  placeholder="Phone, email, address…"
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] uppercase font-bold text-slate-500 block">TIN</label>
-                <input
-                  type="text"
-                  value={newCustTin}
-                  onChange={e => setNewCustTin(e.target.value)}
-                  placeholder="For businesses — leave blank for individuals"
-                  className="w-full bg-neo shadow-neo-inset-sm border-none p-2.5 rounded-xl text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
-                />
-                {efrisConfig.enabled && <p className="text-[11px] text-slate-400">With a TIN their invoices go to URA as B2B; without one, as B2C.</p>}
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-4">
-              <button
-                onClick={() => setShowCustomerModal(false)}
-                className="px-4 py-2 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-xs font-bold text-slate-600 dark:text-slate-400 active-shrink cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleCreateCustomer}
-                className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-5 py-2 rounded-xl shadow-lg hover:shadow-orange-500/25 active-shrink cursor-pointer"
-              >
-                Add Customer
-              </button>
-            </div>
-          </div>
-        </div>
+        <CustomerFormModal
+          apiUrl={API_URL}
+          customer={editingCustomer}
+          efrisEnabled={!!efrisConfig.enabled}
+          onClose={() => { setShowCustomerModal(false); setEditingCustomer(null); }}
+          onSaved={fetchAllData}
+        />
       )}
 
       {/* NEW BOOKING MODAL — wide centred two-column layout */}
@@ -13039,6 +12986,18 @@ function App() {
                       value={newContactInfo}
                       onChange={(e) => setNewContactInfo(e.target.value)}
                       placeholder="Email or phone number"
+                      className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Site / Delivery Address</label>
+                    <input
+                      type="text"
+                      value={newSiteAddress}
+                      onChange={(e) => setNewSiteAddress(e.target.value)}
+                      placeholder="Where the equipment will be used, e.g. Speke Resort, Munyonyo"
+                      maxLength={255}
                       className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
                     />
                   </div>
@@ -13593,6 +13552,7 @@ function App() {
                   <p className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">Issued To</p>
                   <h4 className="font-extrabold text-slate-800 mt-1">{activeBookingToPrint.customerName}</h4>
                   <p className="text-slate-500">Contact: {activeBookingToPrint.contactInfo || 'N/A'}</p>
+                  {activeBookingToPrint.siteAddress && <p className="text-slate-500">Site: {activeBookingToPrint.siteAddress}</p>}
                 </div>
                 <div className="text-right space-y-1">
                   <div className="flex justify-between">

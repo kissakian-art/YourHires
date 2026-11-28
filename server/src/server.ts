@@ -357,6 +357,8 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   { method: 'POST',   re: /^\/api\/customers$/,                      module: 'customers',   action: 'create' },
   { method: 'PATCH',  re: /^\/api\/customers\/\d+$/,                  module: 'customers',   action: 'edit'   },
   { method: 'PATCH',  re: /^\/api\/customers\/\d+\/watchlist$/,      module: 'customers',   action: 'edit'   },
+  { method: 'POST',   re: /^\/api\/customers\/\d+\/documents$/,      module: 'customers',   action: 'edit'   },
+  { method: 'DELETE', re: /^\/api\/customers\/\d+\/documents\/\d+$/, module: 'customers',   action: 'edit'   },
   { method: 'POST',   re: /^\/api\/import\/customers$/,              module: 'customers',   action: 'create' },
   // Customer ledgers (financial)
   { method: 'GET',    re: /^\/api\/customer-accounts(\/|$)/,         module: 'ledgers',     action: 'view'   },
@@ -2855,7 +2857,8 @@ app.get('/api/customers', async (req, res) => {
     const list = await prisma.customer.findMany({
       where: { companyId },
       include: {
-        _count: { select: { rentalOrders: true, bookings: true } }
+        _count: { select: { rentalOrders: true, bookings: true } },
+        documents: { select: { id: true, fileName: true, mimeType: true, size: true, createdAt: true } },
       },
       orderBy: { id: 'desc' }
     });
@@ -2866,21 +2869,57 @@ app.get('/api/customers', async (req, res) => {
 });
 
 // 2c. Create customer
-app.post('/api/customers', async (req, res) => {
-  const { companyId, name, contactInfo, taxId } = req.body;
-  if (!companyId || !name) {
-    return res.status(400).json({ error: 'companyId and name are required.' });
+// The customer's details as sent by the form, trimmed and checked. With
+// `partial`, only the fields present are returned (for an update).
+const CUSTOMER_TEXT_FIELDS: [key: string, max: number][] = [
+  ['contactPerson', 150], ['phone', 40], ['phoneAlt', 40], ['email', 150], ['district', 100], ['address', 255],
+  ['idNumber', 50], ['guarantorName', 150], ['guarantorPhone', 40], ['guarantorRelation', 60],
+];
+const ID_TYPES = ['NIN', 'PASSPORT', 'DRIVING_PERMIT'];
+function customerFields(body: any, partial: boolean): Record<string, any> {
+  const data: Record<string, any> = {};
+  const has = (k: string) => body[k] !== undefined;
+  const text = (v: any) => (v == null ? '' : String(v)).trim();
+  if (!partial || has('name')) {
+    const name = text(body.name);
+    if (!name) throw new WorkflowError('The customer name is required.');
+    data.name = name.slice(0, 255);
   }
+  if (!partial || has('customerType')) {
+    const t = text(body.customerType).toUpperCase() || 'INDIVIDUAL';
+    if (t !== 'INDIVIDUAL' && t !== 'BUSINESS') throw new WorkflowError('Customer type must be Individual or Business.');
+    data.customerType = t;
+  }
+  for (const [k, max] of CUSTOMER_TEXT_FIELDS) {
+    if (!partial || has(k)) {
+      const v = text(body[k]);
+      if (v.length > max) throw new WorkflowError(`${k} is too long (at most ${max} characters).`);
+      data[k] = v || null;
+    }
+  }
+  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) throw new WorkflowError('The email address is not valid.');
+  for (const k of ['phone', 'phoneAlt', 'guarantorPhone']) {
+    if (data[k] && !/^[+\d][\d\s()-]{6,}$/.test(data[k])) throw new WorkflowError('A phone number should contain digits only (with an optional + at the start).');
+  }
+  if (!partial || has('idType')) {
+    const t = text(body.idType).toUpperCase();
+    if (t && !ID_TYPES.includes(t)) throw new WorkflowError('ID type must be National ID, Passport or Driving permit.');
+    data.idType = t || null;
+  }
+  if (!partial || has('notes')) data.notes = text(body.notes) || null;
+  // A TIN turns this customer's invoices into B2B ones at URA.
+  if (!partial || has('taxId')) data.taxId = text(body.taxId) || null;
+  if (!partial || has('contactInfo')) data.contactInfo = text(body.contactInfo);
+  return data;
+}
+
+app.post('/api/customers', async (req, res) => {
+  const companyId = getCompanyId(req);
+  let fields: Record<string, any>;
+  try { fields = customerFields(req.body || {}, false); } catch (err: any) { return res.status(400).json({ error: err.message }); }
   try {
     const customer = await prisma.customer.create({
-      data: {
-        companyId: parseInt(companyId),
-        name,
-        contactInfo: contactInfo || '',
-        isOnWatchList: false,
-        // A TIN turns this customer's invoices into B2B ones at URA.
-        taxId: taxId?.trim() || null
-      }
+      data: { ...fields, companyId, contactInfo: fields.contactInfo || '', isOnWatchList: false } as any,
     });
     audit(req, 'CREATE', 'Customer', customer.id, customer.name, `Customer created: ${customer.name}.`);
     res.status(201).json(customer);
@@ -2895,15 +2934,13 @@ app.post('/api/customers', async (req, res) => {
 app.patch('/api/customers/:id', async (req, res) => {
   const companyId = getCompanyId(req);
   const id = parseInt(req.params.id);
-  const { name, contactInfo, taxId } = req.body;
+  const { taxId } = req.body || {};
   try {
     const existing = await prisma.customer.findFirst({ where: { id, companyId } });
     if (!existing) return res.status(404).json({ error: 'Customer not found.' });
 
-    const data: any = {};
-    if (name !== undefined) data.name = name;
-    if (contactInfo !== undefined) data.contactInfo = contactInfo || '';
-    if (taxId !== undefined) data.taxId = taxId?.trim() || null;
+    let data: any;
+    try { data = customerFields(req.body || {}, true); } catch (err: any) { return res.status(400).json({ error: err.message }); }
 
     const updated = await prisma.customer.update({ where: { id }, data });
     audit(req, 'UPDATE', 'Customer', id, updated.name,
@@ -2928,6 +2965,50 @@ app.patch('/api/customers/:id/watchlist', async (req, res) => {
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
+});
+
+// ID scans and other documents kept on a customer's file.
+const CUSTOMER_DOC_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const CUSTOMER_DOC_MAX = 5 * 1024 * 1024;
+app.post('/api/customers/:id/documents', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const customerId = parseInt(req.params.id);
+  try {
+    const customer = await prisma.customer.findFirst({ where: { id: customerId, companyId }, select: { id: true, name: true } });
+    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+    const { fileName, mimeType, data } = req.body || {};
+    if (!CUSTOMER_DOC_TYPES.includes(mimeType)) return res.status(400).json({ error: 'Attach a photo (JPG, PNG, WebP) or a PDF.' });
+    const b64 = String(data || '').replace(/^data:[^,]*,/, '');
+    const size = Math.floor(b64.length * 3 / 4);
+    if (!b64 || size > CUSTOMER_DOC_MAX) return res.status(400).json({ error: 'The file must be under 5 MB.' });
+    const doc = await prisma.customerDocument.create({
+      data: { companyId, customerId, fileName: String(fileName || 'document').slice(0, 150), mimeType, size, data: b64, createdBy: getActor(req) },
+      select: { id: true, fileName: true, mimeType: true, size: true, createdAt: true },
+    });
+    audit(req, 'CREATE', 'Customer', customerId, customer.name, `Document attached: ${doc.fileName}.`);
+    res.status(201).json(doc);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/customers/:id/documents/:docId', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const doc = await prisma.customerDocument.findFirst({ where: { id: parseInt(req.params.docId), customerId: parseInt(req.params.id), companyId } });
+  if (!doc) return res.status(404).json({ error: 'Document not found.' });
+  res.setHeader('Content-Type', doc.mimeType);
+  res.setHeader('Content-Disposition', `inline; filename="${doc.fileName.replace(/["\r\n]/g, '')}"`);
+  res.send(Buffer.from(doc.data, 'base64'));
+});
+
+app.delete('/api/customers/:id/documents/:docId', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const customerId = parseInt(req.params.id);
+  const doc = await prisma.customerDocument.findFirst({ where: { id: parseInt(req.params.docId), customerId, companyId }, select: { id: true, fileName: true } });
+  if (!doc) return res.status(404).json({ error: 'Document not found.' });
+  await prisma.customerDocument.delete({ where: { id: doc.id } });
+  audit(req, 'DELETE', 'Customer', customerId, doc.fileName, `Document removed: ${doc.fileName}.`);
+  res.json({ ok: true });
 });
 
 // 2e. Get full rental history for a customer
@@ -5869,6 +5950,7 @@ app.post('/api/bookings', async (req, res) => {
           customerId: customer.id,
           customerName,
           contactInfo,
+          siteAddress: String(req.body?.siteAddress || '').trim().slice(0, 255) || null,
           bookingType,
           scheduledPickupDate: pickup,
           scheduledReturnDate: returnD,
@@ -6068,6 +6150,7 @@ app.post('/api/bookings/:id/dispatch', async (req, res) => {
           companyId,
           customerId: customer.id,
           customerName: booking.customerName,
+          siteAddress: booking.siteAddress,
           checkoutDate: now,
           expectedReturnDate: booking.scheduledReturnDate || now,
           status: saleOnly ? 'Returned' : 'Active',

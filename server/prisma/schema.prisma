@@ -260,6 +260,24 @@ model Customer {
   watchListReason String?          @map("watch_list_reason") @db.Text
   // TIN -- when set, EFRIS invoices for this customer use buyer_type "0" (B2B).
   taxId           String?          @map("tax_id") @db.VarChar(50)
+  // INDIVIDUAL or BUSINESS. A business has a contact person and usually a TIN;
+  // an individual is identified by an ID document.
+  customerType      String         @default("INDIVIDUAL") @map("customer_type") @db.VarChar(20)
+  contactPerson     String?        @map("contact_person") @db.VarChar(150)
+  phone             String?        @db.VarChar(40)
+  phoneAlt          String?        @map("phone_alt") @db.VarChar(40)
+  email             String?        @db.VarChar(150)
+  district          String?        @db.VarChar(100)
+  address           String?        @db.VarChar(255)
+  // NIN, PASSPORT or DRIVING_PERMIT.
+  idType            String?        @map("id_type") @db.VarChar(20)
+  idNumber          String?        @map("id_number") @db.VarChar(50)
+  // Who answers for the equipment if the customer cannot be reached.
+  guarantorName     String?        @map("guarantor_name") @db.VarChar(150)
+  guarantorPhone    String?        @map("guarantor_phone") @db.VarChar(40)
+  guarantorRelation String?        @map("guarantor_relation") @db.VarChar(60)
+  notes             String?        @db.Text
+  documents         CustomerDocument[]
   bookings        Booking[]
   invoices        Invoice[]
   creditNotes     CreditNote[]
@@ -267,6 +285,23 @@ model Customer {
   account         CustomerAccount?
 
   @@map("customers")
+}
+
+/// A scan or photo of a customer's ID (or another document kept on file).
+model CustomerDocument {
+  id         Int      @id @default(autoincrement())
+  companyId  Int      @map("company_id")
+  customerId Int      @map("customer_id")
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fileName   String   @map("file_name") @db.VarChar(150)
+  mimeType   String   @map("mime_type") @db.VarChar(80)
+  size       Int
+  data       String   @db.LongText // base64
+  createdBy  String?  @map("created_by") @db.VarChar(150)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([companyId, customerId])
+  @@map("customer_documents")
 }
 
 model Item {
@@ -348,6 +383,8 @@ model Booking {
   customer               Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
   customerName           String            @map("customer_name") @db.VarChar(255)
   contactInfo            String?           @map("contact_info") @db.Text
+  // Where the equipment will be used or delivered for this job.
+  siteAddress            String?           @map("site_address") @db.VarChar(255)
   bookingType            String            @map("booking_type") @db.VarChar(20)
   bookingDate            DateTime          @default(now()) @map("booking_date")
   scheduledPickupDate    DateTime?         @map("scheduled_pickup_date")
@@ -402,7 +439,9 @@ model RentalOrder {
   customerId                    Int              @map("customer_id")
   customer                      Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
   customerName                  String           @map("customer_name") @db.VarChar(255)
-  checkoutDate                  DateTime         @default(now()) @map("checkout_date")
+  // Where the equipment is being used (copied from the booking at dispatch).
+  siteAddress                   String?          @map("site_address") @db.VarChar(255)
+  checkoutDate                 DateTime         @default(now()) @map("checkout_date")
   expectedReturnDate            DateTime         @map("expected_return_date")
   estimatedTotal                Decimal          @default(0.00) @map("estimated_total") @db.Decimal(10, 2)
   actualReturnDate              DateTime?        @map("actual_return_date")
