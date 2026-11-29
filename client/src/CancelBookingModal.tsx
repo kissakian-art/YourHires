@@ -86,7 +86,7 @@ export default function CancelBookingModal({ apiUrl, companyId, booking: b, curr
         </div>
 
         <dl className="text-xs space-y-1">
-          <div className="flex justify-between"><dt className="text-slate-500">Deposit paid</dt><dd className="font-mono font-bold text-slate-800 dark:text-slate-200">{held > 0 ? money(held) : 'None'}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-500">Deposit paid</dt><dd className="font-mono font-bold text-slate-800 dark:text-slate-200">{held > 0 ? `${money(held)}${b.depositMethod ? ` by ${String(b.depositMethod).replace('_', ' ')}` : ''}` : 'None'}</dd></div>
           {booked !== null && (
             <div className="flex justify-between"><dt className="text-slate-500">Booked</dt><dd className="font-bold text-slate-800 dark:text-slate-200">{booked <= 0 ? 'Today' : `${days(booked)} ago`}</dd></div>
           )}

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Printer, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Card, Btn, Field, Notice, Empty, Table, inputCls, fmtDate } from '../console/ui';
-import { type AcctApi, useData, ugx, amt, today, yearStart, monthStart, printReport } from './shared';
+import { type AcctApi, useData, ugx, amt, figure, today, yearStart, monthStart, printReport } from './shared';
 
 type Report = 'pl' | 'bs' | 'tb' | 'gl';
 interface Row { id: number; code: string; name: string; amount: number }
@@ -45,6 +45,10 @@ const Incomplete = ({ d }: { d: any }) => d && d.complete === false ? (
   <div className="mb-4"><Notice kind="warn">Incomplete: {d.exceptions?.length} record{d.exceptions?.length === 1 ? '' : 's'} could not be posted, so these figures leave {d.exceptions?.length === 1 ? 'it' : 'them'} out (each keeps its last good entry). See Close &amp; reconcile.</Notice></div>
 ) : null;
 
+const warningOf = (d: any): string | undefined => (d && d.complete === false
+  ? `INCOMPLETE: ${d.exceptions?.length} record${d.exceptions?.length === 1 ? '' : 's'} could not be posted and ${d.exceptions?.length === 1 ? 'is' : 'are'} left out of these figures.`
+  : undefined);
+
 const Balanced = ({ ok, what }: { ok: boolean; what: string }) => ok
   ? <span className="inline-flex items-center gap-1 text-emerald-600 font-bold"><CheckCircle2 size={13} /> {what} balance</span>
   : <span className="inline-flex items-center gap-1 text-red-600 font-bold"><AlertTriangle size={13} /> Out of balance</span>;
@@ -59,7 +63,7 @@ function ProfitLoss({ api, company }: { api: AcctApi; company: string }) {
     ...(d.costOfSales.length ? [{ heading: 'Cost of sales', rows: [...d.costOfSales.map((r: Row) => [`${r.code} ${r.name}`, amt(r.amount)]), ['Gross profit', amt(d.grossProfit), true]] as any }] : []),
     { heading: 'Expenses', rows: [...d.expenses.map((r: Row) => [`${r.code} ${r.name}`, amt(r.amount)]), ['Total expenses', amt(d.totalExpenses), true]] },
     { rows: [[d.netProfit >= 0 ? 'Net profit' : 'Net loss', amt(Math.abs(d.netProfit)), true]] },
-  ]);
+  ], undefined, warningOf(d));
   return (
     <Card title="Profit and loss" aside={<Btn small onClick={print} disabled={!d}><Printer size={12} /> Print</Btn>}>
       <div className="flex flex-wrap items-end gap-2 mb-5">
@@ -93,7 +97,7 @@ function BalanceSheet({ api, company }: { api: AcctApi; company: string }) {
     { heading: 'Liabilities', rows: [...d.liabilities.map((r: Row) => [`${r.code} ${r.name}`, amt(r.amount)]), ['Total liabilities', amt(d.totalLiabilities), true]] },
     { heading: 'Equity', rows: [...d.equity.map((r: Row) => [`${r.code} ${r.name}`, amt(r.amount)]), ['Profit to date', amt(d.earnings)], ['Total equity', amt(d.totalEquity), true]] },
     { rows: [['Liabilities and equity', amt(d.totalLiabilities + d.totalEquity), true]] },
-  ]);
+  ], undefined, warningOf(d));
   return (
     <Card title="Balance sheet" aside={<span className="flex items-center gap-3">{d && <Balanced ok={d.balanced} what="Assets and claims" />}<Btn small onClick={print} disabled={!d}><Printer size={12} /> Print</Btn></span>}>
       <div className="w-44 mb-5"><Field label="As at"><input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={inputCls} /></Field></div>
@@ -118,7 +122,7 @@ function TrialBalance({ api, company }: { api: AcctApi; company: string }) {
   const { data: d, error } = useData(() => api<any>(`/reports/trial-balance?asOf=${asOf}`), [api, asOf]);
   const print = () => d && printReport(company, 'Trial balance', `As at ${fmtDate(asOf)}`, [
     { rows: [...d.rows.map((r: any) => [`${r.code} ${r.name}`, r.debitBalance ? `Dr ${amt(r.debitBalance)}` : `Cr ${amt(r.creditBalance)}`]), ['Totals', `Dr ${amt(d.totalDebit)}  ·  Cr ${amt(d.totalCredit)}`, true]] },
-  ]);
+  ], undefined, warningOf(d));
   return (
     <Card title="Trial balance" aside={<span className="flex items-center gap-3">{d && <Balanced ok={d.balanced} what="Debits and credits" />}<Btn small onClick={print} disabled={!d}><Printer size={12} /> Print</Btn></span>}>
       <div className="w-44 mb-5"><Field label="As at"><input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={inputCls} /></Field></div>
@@ -144,37 +148,55 @@ function GeneralLedger({ api, company, initialAccountId }: { api: AcctApi; compa
   const [to, setTo] = useState(today());
   const [page, setPage] = useState(0);
   const { data: d, error } = useData(async () => (accountId ? api<any>(`/reports/general-ledger?accountId=${accountId}&from=${from}&to=${to}&page=${page}`) : null), [api, accountId, from, to, page]);
-  const print = () => d && printReport(company, `General ledger: ${d.account.code} ${d.account.name}`, `${fmtDate(from)} to ${fmtDate(to)}`, [
-    { rows: [['Opening balance', amt(d.opening)], ...d.rows.map((r: any) => [`${fmtDate(r.date)}  ${r.memo}`, `${r.debit ? `Dr ${amt(r.debit)}` : `Cr ${amt(r.credit)}`}  →  ${amt(r.balance)}`]), ['Closing balance', amt(d.closing), true]] as any },
-  ]);
+  const [printing, setPrinting] = useState(false);
+  const print = async () => {
+    if (!d || printing) return;
+    setPrinting(true);
+    try {
+      let lines = d.rows;
+      if (d.pages > 1) {
+        lines = [];
+        for (let p = 0; p < d.pages; p++) {
+          lines.push(...(p === d.page ? d.rows : (await api<any>(`/reports/general-ledger?accountId=${accountId}&from=${from}&to=${to}&page=${p}`)).rows));
+        }
+      }
+      printReport(company, `General ledger: ${d.account.code} ${d.account.name}`, `${fmtDate(from)} to ${fmtDate(to)}`, [
+    { rows: [['Opening balance', amt(d.opening)], ...lines.map((r: any) => [`${fmtDate(r.date)}  ${r.memo}`, `${r.debit ? `Dr ${amt(r.debit)}` : `Cr ${amt(r.credit)}`}  →  ${amt(r.balance)}`]), ['Closing balance', amt(d.closing), true]] as any },
+      ], undefined, warningOf(d));
+    } catch (err: any) {
+      alert(`The ledger was not printed: ${err.message}`);
+    } finally {
+      setPrinting(false);
+    }
+  };
   return (
-    <Card title="General ledger" aside={<Btn small onClick={print} disabled={!d}><Printer size={12} /> Print</Btn>}>
+    <Card title="General ledger" aside={<Btn small onClick={print} disabled={!d || printing}><Printer size={12} /> {printing ? 'Preparing…' : 'Print'}</Btn>}>
       <div className="flex flex-wrap items-end gap-2 mb-5">
         <div className="w-72"><Field label="Account">
-          <select value={accountId} onChange={e => setAccountId(e.target.value)} className={inputCls}>
+          <select value={accountId} onChange={e => { setAccountId(e.target.value); setPage(0); }} className={inputCls}>
             <option value="">Choose an account…</option>
             {(accounts || []).map(a => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
           </select>
         </Field></div>
-        <div className="w-40"><Field label="From"><input type="date" value={from} onChange={e => setFrom(e.target.value)} className={inputCls} /></Field></div>
-        <div className="w-40"><Field label="To"><input type="date" value={to} onChange={e => setTo(e.target.value)} className={inputCls} /></Field></div>
+        <div className="w-40"><Field label="From"><input type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} className={inputCls} /></Field></div>
+        <div className="w-40"><Field label="To"><input type="date" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} className={inputCls} /></Field></div>
       </div>
       {error && <Notice kind="error">{error}</Notice>}
       <Incomplete d={d} />
       {!accountId && <Empty>Choose an account to see every entry on it.</Empty>}
       {d && (
         <Table head={['Date', 'Details', 'Debit', 'Credit', 'Balance']}>
-          <tr className="text-slate-500"><td /><td className="py-2 pr-3 italic">Opening balance</td><td /><td /><td className="py-2 text-right font-mono">{amt(d.opening) || '0'}</td></tr>
+          <tr className="text-slate-500"><td /><td className="py-2 pr-3 italic">Opening balance</td><td /><td /><td className="py-2 text-right font-mono">{figure(d.opening)}</td></tr>
           {d.rows.map((r: any) => (
             <tr key={r.id}>
               <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(r.date)}</td>
               <td className="py-2 pr-3">{r.memo}{r.reference && <span className="block text-[11px] text-slate-400">{r.reference}</span>}</td>
               <td className="py-2 pr-3 text-right font-mono">{amt(r.debit)}</td>
               <td className="py-2 pr-3 text-right font-mono">{amt(r.credit)}</td>
-              <td className="py-2 text-right font-mono font-bold">{Math.round(r.balance).toLocaleString('en-US')}</td>
+              <td className="py-2 text-right font-mono font-bold">{figure(r.balance)}</td>
             </tr>
           ))}
-          <tr className="font-black"><td /><td className="py-2.5 pr-3">Closing balance</td><td /><td /><td className="py-2.5 text-right font-mono">{Math.round(d.closing).toLocaleString('en-US')}</td></tr>
+          <tr className="font-black"><td /><td className="py-2.5 pr-3">Closing balance</td><td /><td /><td className="py-2.5 text-right font-mono">{figure(d.closing)}</td></tr>
         </Table>
       )}
       {d && d.pages > 1 && (

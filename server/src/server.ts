@@ -9,6 +9,8 @@ import { streamInvoicePdf, streamBookingReceiptPdf, streamRentalOrderPdf } from 
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { mountAccounting, billForReceivedPurchaseOrder } from './accounting-api';
+import { mountReports } from './reports';
+import { agingBucket, dayOf, daysBetween, startOfDay, endOfDay, isDay, outstandingQty } from './business-rules';
 import { scheduleLedgerSync, freezeSnapshots } from './ledger';
 import { mountPlatformConsole, issueAdminSession, roleOf, effectiveAccess, refuseByAccess, forgetAccess, type ConsoleDeps } from './platform-console';
 import { sendEmail, buildVerificationEmail, buildPasswordResetEmail, devEmailLog, CLIENT_URL } from './email';
@@ -450,12 +452,50 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   { method: 'DELETE', re: /^\/api\/backup\//,                        module: 'settings',    action: 'manage' },
 ];
 
+// Reading is guarded too: a screen hiding a figure is no protection if the
+// address still hands it over. Any ONE of the listed rights is enough, because
+// some lists are needed by more than one job (a booking clerk needs customers).
+const view = (...modules: string[]): [string, Action][] => modules.map(m => [m, 'view']);
+const READ_PERMISSIONS: { re: RegExp; any: [string, Action][] }[] = [
+  { re: /^\/api\/invoices(\/\d+(\/(pdf|fiscal))?)?$/, any: view('invoices') },
+  { re: /^\/api\/credit-notes$/, any: view('creditNotes', 'invoices') },
+  { re: /^\/api\/reports\/invoice-aging$/, any: view('invoices', 'ledgers') },
+  { re: /^\/api\/(reports|export)\/site-activity$/, any: view('staff') },
+  { re: /^\/api\/export\/income$/, any: view('revenue') },
+  { re: /^\/api\/export\/customers$/, any: view('customers') },
+  { re: /^\/api\/export\/(items|assets|consumables)$/, any: view('inventory') },
+  { re: /^\/api\/export\/employees$/, any: [['purchases', 'view'], ['staff', 'create']] },
+  { re: /^\/api\/(expenses|payroll-periods|purchase-orders)$/, any: view('purchases') },
+  { re: /^\/api\/suppliers$/, any: view('purchases', 'expenses') },
+  { re: /^\/api\/employees$/, any: view('staff', 'events', 'purchases') },
+  { re: /^\/api\/customers$/, any: view('customers', 'bookings', 'invoices', 'ledgers') },
+  { re: /^\/api\/customers\/\d+\/(history|documents\/\d+)$/, any: view('customers') },
+  { re: /^\/api\/bookings$/, any: view('bookings', 'dispatches') },
+  { re: /^\/api\/bookings\/\d+\/receipt-pdf$/, any: view('bookings') },
+  { re: /^\/api\/rental-orders(\/overdue)?$/, any: view('dispatches', 'bookings', 'invoices') },
+  { re: /^\/api\/rental-orders\/\d+\/pdf$/, any: view('dispatches') },
+  { re: /^\/api\/(reconciliations|dashboard\/overdue-alerts)$/, any: view('dispatches') },
+  { re: /^\/api\/functions(\/|$)/, any: view('events') },
+  { re: /^\/api\/reports\/dashboard-stats$/, any: view('dashboard') },
+  { re: /^\/api\/audit-logs$/, any: [['settings', 'manage']] },
+  { re: /^\/api\/company\/users$/, any: [['team', 'manage']] },
+  { re: /^\/api\/efris\/stock-movements$/, any: view('efris') },
+];
+
 app.use(async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  const rule = ROUTE_PERMISSIONS.find(r => r.method === req.method && r.re.test(req.path));
-  if (!rule) return next();
+  // Express answers HEAD with the GET handler, so it takes the GET rules.
+  const reading = req.method === 'GET' || req.method === 'HEAD';
+  const rule = ROUTE_PERMISSIONS.find(r => r.method === (reading ? 'GET' : req.method) && r.re.test(req.path));
+  const read = !rule && reading ? READ_PERMISSIONS.find(r => r.re.test(req.path)) : undefined;
+  if (!rule && !read) return next();
   try {
     const ctx = await getPermissionContext(req);
     if (!ctx.authenticated) return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+    if (read) {
+      if (read.any.some(([module, action]) => canDo(ctx, module, action))) return next();
+      return res.status(403).json({ error: "You don't have permission to view this." });
+    }
+    if (!rule) return next();
     if (canDo(ctx, rule.module, rule.action)) return next();
     return res.status(403).json({ error: `You don't have permission to ${rule.action === 'manage' ? 'manage' : rule.action} ${rule.module}.` });
   } catch {
@@ -1238,8 +1278,7 @@ async function recalculateCustomerBalance(customerId: number, companyId: number)
 
     if (debit.dueDate) {
       const dueDate = new Date(debit.dueDate);
-      const diffTime = now.getTime() - dueDate.getTime();
-      const daysOld = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const daysOld = daysBetween(dayOf(dueDate), dayOf(now));
 
       if (daysOld > 0) {
         totalOverdue += debitOutstanding;
@@ -1340,12 +1379,15 @@ async function postLedgerEntry(db: Db, params: {
 async function recordIncomeTx(db: Db, params: {
   companyId: number; incomeSource: string; amount: number; paymentMethod: string;
   description: string; referenceNumber?: string; baseRentalAmount?: number; depositAmount?: number; otherFeeAmount?: number;
+  /** When the money changed hands; now if not given. */
+  paymentDate?: Date;
 }) {
   const company = await db.company.findUnique({ where: { id: params.companyId }, select: { currency: true } });
   return db.income.create({
     data: {
       companyId: params.companyId, currency: company?.currency || 'UGX', incomeSource: params.incomeSource,
       amount: params.amount, paymentMethod: params.paymentMethod, referenceNumber: params.referenceNumber || null,
+      paymentDate: params.paymentDate,
       description: params.description, baseRentalAmount: params.baseRentalAmount || 0, lateFeeAmount: 0,
       damageFeeAmount: 0, depositAmount: params.depositAmount || 0, otherFeeAmount: params.otherFeeAmount || 0,
     },
@@ -1365,6 +1407,7 @@ async function recordIncome(params: {
   damageFeeAmount?: number;
   depositAmount?: number;
   otherFeeAmount?: number;
+  paymentDate?: Date;
 }) {
   try {
     const company = await prisma.company.findUnique({
@@ -1380,6 +1423,7 @@ async function recordIncome(params: {
         amount: params.amount,
         paymentMethod: params.paymentMethod,
         referenceNumber: params.referenceNumber || null,
+        paymentDate: params.paymentDate,
         description: params.description,
         baseRentalAmount: params.baseRentalAmount || 0,
         lateFeeAmount: params.lateFeeAmount || 0,
@@ -1701,6 +1745,8 @@ mountPlatformConsole(app, consoleDeps);
 
 // ── ACCOUNTING (double-entry books, expenses, bills, petty cash, reports) ──
 mountAccounting(app, { prisma, getCompanyId, getActor, requirePermission, audit });
+// ── BUSINESS REPORTS ──
+mountReports(app, { prisma, getCompanyId, requirePermission });
 
 // List notifications for the company (+ unread count)
 app.get('/api/notifications', async (req, res) => {
@@ -1810,10 +1856,13 @@ app.get('/api/search', async (req, res) => {
       { type: 'assets', label: 'Serialized Assets', tab: 'inventory', items: assets.map(a => ({ id: a.id, label: a.name, sublabel: `${a.serialNumber} · ${a.status}` })) },
       { type: 'invoices', label: 'Invoices', tab: 'invoices', items: invoices.map(i => ({ id: i.id, label: i.referenceNumber, sublabel: `${i.customerName} · ${i.status}` })) },
       { type: 'employees', label: 'Staff', tab: 'scheduling', items: employees.map(e => ({ id: e.id, label: e.name, sublabel: e.role || 'Staff' })) },
-    ].filter(g => g.items.length > 0);
+    ];
+    const ctx = await getPermissionContext(req);
+    const moduleOf: Record<string, string> = { customers: 'customers', orders: 'dispatches', bookings: 'bookings', items: 'inventory', assets: 'inventory', invoices: 'invoices', employees: 'staff' };
+    const allowed = groups.filter(g => g.items.length > 0 && canDo(ctx, moduleOf[g.type], 'view'));
 
-    const total = groups.reduce((s, g) => s + g.items.length, 0);
-    res.json({ groups, total });
+    const total = allowed.reduce((s, g) => s + g.items.length, 0);
+    res.json({ groups: allowed, total });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -4190,6 +4239,7 @@ app.post('/api/functions/:functionId/revenue', async (req, res) => {
   if (amount === undefined || Number(amount) <= 0) {
     return res.status(400).json({ error: 'A positive amount is required.' });
   }
+  if (paymentDate && isNaN(new Date(paymentDate).getTime())) return res.status(400).json({ error: 'paymentDate is not a valid date.' });
   try {
     const func = await prisma.functionEvent.findFirst({ where: { id: functionId, companyId } });
     if (!func) return res.status(404).json({ error: 'Function not found.' });
@@ -4207,6 +4257,7 @@ app.post('/api/functions/:functionId/revenue', async (req, res) => {
     await recordIncome({
       companyId, incomeSource: 'function_fee', amount: Number(amount),
       paymentMethod: paymentMethod || 'cash', referenceNumber: referenceNumber || undefined,
+      paymentDate: paymentDate ? new Date(paymentDate) : undefined,
       description: `Function revenue — ${func.name}${notes ? `: ${notes}` : ''}`,
       otherFeeAmount: Number(amount),
     });
@@ -4775,12 +4826,10 @@ async function buildIncomeWhereClause(companyId: number, query: any) {
   if (startDate || endDate) {
     whereClause.paymentDate = {};
     if (startDate) {
-      whereClause.paymentDate.gte = new Date(String(startDate));
+      whereClause.paymentDate.gte = isDay(startDate) ? startOfDay(startDate) : new Date(String(startDate));
     }
     if (endDate) {
-      const end = new Date(String(endDate));
-      end.setHours(23, 59, 59, 999);
-      whereClause.paymentDate.lte = end;
+      whereClause.paymentDate.lte = isDay(endDate) ? endOfDay(endDate) : new Date(String(endDate));
     }
   }
 
@@ -4900,12 +4949,14 @@ app.post('/api/income', async (req, res) => {
   if (amount === undefined || !paymentMethod || !description) {
     return res.status(400).json({ error: 'amount, paymentMethod, and description are required.' });
   }
+  if (paymentDate && isNaN(new Date(paymentDate).getTime())) return res.status(400).json({ error: 'paymentDate is not a valid date.' });
 
   try {
     const record = await recordIncome({
       companyId,
       incomeSource: 'manual',
       amount: Number(amount),
+      paymentDate: paymentDate ? new Date(paymentDate) : undefined,
       paymentMethod,
       referenceNumber: referenceNumber || undefined,
       description,
@@ -4934,9 +4985,7 @@ app.get('/api/income/analytics', async (req, res) => {
     });
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
+    const todayStr = dayOf(now);
 
     let todayTotal = 0;
     let monthTotal = 0;
@@ -4966,7 +5015,7 @@ app.get('/api/income/analytics', async (req, res) => {
     for (const rec of allRecords) {
       const amt = Number(rec.amount);
       const pDate = new Date(rec.paymentDate);
-      const pDateStr = pDate.toISOString().split('T')[0];
+      const pDateStr = dayOf(pDate);
 
       allTimeTotal += amt;
 
@@ -4974,10 +5023,10 @@ app.get('/api/income/analytics', async (req, res) => {
       if (pDateStr === todayStr) {
         todayTotal += amt;
       }
-      if (pDate.getMonth() === currentMonth && pDate.getFullYear() === currentYear) {
+      if (pDateStr.slice(0, 7) === todayStr.slice(0, 7)) {
         monthTotal += amt;
       }
-      if (pDate.getFullYear() === currentYear) {
+      if (pDateStr.slice(0, 4) === todayStr.slice(0, 4)) {
         yearTotal += amt;
       }
 
@@ -5191,7 +5240,9 @@ app.get('/api/employees', async (req, res) => {
       where: { companyId },
       orderBy: { id: 'desc' }
     });
-    res.json(list);
+    const ctx = await getPermissionContext(req);
+    if (canDo(ctx, 'purchases', 'view') || canDo(ctx, 'staff', 'create')) return res.json(list);
+    res.json(list.map(({ payRate, billingRateToClient, ...rest }) => rest));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -6025,6 +6076,15 @@ async function minDepositField(req: any, current = 0): Promise<{ minDeposit?: nu
   return { minDeposit: round2(value) };
 }
 
+/** How money changes hands at the counter. */
+const MONEY_METHODS = ['cash', 'mobile_money', 'bank_transfer'];
+/** How a deposit was paid: always asked, so cash, mobile money and bank add up. */
+function depositMethodOf(value: unknown): string {
+  const method = String(value || '');
+  if (!MONEY_METHODS.includes(method)) throw new WorkflowError('Choose how the deposit was paid.');
+  return method;
+}
+
 app.post('/api/bookings', async (req, res) => {
   const companyId = getCompanyId(req);
   const { customerName, contactInfo, bookingType, scheduledPickupDate, scheduledReturnDate, depositAmount, lineItems } = req.body;
@@ -6109,6 +6169,7 @@ app.post('/api/bookings', async (req, res) => {
       source: l.itemId ? itemsDb.find(i => i.id === l.itemId) : l.assetId ? assetsDb.find(a => a.id === l.assetId) : null,
     })), estimatedTotal));
     const depositPaid = deposit > 0;
+    const depositMethod = depositPaid ? depositMethodOf(req.body?.depositMethod) : null;
     const bookingNum = makeReference('B');
 
     // Booking, deposit ledger credit and income commit together. A deposit taken
@@ -6133,6 +6194,7 @@ app.post('/api/bookings', async (req, res) => {
           depositAmount: deposit,
           depositPaid,
           depositPaidDate: depositPaid ? new Date() : null,
+          depositMethod,
           bookingNumber: bookingNum,
           status: depositPaid ? 'confirmed' : 'pending',
           lineItems: { create: parsedLines }
@@ -6145,7 +6207,7 @@ app.post('/api/bookings', async (req, res) => {
           description: `Booking Deposit - ${bookingNum}`, referenceNumber: bookingNum,
         });
         await recordIncomeTx(tx, {
-          companyId, incomeSource: 'booking_deposit', amount: deposit, paymentMethod: 'cash',
+          companyId, incomeSource: 'booking_deposit', amount: deposit, paymentMethod: depositMethod!,
           referenceNumber: bookingNum, description: `Booking Deposit - ${bookingNum}`, depositAmount: deposit,
         });
       }
@@ -6192,24 +6254,26 @@ app.post('/api/bookings/:id/confirm-deposit', async (req, res) => {
         ?? (await tx.customer.findFirst({ where: { companyId, name: booking.customerName.trim() } }))
         ?? await tx.customer.create({ data: { companyId, name: booking.customerName.trim(), contactInfo: booking.contactInfo || '', isOnWatchList: false } });
 
+      const collected = booking.depositPaid ? 0 : Number(booking.depositAmount);
+      const method = collected > 0 ? depositMethodOf(req.body?.depositMethod) : null;
+
       // Conditional claim: only one concurrent request can make this transition.
       const claimed = await tx.booking.updateMany({
         where: { id, companyId, status: 'pending' },
         data: {
           status: 'confirmed', customerId: customer.id,
-          ...(booking.depositPaid ? {} : { depositPaid: true, depositPaidDate: new Date() }),
+          ...(booking.depositPaid ? {} : { depositPaid: true, depositPaidDate: new Date(), depositMethod: method }),
         },
       });
       if (claimed.count !== 1) throw new WorkflowError('This booking was updated by someone else. Refresh and try again.', 409);
 
-      const collected = booking.depositPaid ? 0 : Number(booking.depositAmount);
       if (collected > 0) {
         await postLedgerEntry(tx, {
           customerId: customer.id, transactionType: 'booking_deposit', amount: -collected,
           description: `Booking Deposit - ${booking.bookingNumber}`, referenceNumber: booking.bookingNumber,
         });
         await recordIncomeTx(tx, {
-          companyId, incomeSource: 'booking_deposit', amount: collected, paymentMethod: 'cash',
+          companyId, incomeSource: 'booking_deposit', amount: collected, paymentMethod: method!,
           referenceNumber: booking.bookingNumber, description: `Booking Deposit - ${booking.bookingNumber}`, depositAmount: collected,
         });
       }
@@ -6243,7 +6307,6 @@ app.post('/api/bookings/:id/confirm-deposit', async (req, res) => {
 // only money moves: of a paid deposit the person cancelling says how much the
 // business keeps, and the rest is refunded. Handling that money needs the
 // "refund" right, which administrators always have and can grant to a role.
-const REFUND_METHODS = ['cash', 'mobile_money', 'bank_transfer'];
 app.post('/api/bookings/:id/cancel', async (req, res) => {
   const companyId = getCompanyId(req);
   const id = parseInt(req.params.id);
@@ -6278,7 +6341,7 @@ app.post('/api/bookings/:id/cancel', async (req, res) => {
         refund = round2(held - kept);
         if (refund > 0) {
           method = String(req.body?.refundMethod || '');
-          if (!REFUND_METHODS.includes(method)) throw new WorkflowError('Choose how the refund is being paid.');
+          if (!MONEY_METHODS.includes(method)) throw new WorkflowError('Choose how the refund is being paid.');
         }
       }
 
@@ -7179,6 +7242,7 @@ app.post('/api/invoices/:id/pay', async (req, res) => {
         referenceNumber: invoice.referenceNumber,
         description: `Invoice Payment - ${invoice.referenceNumber} (${paymentMethod})`,
         baseRentalAmount: paying,
+        paymentDate: paidOn,
       });
       return { invoice, updated, payment, paying, customerId };
     });
@@ -7467,8 +7531,9 @@ app.get('/api/reports/dashboard-stats', async (req, res) => {
   try {
     const { startDate, endDate, category, customerName } = req.query;
 
-    const start = startDate ? new Date(startDate as string) : null;
-    const end = endDate ? new Date(endDate as string) : null;
+    // Whole business days: "to the 29th" includes everything on the 29th.
+    const start = isDay(startDate) ? startOfDay(startDate) : null;
+    const end = isDay(endDate) ? endOfDay(endDate) : null;
     const cat = category ? (category as string).toLowerCase() : null;
     const cust = customerName ? (customerName as string).toLowerCase() : null;
 
@@ -7496,15 +7561,20 @@ app.get('/api/reports/dashboard-stats', async (req, res) => {
       filteredOrders = filteredOrders.filter(o => o.customerName.toLowerCase().includes(cust));
     }
     if (cat) {
-      filteredOrders = filteredOrders.filter(o => 
-        o.lineItems.some(li => 
-          (li.item && li.item.category.toLowerCase() === cat) ||
-          (li.asset && li.asset.assetType.toLowerCase() === cat)
-        )
-      );
+      filteredOrders = filteredOrders.filter(o => o.lineItems.some(li =>
+        (li.item && li.item.category.toLowerCase() === cat) || (li.asset && li.asset.assetType.toLowerCase() === cat)));
     }
 
-    const activeRentalIncome = filteredOrders.reduce((sum, o) => sum + Number(o.estimatedTotal), 0);
+    // The hire value of the units still with customers: line by line, so a part
+    // return counts only what is left and a category filter only its own lines.
+    const activeRentalIncome = round2(filteredOrders
+      .filter(o => !['Returned', 'Cancelled'].includes(o.status))
+      .reduce((sum, o) => {
+        const days = getDaysBetween(o.checkoutDate, o.expectedReturnDate);
+        return sum + o.lineItems
+          .filter(li => !cat || li.item?.category.toLowerCase() === cat || li.asset?.assetType.toLowerCase() === cat)
+          .reduce((n, li) => n + outstandingQty(li) * Number(li.dailyRate) * days, 0);
+      }, 0));
 
     // 2. Fetch deposits collected
     const bookings = await prisma.booking.findMany({
@@ -7587,17 +7657,12 @@ app.get('/api/reports/dashboard-stats', async (req, res) => {
       where: { companyId }
     });
     const activeRentalLineItems = await prisma.rentalLineItem.findMany({
-      where: {
-        order: {
-          status: 'Active',
-          companyId
-        }
-      }
+      where: { order: { status: { notIn: ['Returned', 'Cancelled'] }, companyId } }
     });
 
     let utilizationChart = itemsList.map(item => {
       const itemLines = activeRentalLineItems.filter(li => li.itemId === item.id);
-      const totalRented = itemLines.reduce((sum, li) => sum + (li.rentedQty - li.returnedQty), 0);
+      const totalRented = itemLines.reduce((sum, li) => sum + outstandingQty(li), 0);
       // currentStock is now on-hand availability; total capacity = available + rented-out.
       const capacity = (item.currentStock || 0) + totalRented || 1;
       const percent = Math.min(100, Math.max(0, parseFloat(((totalRented / capacity) * 100).toFixed(1))));
@@ -7614,10 +7679,13 @@ app.get('/api/reports/dashboard-stats', async (req, res) => {
       utilizationChart = utilizationChart.filter(u => u.category.toLowerCase() === cat);
     }
 
+    // The tiles are money: each is sent only to someone who may see it.
+    const ctx = await getPermissionContext(req);
+    const money = <T,>(module: string, value: T) => (canDo(ctx, module, 'view') ? value : null);
     res.json({
-      activeRentalIncome,
-      depositsCollected,
-      outstandingInvoices,
+      activeRentalIncome: money('revenue', activeRentalIncome),
+      depositsCollected: money('revenue', depositsCollected),
+      outstandingInvoices: money('invoices', outstandingInvoices),
       assetUtilization: parseFloat(assetUtilization.toFixed(1)),
       utilizationChart
     });
@@ -7634,32 +7702,13 @@ app.get('/api/reports/invoice-aging', async (req, res) => {
       where: { status: { in: OPEN_INVOICE_STATUSES }, companyId }
     });
 
-    const now = new Date();
-    let current = 0;
-    let overdue1to30 = 0;
-    let overdue31to60 = 0;
-    let overdue61to90 = 0;
-    let overdue90Plus = 0;
-
+    const totals = { current: 0, d30: 0, d60: 0, d90: 0, older: 0 };
+    const today = dayOf(new Date());
     for (const inv of invoices) {
-      const due = new Date(inv.dueDate);
-      const diffTime = now.getTime() - due.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       const amount = collectibleBalance(inv);
-      if (amount <= 0) continue;
-
-      if (diffDays <= 0) {
-        current += amount;
-      } else if (diffDays <= 30) {
-        overdue1to30 += amount;
-      } else if (diffDays <= 60) {
-        overdue31to60 += amount;
-      } else if (diffDays <= 90) {
-        overdue61to90 += amount;
-      } else {
-        overdue90Plus += amount;
-      }
+      if (amount > 0) totals[agingBucket(inv.dueDate, today)] += amount;
     }
+    const { current, d30: overdue1to30, d60: overdue31to60, d90: overdue61to90, older: overdue90Plus } = totals;
 
     res.json({
       current: round2(current),

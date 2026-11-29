@@ -123,7 +123,7 @@ export default function BookingDetailsModal({ booking: b, order, invoices, curre
               <span className="text-slate-500">Deposit {b.depositPaid ? 'paid' : 'to collect'}</span>
               <span className={`font-mono font-bold ${b.depositPaid ? 'text-green-600' : 'text-amber-500'}`}>{money(deposit)}</span>
             </div>
-            {b.status !== 'cancelled' && b.depositPaidDate && <div className="flex justify-between text-[12px] text-slate-400"><span>Paid on</span><span>{day(b.depositPaidDate)}</span></div>}
+            {b.status !== 'cancelled' && b.depositPaidDate && <div className="flex justify-between text-[12px] text-slate-400"><span>Paid on</span><span>{day(b.depositPaidDate)}{b.depositMethod ? ` by ${String(b.depositMethod).replace('_', ' ')}` : ''}</span></div>}
             {b.status !== 'cancelled' && (
               <div className="flex justify-between border-t border-slate-200/10 pt-1"><span className="text-slate-500">Balance after deposit</span><span className="font-mono font-bold">{money(total - paid)}</span></div>
             )}

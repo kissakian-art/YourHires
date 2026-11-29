@@ -409,6 +409,8 @@ model Booking {
   depositAmount          Decimal           @default(0.00) @map("deposit_amount") @db.Decimal(15, 2)
   depositPaid            Boolean           @default(false) @map("deposit_paid")
   depositPaidDate        DateTime?         @map("deposit_paid_date")
+  // cash | mobile_money | bank_transfer; empty on deposits taken before it was asked.
+  depositMethod          String?           @map("deposit_method") @db.VarChar(50)
   currency               String            @default("USD") @db.VarChar(10)
   status                 String            @default("pending") @db.VarChar(50)
   bookingNumber          String            @unique @map("booking_number") @db.VarChar(100)

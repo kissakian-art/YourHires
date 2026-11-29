@@ -497,7 +497,7 @@ export function streamInvoicePdf(res: Response, company: Company & { vatRegister
 export function streamBookingReceiptPdf(res: Response, company: Company, booking: {
   bookingNumber: string; customerName: string; contactInfo?: string | null;
   estimatedTotalCost: number | string; depositAmount: number | string; depositPaid: boolean;
-  depositPaidDate?: Date | string | null; scheduledPickupDate?: Date | string | null;
+  depositPaidDate?: Date | string | null; depositMethod?: string | null; scheduledPickupDate?: Date | string | null;
   scheduledReturnDate?: Date | string | null; status: string;
 }) {
   const sym = company.currencySymbol || 'UGX';
@@ -507,6 +507,7 @@ export function streamBookingReceiptPdf(res: Response, company: Company, booking
   y = metaBlock(doc, y, 'Received From', booking.customerName, [
     ['Booking:', booking.bookingNumber],
     ['Paid On:', fmtDate(booking.depositPaidDate)],
+    ...(booking.depositMethod ? [['Paid By:', booking.depositMethod.replace('_', ' ')] as [string, string]] : []),
     ['Status:', booking.status],
   ]);
   if (booking.contactInfo) {

@@ -3,7 +3,7 @@
  * a printable report sheet. Cards, buttons and tables come from the console's
  * ui module, which is app-wide styling.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { printHtmlDocument } from '../invoiceTemplates';
 
 export function makeAcctApi(apiUrl: string) {
@@ -25,20 +25,42 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const latest = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++latest.current;
     setLoading(true);
-    try { setData(await load()); setError(''); } catch (e: any) { setError(e.message); } finally { setLoading(false); }
+    try {
+      const result = await load();
+      // A slower, earlier request must not overwrite a later one.
+      if (mine === latest.current) { setData(result); setError(''); }
+    } catch (e: any) {
+      if (mine === latest.current) setError(e.message);
+    } finally {
+      if (mine === latest.current) setLoading(false);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  useEffect(() => { reload(); }, [reload]);
+  // A new query starts empty: old figures are never shown, or printed, under new dates.
+  useEffect(() => { setData(null); setError(''); reload(); }, [reload]);
   return { data, error, loading, reload };
 }
 
 export const SOURCES: [string, string][] = [['CASH', 'Cash'], ['BANK', 'Bank'], ['MOBILE_MONEY', 'Mobile money'], ['PETTY_CASH', 'Petty cash']];
 export const sourceLabel = (s?: string | null) => (s === 'CREDIT' ? 'On credit' : SOURCES.find(x => x[0] === s)?.[1] || s || '—');
 
-export const ugx = (n: number, cur = 'UGX') => `${cur} ${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
-export const amt = (n: number) => (Number(n) ? Math.round(Number(n)).toLocaleString('en-US') : '');
+// The business's currency, set by the Accounting page before its tabs draw.
+let reportingCurrency = 'UGX';
+export const setReportingCurrency = (code: string) => { reportingCurrency = code || 'UGX'; };
+export const currencyCode = () => reportingCurrency;
+/** Shillings and the like have no cents; everything else keeps two places. */
+const NO_CENTS = ['UGX', 'RWF', 'BIF', 'JPY', 'KRW', 'XAF', 'XOF'];
+export const figure = (n: number) => {
+  const places = NO_CENTS.includes(reportingCurrency) ? 0 : 2;
+  return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+};
+/** An amount with its currency code. */
+export const ugx = (n: number) => `${reportingCurrency} ${figure(n)}`;
+export const amt = (n: number) => (Number(n) ? figure(n) : '');
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const monthStart = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 export const yearStart = () => `${new Date().getFullYear()}-01-01`;
@@ -46,7 +68,7 @@ export const yearStart = () => `${new Date().getFullYear()}-01-01`;
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 
 /** Prints a report as a clean A4 sheet: title, subtitle, and sections of rows. */
-export function printReport(company: string, title: string, subtitle: string, sections: { heading?: string; rows: [string, string, boolean?][] }[], cols?: string[]) {
+export function printReport(company: string, title: string, subtitle: string, sections: { heading?: string; rows: [string, string, boolean?][] }[], cols?: string[], warning?: string) {
   const body = sections.map(s => `
     ${s.heading ? `<h3>${esc(s.heading)}</h3>` : ''}
     <table>${cols ? `<thead><tr>${cols.map((c, i) => `<th${i ? ' class="r"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>` : ''}
@@ -62,6 +84,7 @@ export function printReport(company: string, title: string, subtitle: string, se
     td { padding: 5px 4px; border-bottom: 1px solid #e2e8f0; }
     .r { text-align: right; font-variant-numeric: tabular-nums; }
     tr.strong td { font-weight: 800; border-top: 1.5px solid #0f172a; }
+    .warn { border: 2px solid #b45309; color: #92400e; padding: 8px 10px; margin: 0 0 14px; font-weight: 700; }
     .co { font-weight: 800; color: #ea580c; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
-  </style></head><body><div class="co">${esc(company)}</div><h1>${esc(title)}</h1><h2>${esc(subtitle)}</h2>${body}</body></html>`);
+  </style></head><body><div class="co">${esc(company)}</div><h1>${esc(title)}</h1><h2>${esc(subtitle)} · amounts in ${esc(reportingCurrency)}</h2>${warning ? `<p class="warn">${esc(warning)}</p>` : ''}${body}</body></html>`);
 }

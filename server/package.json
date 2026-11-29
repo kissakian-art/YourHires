@@ -9,6 +9,8 @@
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
+    "repair:receipt-dates": "ts-node --transpile-only src/repair-receipt-dates.ts",
+    "verify:reports": "ts-node --transpile-only src/verify-reports.ts",
     "verify:ledger": "ts-node --transpile-only src/verify-ledger.ts",
     "verify:hire-services": "ts-node --transpile-only src/verify-hire-services.ts"
   },

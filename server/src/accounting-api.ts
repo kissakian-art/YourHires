@@ -13,6 +13,7 @@ import {
   ensureBooks, syncLedger, scheduleLedgerSync, nextNumber, parseDate, MONEY_SOURCES, toCents, fromCents,
   billForReceivedPurchaseOrder, ledgerExceptions, receivablesReconciliation,
 } from './ledger';
+import { dayOf, startOfDay, endOfDay, isDay } from './business-rules';
 export { billForReceivedPurchaseOrder };
 
 type Action = 'view' | 'create' | 'edit' | 'delete' | 'manage';
@@ -121,8 +122,8 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
   app.get('/api/accounting/expenses', route('expenses', 'view', async (req, res, companyId) => {
     await ensureBooks(prisma, companyId);
     const where: any = { companyId, NOT: { paymentMethod: 'internal' } };
-    const from = parseDate(req.query.from), to = parseDate(req.query.to);
-    if (from || to) where.spentAt = { ...(from ? { gte: from } : {}), ...(to ? { lte: new Date(to.getTime() + 86_399_999) } : {}) };
+    const from = fromDay(req.query.from), to = toDay(req.query.to);
+    if (from || to) where.spentAt = { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) };
     if (req.query.categoryId) where.categoryId = parseInt(String(req.query.categoryId));
     if (req.query.status) where.status = String(req.query.status);
     const list = await prisma.expense.findMany({
@@ -446,7 +447,9 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
     });
     return new Map(rows.map(r => [r.accountId, { debit: num(r._sum.debit), credit: num(r._sum.credit) }]));
   }
-  const endOfDay = (d: Date | null) => (d ? new Date(d.getTime() + 86_399_999) : null);
+  // A date asked for means the whole of that day on the business's clock.
+  const fromDay = (v: unknown) => (isDay(v) ? startOfDay(v) : parseDate(v));
+  const toDay = (v: unknown) => (isDay(v) ? endOfDay(v) : parseDate(v));
 
   app.get('/api/accounting/accounts', route('accounting', 'view', async (_req, res, companyId) => {
     await syncLedger(prisma, companyId);
@@ -495,7 +498,7 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
   app.get('/api/accounting/journal', route('accounting', 'view', async (req, res, companyId) => {
     await syncLedger(prisma, companyId);
     const where: any = { companyId };
-    const from = parseDate(req.query.from), to = endOfDay(parseDate(req.query.to));
+    const from = fromDay(req.query.from), to = toDay(req.query.to);
     if (from || to) where.date = { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) };
     if (req.query.sourceType) where.sourceType = String(req.query.sourceType);
     if (req.query.q) where.OR = [{ memo: { contains: String(req.query.q) } }, { reference: { contains: String(req.query.q) } }];
@@ -583,7 +586,7 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
     if (raw) {
       const d = parseDate(raw);
       if (!d) throw new HttpError(400, 'The date is not valid.');
-      until = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
+      until = endOfDay(d.toISOString().slice(0, 10));
       if (until.getTime() > Date.now() + 86_400_000) throw new HttpError(400, 'A period can only be closed once it has ended.');
       // Bring the books up to date first, so everything up to the date is in.
       await syncLedger(prisma, companyId);
@@ -659,7 +662,7 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
 
   app.get('/api/accounting/reports/trial-balance', route('accounting', 'view', async (req, res, companyId) => {
     await syncLedger(prisma, companyId);
-    const asOf = endOfDay(parseDate(req.query.asOf)) || new Date();
+    const asOf = toDay(req.query.asOf) || new Date();
     const rows = (await accountRows(companyId, { to: asOf })).filter(r => r.debit || r.credit)
       .map(r => ({ ...r, debitBalance: r.net > 0 ? r.net : 0, creditBalance: r.net < 0 ? -r.net : 0 }));
     const tdC = rows.reduce((s, r) => s + toCents(r.debitBalance), 0), tcC = rows.reduce((s, r) => s + toCents(r.creditBalance), 0);
@@ -669,8 +672,8 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
   app.get('/api/accounting/reports/profit-loss', route('accounting', 'view', async (req, res, companyId) => {
     await syncLedger(prisma, companyId);
     const now = new Date();
-    const from = parseDate(req.query.from) || new Date(now.getFullYear(), now.getMonth(), 1);
-    const to = endOfDay(parseDate(req.query.to)) || now;
+    const from = fromDay(req.query.from) || startOfDay(`${dayOf(now).slice(0, 7)}-01`);
+    const to = toDay(req.query.to) || now;
     const rows = await accountRows(companyId, { from, to });
     const income = rows.filter(r => r.type === 'INCOME' && r.net).map(r => ({ ...r, amount: -r.net }));
     const expenses = rows.filter(r => r.type === 'EXPENSE' && r.net).map(r => ({ ...r, amount: r.net }));
@@ -691,7 +694,7 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
 
   app.get('/api/accounting/reports/balance-sheet', route('accounting', 'view', async (req, res, companyId) => {
     await syncLedger(prisma, companyId);
-    const asOf = endOfDay(parseDate(req.query.asOf)) || new Date();
+    const asOf = toDay(req.query.asOf) || new Date();
     const rows = await accountRows(companyId, { to: asOf });
     const assets = rows.filter(r => r.type === 'ASSET' && r.net).map(r => ({ ...r, amount: r.net }));
     const liabilities = rows.filter(r => r.type === 'LIABILITY' && r.net).map(r => ({ ...r, amount: -r.net }));
@@ -708,7 +711,7 @@ export function mountAccounting(app: Express, deps: AccountingDeps) {
     await syncLedger(prisma, companyId);
     const account = await prisma.ledgerAccount.findFirst({ where: { id: parseInt(String(req.query.accountId)), companyId } });
     if (!account) throw new HttpError(404, 'Choose an account.');
-    const from = parseDate(req.query.from), to = endOfDay(parseDate(req.query.to)) || new Date();
+    const from = fromDay(req.query.from), to = toDay(req.query.to) || new Date();
     const normal = account.type === 'ASSET' || account.type === 'EXPENSE' ? 1 : -1;
     let opening = 0;
     if (from) {

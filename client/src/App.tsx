@@ -70,6 +70,8 @@ import MinDepositCell from './MinDepositCell';
 import BookingDetailsModal from './BookingDetailsModal';
 import CancelBookingModal from './CancelBookingModal';
 import InvoicesPage from './InvoicesPage';
+import CollectDepositModal, { PaymentMethodSelect } from './CollectDepositModal';
+import ReportsPage, { REPORT_LIST } from './ReportsPage';
 import BusinessProfilePanel, { type BusinessProfile } from './BusinessProfilePanel';
 
 // Attribute API mutations to the signed-in user for the server-side audit trail.
@@ -227,6 +229,8 @@ interface BookingLineItem {
   estimatedRentalDays: number;
 }
 
+const EMPTY_AGING = { current: 0, overdue1to30: 0, overdue31to60: 0, overdue61to90: 0, overdue90Plus: 0, totalUnpaid: 0 };
+
 // Wording for role rights beyond view/create/edit/delete/manage.
 const SPECIAL_RIGHTS: Record<string, string> = {
   'bookings.refund': 'Cancel paid bookings & refund',
@@ -248,6 +252,7 @@ interface Booking {
   depositAmount: number;
   depositPaid: boolean;
   depositPaidDate?: string;
+  depositMethod?: string | null;
   status: 'pending' | 'confirmed' | 'converted' | 'cancelled' | 'expired';
   cancellationKept?: number;
   lineItems: BookingLineItem[];
@@ -435,7 +440,7 @@ function App() {
   });
 
   // Active navigation tab
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'dispatches' | 'invoices' | 'creditNotes' | 'inventory' | 'customers' | 'scheduling' | 'bookkeeping' | 'settings' | 'ledgers' | 'revenue' | 'help' | 'health' | 'accounting'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'dispatches' | 'invoices' | 'creditNotes' | 'inventory' | 'customers' | 'scheduling' | 'bookkeeping' | 'settings' | 'ledgers' | 'revenue' | 'help' | 'health' | 'accounting' | 'reports'>('dashboard');
 
   // Same-origin in the hosted web build (VITE_API_URL is injected at build time,
   // e.g. https://hires.midwayug.com). Dev and the desktop Tauri build leave it
@@ -806,14 +811,7 @@ function App() {
   const [watchlistFilter, setWatchlistFilter] = useState<'all' | 'watchlisted' | 'clear'>('all');
   const [customerHistoryId, setCustomerHistoryId] = useState<number | null>(null);
   const [customerHistory, setCustomerHistory] = useState<any>(null);
-  const [agingReport, setAgingReport] = useState({
-    current: 0,
-    overdue1to30: 0,
-    overdue31to60: 0,
-    overdue61to90: 0,
-    overdue90Plus: 0,
-    totalUnpaid: 0
-  });
+  const [agingReport, setAgingReport] = useState(EMPTY_AGING);
 
   // Customer Account Balance & Ledger System States
   const [customerAccounts, setCustomerAccounts] = useState<any[]>([]);
@@ -1130,6 +1128,9 @@ function App() {
   const [newPickupDate, setNewPickupDate] = useState('');
   const [newReturnDate, setNewReturnDate] = useState('');
   const [newDeposit, setNewDeposit] = useState(0);
+  const [newDepositMethod, setNewDepositMethod] = useState('');
+  // The pending booking whose deposit is being taken.
+  const [collectBookingId, setCollectBookingId] = useState<number | null>(null);
   const [newBookingLineItems, setNewBookingLineItems] = useState<any[]>([]);
   const [catalogSearch, setCatalogSearch] = useState('');
 
@@ -1306,6 +1307,7 @@ function App() {
       if (itemsRes.ok) setItems(await itemsRes.json());
 
       const bookingsRes = await fetch(`${API_URL}/api/bookings`, { headers });
+      if (bookingsRes.status === 403) setBookings([]);
       if (bookingsRes.ok) {
         const data = await bookingsRes.json();
         setBookings(data.map((b: any) => ({
@@ -1316,6 +1318,7 @@ function App() {
       }
 
       const ordersRes = await fetch(`${API_URL}/api/rental-orders`, { headers });
+      if (ordersRes.status === 403) setRentalOrders([]);
       if (ordersRes.ok) {
         const data = await ordersRes.json();
         setRentalOrders(data.map((o: any) => ({
@@ -1326,6 +1329,7 @@ function App() {
       }
 
       const invsRes = await fetch(`${API_URL}/api/invoices`, { headers });
+      if (invsRes.status === 403) setInvoices([]);
       if (invsRes.ok) {
         const data = await invsRes.json();
         setInvoices(data.map((inv: any) => ({
@@ -1335,6 +1339,7 @@ function App() {
       }
 
       const notesRes = await fetch(`${API_URL}/api/credit-notes`, { headers });
+      if (notesRes.status === 403) setCreditNotes([]);
       if (notesRes.ok) {
         const data = await notesRes.json();
         setCreditNotes(data.map((n: any) => ({
@@ -1354,41 +1359,51 @@ function App() {
       }
 
       const agingRes = await fetch(`${API_URL}/api/reports/invoice-aging`, { headers });
+      if (agingRes.status === 403) setAgingReport(EMPTY_AGING);
       if (agingRes.ok) {
         setAgingReport(await agingRes.json());
       }
 
       const custRes = await fetch(`${API_URL}/api/customers`, { headers });
+      if (custRes.status === 403) setCustomers([]);
       if (custRes.ok) setCustomers(await custRes.json());
 
       const ledRes = await fetch(`${API_URL}/api/customer-accounts`, { headers });
+      if (ledRes.status === 403) setCustomerAccounts([]);
       if (ledRes.ok) setCustomerAccounts(await ledRes.json());
 
       const empRes = await fetch(`${API_URL}/api/employees`, { headers });
+      if (empRes.status === 403) setEmployees([]);
       if (empRes.ok) setEmployees(await empRes.ok ? await empRes.json() : []);
 
       const sitesRes = await fetch(`${API_URL}/api/sites`, { headers });
       if (sitesRes.ok) setSites(await sitesRes.ok ? await sitesRes.json() : []);
 
       const funcRes = await fetch(`${API_URL}/api/functions`, { headers });
+      if (funcRes.status === 403) setFunctions([]);
       if (funcRes.ok) setFunctions(await funcRes.ok ? await funcRes.json() : []);
 
       const rolesRes = await fetch(`${API_URL}/api/function-roles`, { headers });
       if (rolesRes.ok) setFunctionRoles(await rolesRes.ok ? await rolesRes.json() : []);
 
       const supRes = await fetch(`${API_URL}/api/suppliers`, { headers });
+      if (supRes.status === 403) setSuppliers([]);
       if (supRes.ok) setSuppliers(await supRes.ok ? await supRes.json() : []);
 
       const poRes = await fetch(`${API_URL}/api/purchase-orders`, { headers });
+      if (poRes.status === 403) setPurchaseOrders([]);
       if (poRes.ok) setPurchaseOrders(await poRes.ok ? await poRes.json() : []);
 
       const expRes = await fetch(`${API_URL}/api/expenses`, { headers });
+      if (expRes.status === 403) setExpenses([]);
       if (expRes.ok) setExpenses(await expRes.ok ? await expRes.json() : []);
 
       const payRes = await fetch(`${API_URL}/api/payroll-periods`, { headers });
+      if (payRes.status === 403) setPayrollPeriods([]);
       if (payRes.ok) setPayrollPeriods(await payRes.ok ? await payRes.json() : []);
 
       const auditRes = await fetch(`${API_URL}/api/audit-logs`, { headers });
+      if (auditRes.status === 403) setAuditLogs([]);
       if (auditRes.ok) setAuditLogs(await auditRes.json());
 
       const backupRes = await fetch(`${API_URL}/api/backup/config`, { headers });
@@ -1401,9 +1416,11 @@ function App() {
       if (plansRes.ok) setSubscriptionPlans(await plansRes.json());
 
       const incRes = await fetch(`${API_URL}/api/income`, { headers });
+      if (incRes.status === 403) setIncomeRecords([]);
       if (incRes.ok) setIncomeRecords(await incRes.json());
 
       const incAnalyticRes = await fetch(`${API_URL}/api/income/analytics`, { headers });
+      if (incAnalyticRes.status === 403) setIncomeAnalytics(null);
       if (incAnalyticRes.ok) setIncomeAnalytics(await incAnalyticRes.json());
 
       const consRes = await fetch(`${API_URL}/api/consumables`, { headers });
@@ -1475,12 +1492,13 @@ function App() {
   useEffect(() => {
     fetchDashboardStats();
     fetchOverdueAlerts();
-  }, [analyticsStartDate, analyticsEndDate, analyticsCategory, analyticsCustomer, selectedCompanyId]);
+    // The sign-in token too, or these ask before signing in and show zeros.
+  }, [analyticsStartDate, analyticsEndDate, analyticsCategory, analyticsCustomer, selectedCompanyId, currentUser?.sessionToken]);
 
   useEffect(() => {
     fetchIncomeRecords();
     fetchIncomeAnalytics();
-  }, [revenueSearch, revenueSourceFilter, revenueMethodFilter, revenueStartDate, revenueEndDate, revenueCategoryFilter, revenueCustomerFilter, selectedCompanyId]);
+  }, [revenueSearch, revenueSourceFilter, revenueMethodFilter, revenueStartDate, revenueEndDate, revenueCategoryFilter, revenueCustomerFilter, selectedCompanyId, currentUser?.sessionToken]);
 
   useEffect(() => {
     fetchHelpArticles();
@@ -1626,6 +1644,10 @@ function App() {
       alert("Choose a customer, set the pickup and return dates, and add at least one item.");
       return;
     }
+    if (newDeposit > 0 && !newDepositMethod) {
+      alert("Choose how the deposit was paid.");
+      return;
+    }
     
     try {
       const res = await fetch(`${API_URL}/api/bookings`, {
@@ -1641,6 +1663,7 @@ function App() {
           scheduledPickupDate: newPickupDate,
           scheduledReturnDate: newReturnDate,
           depositAmount: newDeposit,
+          depositMethod: newDeposit > 0 ? newDepositMethod : undefined,
           lineItems: newBookingLineItems
         })
       });
@@ -1661,6 +1684,7 @@ function App() {
       setNewPickupDate('');
       setNewReturnDate('');
       setNewDeposit(0);
+      setNewDepositMethod('');
       setNewBookingLineItems([]);
       setCatalogSearch('');
       setShowBookingModal(false);
@@ -1670,13 +1694,22 @@ function App() {
   };
 
   // Confirm Deposit Payment via API
+  const confirmDeposit = async (bookingId: number, depositMethod?: string) => {
+    const res = await fetch(`${API_URL}/api/bookings/${bookingId}/confirm-deposit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ depositMethod }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to confirm deposit");
+    await fetchAllData();
+  };
   const handleConfirmDeposit = async (bookingId: number) => {
+    if (Number(bookings.find(b => b.id === bookingId)?.depositAmount || 0) > 0) {
+      setCollectBookingId(bookingId);
+      return;
+    }
     try {
-      const res = await fetch(`${API_URL}/api/bookings/${bookingId}/confirm-deposit`, {
-        method: 'POST'
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to confirm deposit");
-      await fetchAllData();
+      await confirmDeposit(bookingId);
     } catch (err: any) {
       alert(err.message);
     }
@@ -5092,6 +5125,7 @@ function App() {
             ['Finance', [
               { id: 'invoices', label: 'Invoices', icon: FileText, perm: ['invoices', 'view'] },
               { id: 'creditNotes', label: 'Credit Notes', icon: DollarSign, perm: ['creditNotes', 'view'] },
+              { id: 'reports', label: 'Reports', icon: BarChart3 },
               { id: 'revenue', label: 'Revenue Ledger', icon: TrendingUp, perm: ['revenue', 'view'] },
               { id: 'accounting', label: 'Accounting', icon: BarChart3, perm: ['expenses', 'view'] },
               { id: 'bookkeeping', label: 'Purchases & Payroll', icon: DollarSign, perm: ['purchases', 'view'] },
@@ -5105,7 +5139,7 @@ function App() {
               { id: 'health', label: 'System Health', icon: Activity, perm: ['settings', 'manage'] },
             ]],
           ] as [string, { id: string; label: string; icon: any; perm?: string[] }[]][])
-            .map(([heading, items]) => [heading, items.filter(item => !item.perm || can(item.perm[0], item.perm[1]) || (item.id === 'settings' && can('team', 'manage')))] as const)
+            .map(([heading, items]) => [heading, items.filter(item => item.id === 'reports' ? REPORT_LIST.some(r => can(r.module, 'view')) : !item.perm || can(item.perm[0], item.perm[1]) || (item.id === 'settings' && can('team', 'manage')))] as const)
             .filter(([, items]) => items.length > 0)
             .map(([heading, items]) => (
               <div key={heading || 'main'} className={heading ? 'mt-4' : ''}>
@@ -5461,7 +5495,7 @@ function App() {
               {/* Financial & Activity Summary Metrics */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 {[
-                  { label: "Active Rental Income", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.activeRentalIncome).toLocaleString()}` : "Restricted", trend: "Based on active orders", icon: DollarSign, color: "text-green-600 dark:text-green-400" },
+                  { label: "Value Of Hires Out", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.activeRentalIncome).toLocaleString()}` : "Restricted", trend: "Equipment still with customers", icon: DollarSign, color: "text-green-600 dark:text-green-400" },
                   { label: "Deposits Collected", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.depositsCollected).toLocaleString()}` : "Restricted", trend: "Cleared bookings", icon: UserCheck, color: "text-orange-500 dark:text-orange-400" },
                   { label: "Outstanding Invoices", value: can('invoices', 'view') ? `${companyCurrency} ${Number(dashboardStats.outstandingInvoices).toLocaleString()}` : "Restricted", trend: "Overdue & unpaid invoices", icon: FileText, color: "text-red-500 dark:text-red-400" },
                   { label: "Asset Utilization", value: `${dashboardStats.assetUtilization}%`, trend: "Serialized assets leased", icon: TrendingUp, color: "text-orange-500 dark:text-orange-400" }
@@ -5643,7 +5677,7 @@ function App() {
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-200/10 pb-2">
                   <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Accounts Receivable Aging Ledger</h3>
-                  <span className="text-[12px] text-red-500 font-mono font-bold">Total Unpaid: UGX {Number(agingReport.totalUnpaid).toLocaleString()}</span>
+                  <span className="text-[12px] text-red-500 font-mono font-bold">Total Unpaid: {activeCompany.currency || 'UGX'} {Number(agingReport.totalUnpaid).toLocaleString()}</span>
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-2">
@@ -6764,10 +6798,23 @@ function App() {
 
           {/* TAB: REVENUE LEDGER */}
           {/* TAB: ACCOUNTING (double-entry books, expenses, bills, petty cash, reports) */}
+          {activeTab === 'reports' && (
+            <ReportsPage
+              key={selectedCompanyId}
+              apiUrl={API_URL}
+              companyId={selectedCompanyId}
+              companyName={activeCompany.name}
+              currency={activeCompany.currency || 'UGX'}
+              can={can}
+              onOpenAccounting={() => setActiveTab('accounting')}
+            />
+          )}
+
           {activeTab === 'accounting' && (
             <AccountingPage
               apiUrl={API_URL}
               company={activeCompany.name}
+              currency={activeCompany.currency || 'UGX'}
               vatRegistered={(efrisConfig as any).vatRegistered !== false && (activeCompany as any).vatRegistered !== false}
               can={can}
             />
@@ -12910,6 +12957,19 @@ function App() {
         );
       })()}
 
+      {(() => {
+        const b: any = bookings.find(x => x.id === collectBookingId);
+        if (!b) return null;
+        return (
+          <CollectDepositModal
+            booking={b}
+            currency={activeCompany.currency || 'UGX'}
+            onClose={() => setCollectBookingId(null)}
+            onCollect={async method => { await confirmDeposit(b.id, method); setCollectBookingId(null); }}
+          />
+        );
+      })()}
+
       {/* NEW BOOKING MODAL — wide centred two-column layout */}
       {showBookingModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-6">
@@ -12996,6 +13056,13 @@ function App() {
                       );
                     })()}
                   </div>
+
+                  {newDeposit > 0 && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="deposit-method" className="text-[12px] uppercase font-bold text-slate-500 block">Deposit paid by *</label>
+                      <PaymentMethodSelect id="deposit-method" value={newDepositMethod} onChange={setNewDepositMethod} />
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -13603,6 +13670,12 @@ function App() {
                     <span>Estimated Total cost</span>
                     <span className="font-mono text-slate-800">UGX {Number(activeBookingToPrint.estimatedTotalCost).toLocaleString()}</span>
                   </div>
+                  {activeBookingToPrint.depositPaid && activeBookingToPrint.depositMethod && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Paid By</span>
+                      <span className="capitalize text-slate-800">{activeBookingToPrint.depositMethod.replace('_', ' ')}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm font-black text-slate-800 border-t border-slate-100 pt-2 font-black">
                     <span>Deposit Amount Paid</span>
                     <span className="font-mono text-green-600">UGX {Number(activeBookingToPrint.depositAmount).toLocaleString()}</span>

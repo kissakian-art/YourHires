@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Receipt, FileText, Wallet, BarChart3, BookOpen, ListTree, ShieldCheck } from 'lucide-react';
-import { makeAcctApi } from './shared';
+import { makeAcctApi, setReportingCurrency } from './shared';
 import ExpensesTab from './ExpensesTab';
 import BillsTab from './BillsTab';
 import PettyCashTab from './PettyCashTab';
@@ -17,10 +17,11 @@ import CloseTab from './CloseTab';
 
 type Tab = 'expenses' | 'bills' | 'petty' | 'reports' | 'journal' | 'accounts' | 'close';
 
-export default function AccountingPage({ apiUrl, company, vatRegistered, can }: {
-  apiUrl: string; company: string; vatRegistered: boolean;
+export default function AccountingPage({ apiUrl, company, currency, vatRegistered, can }: {
+  apiUrl: string; company: string; currency: string; vatRegistered: boolean;
   can: (module: string, action: string) => boolean;
 }) {
+  setReportingCurrency(currency);
   const api = useMemo(() => makeAcctApi(apiUrl), [apiUrl]);
   const books = can('accounting', 'view');
   const manage = can('accounting', 'manage');

@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { Paperclip, Plus, X, Settings2 } from 'lucide-react';
 import { Card, Btn, Field, Notice, Empty, Table, inputCls, fmtDate } from '../console/ui';
-import { type AcctApi, useData, SOURCES, sourceLabel, ugx, today, monthStart } from './shared';
+import { type AcctApi, useData, SOURCES, sourceLabel, ugx, currencyCode, today, monthStart } from './shared';
 
 interface Category { id: number; name: string; isActive: boolean; monthlyBudget: number | null; spentThisMonth: number; account: { id: number; code: string; name: string; type: string } }
 interface Expense {
@@ -191,7 +191,7 @@ function ExpenseForm({ api, cats, suppliers, petty, vatRegistered, prefillPetty,
             {cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Field>
-        <Field label="Amount paid (UGX)"><input type="number" min={0} value={f.amount} onChange={e => set('amount', e.target.value)} className={inputCls} /></Field>
+        <Field label={`Amount paid (${currencyCode()})`}><input type="number" min={0} value={f.amount} onChange={e => set('amount', e.target.value)} className={inputCls} /></Field>
         {vatRegistered && <Field label="VAT in it (claimable)" hint="From the supplier's tax invoice"><input type="number" min={0} value={f.taxAmount} onChange={e => set('taxAmount', e.target.value)} className={inputCls} /></Field>}
         <Field label="Date"><input type="date" value={f.spentAt} max={today()} onChange={e => set('spentAt', e.target.value)} className={inputCls} /></Field>
         <Field label="Paid from">
