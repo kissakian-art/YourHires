@@ -90,7 +90,7 @@ export default function InvoicePrintModal({ apiUrl, companyId, invoice, company,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
             {tab('thermal', 'Thermal receipt')}
-            {tab('a4', fiscal ? 'A4 tax invoice' : 'A4 invoice')}
+            {tab('a4', `A4 ${docName}`)}
           </div>
           <div className="flex items-center gap-2">
             {format === 'thermal' && (

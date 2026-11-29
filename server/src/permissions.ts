@@ -10,7 +10,9 @@
 // 'register', 'submit' and 'stock' exist only for URA EFRIS: reporting to the
 // tax authority is not the same right as editing a record locally, so a clerk
 // can raise an invoice without being able to file it with URA.
-export type Action = 'view' | 'create' | 'edit' | 'delete' | 'manage' | 'register' | 'submit' | 'stock';
+// 'refund' (bookings) is the right to cancel a booking that holds a deposit and
+// decide how much of it the business keeps.
+export type Action = 'view' | 'create' | 'edit' | 'delete' | 'manage' | 'register' | 'submit' | 'stock' | 'refund';
 
 export interface ModuleDef {
   key: string;
@@ -23,7 +25,7 @@ export interface ModuleDef {
 // enforcement and the client matrix UI.
 export const MODULES: ModuleDef[] = [
   { key: 'dashboard',   label: 'Dashboard',            actions: ['view'] },
-  { key: 'bookings',    label: 'Bookings',             actions: ['view', 'create', 'edit', 'delete'] },
+  { key: 'bookings',    label: 'Bookings',             actions: ['view', 'create', 'edit', 'delete', 'refund'] },
   { key: 'dispatches',  label: 'Dispatches & Returns', actions: ['view', 'create', 'edit', 'delete'] },
   { key: 'customers',   label: 'Customers',            actions: ['view', 'create', 'edit', 'delete'] },
   { key: 'ledgers',     label: 'Customer Ledgers',     actions: ['view', 'edit'], financial: true },

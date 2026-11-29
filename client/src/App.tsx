@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
   CalendarRange, 
@@ -45,7 +45,6 @@ import {
 } from 'lucide-react';
 import TaxRatesPanel from './TaxRatesPanel';
 import EfrisPanel from './EfrisPanel';
-import FiscalInvoice from './FiscalInvoice';
 import InvoicePrintModal from './InvoicePrintModal';
 import PlatformConsole from './console/PlatformConsole';
 import AnnouncementBar from './AnnouncementBar';
@@ -58,7 +57,7 @@ import CatalogTaxModal, { type CatalogTarget } from './CatalogTaxModal';
 import {
   fmtMoney, CREDIT_NOTE_REASONS,
   STOCK_IN_TYPES, STOCK_ADJUST_TYPES,
-  type Invoice, type CreditNote, type InvoiceLine,
+  type Invoice, type CreditNote,
 } from './efris-types';
 import SearchableUnitSelect from './SearchableUnitSelect';
 import CustomerFormModal, { type CustomerRecord } from './CustomerFormModal';
@@ -66,6 +65,12 @@ import HireServicesPanel from './HireServicesPanel';
 import { Pencil, Tags } from 'lucide-react';
 import CategorySelect, { type ItemCategory } from './CategorySelect';
 import ItemCategoriesPanel from './ItemCategoriesPanel';
+import BookingCustomerPicker from './BookingCustomerPicker';
+import MinDepositCell from './MinDepositCell';
+import BookingDetailsModal from './BookingDetailsModal';
+import CancelBookingModal from './CancelBookingModal';
+import InvoicesPage from './InvoicesPage';
+import BusinessProfilePanel, { type BusinessProfile } from './BusinessProfilePanel';
 
 // Attribute API mutations to the signed-in user for the server-side audit trail.
 // The app has no auth-session middleware, so we tag every /api/ request with an
@@ -139,6 +144,7 @@ const SETTINGS_GROUPS: {
   {
     group: 'Business',
     items: [
+      { key: 'profile', title: 'Business Profile', description: 'The logo, address, phone and email printed on your invoices.', icon: Building },
       { key: 'business', title: 'Business Settings', description: 'Currency, payment terms, and the return & reconciliation fee policy.', icon: Building },
       { key: 'notifications', title: 'Notifications & Audit Log', description: 'Choose which alerts reach your bell, and review the system audit trail.', icon: Bell },
       { key: 'categories', title: 'Item & Asset Categories', description: 'The categories you file what you hire out under: add, rename or remove them.', icon: Tags },
@@ -210,6 +216,7 @@ interface Item {
   currentStock: number;
   unitOfMeasure?: string;
   unitCost?: number;
+  minDeposit?: number | string;
 }
 
 interface BookingLineItem {
@@ -219,6 +226,14 @@ interface BookingLineItem {
   dailyRate: number;
   estimatedRentalDays: number;
 }
+
+// Wording for role rights beyond view/create/edit/delete/manage.
+const SPECIAL_RIGHTS: Record<string, string> = {
+  'bookings.refund': 'Cancel paid bookings & refund',
+  'efris.register': 'Register goods with URA',
+  'efris.submit': 'Send documents to URA',
+  'efris.stock': 'Adjust URA stock',
+};
 
 interface Booking {
   id: number;
@@ -234,6 +249,7 @@ interface Booking {
   depositPaid: boolean;
   depositPaidDate?: string;
   status: 'pending' | 'confirmed' | 'converted' | 'cancelled' | 'expired';
+  cancellationKept?: number;
   lineItems: BookingLineItem[];
 }
 
@@ -564,6 +580,9 @@ function App() {
 
   // Business-permission check for UI gating. System admins (and superusers) always
   // pass; other users are checked against their role's permission matrix from login.
+  // Administrators may set minimum deposits and accept less than them.
+  const isAdmin = !!(currentUser?.user && (currentUser.user.isSuperuser || currentUser.user.isSystemAdmin || currentUser.user.role === 'Admin'));
+
   const can = (moduleKey: string, action: string): boolean => {
     const u = currentUser?.user;
     if (!u) return false;
@@ -572,7 +591,7 @@ function App() {
     // approximate the old Staff behavior so it doesn't lock the user out.
     if (!u.permissions) {
       if (['revenue', 'purchases', 'settings', 'team', 'ledgers', 'invoices', 'creditNotes', 'expenses', 'accounting'].includes(moduleKey)) return false;
-      return action !== 'delete';
+      return action !== 'delete' && action !== 'refund';
     }
     return !!(u.permissions[moduleKey] && u.permissions[moduleKey][action]);
   };
@@ -774,6 +793,10 @@ function App() {
   // Document printing states
   const [activeInvoiceToPrint, setActiveInvoiceToPrint] = useState<Invoice | null>(null);
   const [activeBookingToPrint, setActiveBookingToPrint] = useState<Booking | null>(null);
+  // Held by id so the view follows the booking when a deposit or dispatch changes it.
+  const [openBookingId, setOpenBookingId] = useState<number | null>(null);
+  const [cancelBookingId, setCancelBookingId] = useState<number | null>(null);
+  const [bookingFilter, setBookingFilter] = useState('all');
 
   // Customer module state
   const [showCustomerModal, setShowCustomerModal] = useState(false);
@@ -1018,8 +1041,18 @@ function App() {
     { enabled: false, configured: false, tin: null, feeItemRegistered: false }
   );
   const [fiscalizingId, setFiscalizingId] = useState<number | null>(null);
-  const [fiscalInvoice, setFiscalInvoice] = useState<Invoice | null>(null);
-  const [expandedInvoiceId, setExpandedInvoiceId] = useState<number | null>(null);
+  // Address, contacts and logo as printed on invoices.
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfile | null>(null);
+  useEffect(() => {
+    setBusinessProfile(null);
+    if (!currentUser) return;
+    let live = true;
+    fetch(`${API_URL}/api/company/profile`, { headers: { 'x-company-id': String(selectedCompanyId) } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (live && data) setBusinessProfile(data); })
+      .catch(() => { /* invoices print without them */ });
+    return () => { live = false; };
+  }, [selectedCompanyId, currentUser?.sessionToken]);
   // Credit-memo dialog: URA wants a reason code, not just free text.
   const [creditMemoInvoice, setCreditMemoInvoice] = useState<Invoice | null>(null);
   const [creditMemoReason, setCreditMemoReason] = useState('');
@@ -1087,6 +1120,9 @@ function App() {
   // Modals / Forms controllers
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
+  const [newCustomerId, setNewCustomerId] = useState<number | null>(null);
+  const [newItemMinDeposit, setNewItemMinDeposit] = useState(0);
+  const [newAssetMinDeposit, setNewAssetMinDeposit] = useState(0);
   // A customer's TIN turns their invoices into B2B ones at URA.
   const [newContactInfo, setNewContactInfo] = useState('');
   const [newSiteAddress, setNewSiteAddress] = useState('');
@@ -1432,7 +1468,9 @@ function App() {
 
   useEffect(() => {
     fetchAllData();
-  }, [selectedCompanyId]);
+    // The sign-in token is a dependency too: data asked for before signing in is refused,
+    // which left every list empty until the page was reloaded.
+  }, [selectedCompanyId, currentUser?.sessionToken]);
 
   useEffect(() => {
     fetchDashboardStats();
@@ -1532,6 +1570,9 @@ function App() {
         if (!cons) return acc;
         const rate = Number(current.unitOfMeasureId) === cons.packageUnitId ? Number(cons.packagePrice) : Number(cons.unitPrice);
         return acc + (rate * current.quantity);
+      } else if (current.itemType === 'asset') {
+        const asset = assets.find(a => a.id === current.assetId);
+        return asset ? acc + Number(asset.dailyRentalRate) * days : acc;
       } else {
         const item = items.find(i => i.id === current.itemId);
         if (!item) return acc;
@@ -1540,9 +1581,25 @@ function App() {
     }, 0);
   };
 
+  // The least deposit these lines call for, never more than the booking is worth.
+  // The server applies the same rule; this only says so before it is refused.
+  const minimumBookingDeposit = (lineItems: any[], pickup: string, returnD: string) => {
+    const sum = lineItems.reduce((acc, li) => {
+      const source: any = li.itemType === 'asset' ? assets.find(a => a.id === li.assetId)
+        : li.itemType === 'item' ? items.find(i => i.id === li.itemId) : null;
+      return acc + Number(source?.minDeposit || 0) * li.quantity;
+    }, 0);
+    return Math.min(sum, calculateBookingTotal(lineItems, pickup, returnD));
+  };
+
   // Add Item to New Booking Form
-  const handleAddItemToBooking = (id: number, type: 'item' | 'consumable', uomId: number | null = null) => {
-    if (type === 'item') {
+  const handleAddItemToBooking = (id: number, type: 'item' | 'consumable' | 'asset', uomId: number | null = null) => {
+    if (type === 'asset') {
+      // One tracked unit: it is on the booking once or not at all.
+      if (!newBookingLineItems.some(li => li.itemType === 'asset' && li.assetId === id)) {
+        setNewBookingLineItems([...newBookingLineItems, { itemType: 'asset', assetId: id, quantity: 1 }]);
+      }
+    } else if (type === 'item') {
       const existing = newBookingLineItems.find(item => item.itemType === 'item' && item.itemId === id);
       if (existing) {
         setNewBookingLineItems(newBookingLineItems.map(item => 
@@ -1566,7 +1623,7 @@ function App() {
   // Create Booking Action via API
   const handleCreateBooking = async () => {
     if (!newCustomerName || !newPickupDate || !newReturnDate || newBookingLineItems.length === 0) {
-      alert("Please fill in all required fields and add at least one item.");
+      alert("Choose a customer, set the pickup and return dates, and add at least one item.");
       return;
     }
     
@@ -1576,6 +1633,7 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           companyId: selectedCompanyId,
+          customerId: newCustomerId,
           customerName: newCustomerName,
           contactInfo: newContactInfo,
           siteAddress: newSiteAddress,
@@ -1596,6 +1654,7 @@ function App() {
       
       // Reset Form
       setNewCustomerName('');
+      setNewCustomerId(null);
       setNewContactInfo('');
       setNewSiteAddress('');
       setNewBookingType('customer');
@@ -1616,7 +1675,7 @@ function App() {
       const res = await fetch(`${API_URL}/api/bookings/${bookingId}/confirm-deposit`, {
         method: 'POST'
       });
-      if (!res.ok) throw new Error("Failed to confirm deposit");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to confirm deposit");
       await fetchAllData();
     } catch (err: any) {
       alert(err.message);
@@ -1629,7 +1688,7 @@ function App() {
       const res = await fetch(`${API_URL}/api/bookings/${booking.id}/dispatch`, {
         method: 'POST'
       });
-      if (!res.ok) throw new Error("Failed to dispatch booking");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to dispatch booking");
       await fetchAllData();
       setActiveTab('dispatches');
     } catch (err: any) {
@@ -1755,7 +1814,7 @@ function App() {
   // ── URA EFRIS actions ──
 
   const fiscalizeInvoice = async (invoice: Invoice) => {
-    if (invoice.efrisFDN) { openFiscalInvoice(invoice); return; }
+    if (invoice.efrisFDN) { setActiveInvoiceToPrint(invoice); return; }
     if (!confirm(`Report invoice ${invoice.referenceNumber} to URA?\n\nOnce fiscalized its figures are fixed — a correction needs a credit note.`)) return;
     setFiscalizingId(invoice.id);
     try {
@@ -1767,22 +1826,11 @@ function App() {
       if (!res.ok) throw new Error(data.error || 'Fiscalization failed.');
       await fetchAllData();
       alert(`${data.efris?.kind === '2' ? 'Receipt' : 'Tax invoice'} issued by URA.\n\nFDN: ${data.efris?.fdn || '—'}`);
-      await openFiscalInvoice(invoice);
+      setActiveInvoiceToPrint(invoice);
     } catch (err: any) {
       alert(err.message);
     } finally {
       setFiscalizingId(null);
-    }
-  };
-
-  // Re-reads the invoice so the fiscal view always renders stored URA data
-  // rather than whatever the list happened to be holding.
-  const openFiscalInvoice = async (invoice: Invoice) => {
-    try {
-      const res = await fetch(`${API_URL}/api/invoices/${invoice.id}`, { headers: { 'x-company-id': String(selectedCompanyId) } });
-      setFiscalInvoice(res.ok ? await res.json() : invoice);
-    } catch {
-      setFiscalInvoice(invoice);
     }
   };
 
@@ -2383,16 +2431,18 @@ function App() {
           unitCost: newItemCost,
           unitReplacementCost: newItemReplacementCost,
           dailyRentalRate: newItemRate,
+          minDeposit: isAdmin ? newItemMinDeposit : undefined,
           currentStock: newItemStock
         })
       });
-      if (!res.ok) throw new Error("Failed to create item.");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to create item.");
       await fetchAllData();
       setNewItemName('');
       setNewItemCost(0);
       setNewItemReplacementCost(0);
       setNewItemRate(0);
       setNewItemStock(0);
+      setNewItemMinDeposit(0);
       setShowItemModal(false);
     } catch (err: any) {
       alert(err.message);
@@ -2416,16 +2466,18 @@ function App() {
           costPrice: newAssetCost,
           dailyRentalRate: newAssetRate,
           replacementCost: newAssetReplacement,
+          minDeposit: isAdmin ? newAssetMinDeposit : undefined,
           status: "Available"
         })
       });
-      if (!res.ok) throw new Error("Failed to create asset.");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to create asset.");
       await fetchAllData();
       setNewAssetName('');
       setNewAssetSerial('');
       setNewAssetCost(0);
       setNewAssetRate(0);
       setNewAssetReplacement(0);
+      setNewAssetMinDeposit(0);
       setShowAssetModal(false);
     } catch (err: any) {
       alert(err.message);
@@ -4922,6 +4974,18 @@ function App() {
 
 
 
+  // Who the invoice is from, as printed on it.
+  const printCompany = {
+    name: activeCompany.name,
+    address: businessProfile?.address,
+    phone: businessProfile?.phone,
+    email: businessProfile?.email,
+    logo: businessProfile?.logo,
+    efrisTin: efrisConfig.tin || (activeCompany as any).efrisTin,
+    vatRegistered: (activeCompany as any).vatRegistered,
+  };
+  const servedByName = [currentUser?.user?.firstName, currentUser?.user?.lastName].filter(Boolean).join(' ') || currentUser?.user?.username || '';
+
   return (
     <div className={`flex h-screen overflow-hidden bg-neo select-none transition-colors duration-300 ${isDarkMode ? 'dark' : ''}`}>
 
@@ -5622,7 +5686,9 @@ function App() {
                   {['all', 'pending', 'confirmed', 'converted', 'cancelled'].map((flt) => (
                     <button
                       key={flt}
-                      className="px-3 py-1.5 rounded-xl bg-neo shadow-neo-outset hover:shadow-neo-inset-sm text-[12px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 transition-all duration-200"
+                      onClick={() => setBookingFilter(flt)}
+                      aria-pressed={bookingFilter === flt}
+                      className={`px-3 py-1.5 rounded-xl bg-neo text-[12px] font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer ${bookingFilter === flt ? 'shadow-neo-inset-sm text-orange-600' : 'shadow-neo-outset hover:shadow-neo-inset-sm text-slate-600 dark:text-slate-400'}`}
                     >
                       {flt}
                     </button>
@@ -5647,16 +5713,25 @@ function App() {
                     </tr>
                   </thead>
                   <tbody className="text-xs divide-y divide-slate-200/10">
-                    {bookings.map(b => (
-                      <tr key={b.id} className="hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
-                        <td className="p-4 font-mono font-bold text-slate-700 dark:text-slate-300">{b.bookingNumber}</td>
+                    {bookings.filter(b => bookingFilter === 'all' || b.status === bookingFilter).map(b => (
+                      <tr
+                        key={b.id}
+                        // The whole row opens the booking; its own buttons keep their job.
+                        onClick={e => { if (!(e.target as HTMLElement).closest('button')) setOpenBookingId(b.id); }}
+                        className="hover:bg-slate-200/20 dark:hover:bg-slate-800/40 cursor-pointer"
+                      >
+                        <td className="p-4 font-mono font-bold">
+                          <button type="button" onClick={() => setOpenBookingId(b.id)} title="Open booking" className="text-left text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">{b.bookingNumber}</button>
+                        </td>
                         <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{b.customerName}</td>
                         <td className="p-4 capitalize">{b.bookingType}</td>
                         <td className="p-4 font-mono">{b.scheduledPickupDate}</td>
                         <td className="p-4 font-mono">{b.scheduledReturnDate}</td>
                         <td className="p-4 text-right font-mono font-bold text-green-600 dark:text-green-400">UGX {b.estimatedTotalCost.toLocaleString()}</td>
                         <td className="p-4 text-center">
-                          {b.depositPaid ? (
+                          {b.status === 'cancelled' ? (
+                            <span className="text-[12px] font-bold text-slate-500">{b.depositPaid ? `Kept UGX ${Number(b.cancellationKept || 0).toLocaleString()}` : '—'}</span>
+                          ) : b.depositPaid ? (
                             <span className="text-[12px] font-bold text-green-600 bg-green-500/10 px-2 py-0.5 rounded-full">Paid</span>
                           ) : (
                             <button 
@@ -5677,6 +5752,7 @@ function App() {
                           <span className={`text-[12px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
                             b.status === 'confirmed' ? 'text-green-600 bg-green-500/10 border-green-500/20' :
                             b.status === 'pending' ? 'text-amber-500 bg-amber-500/10 border-amber-500/20' :
+                            b.status === 'cancelled' ? 'text-red-500 bg-red-500/10 border-red-500/20' :
                             'text-slate-500 bg-slate-500/10 border-slate-500/20'
                           }`}>
                             {b.status}
@@ -5894,192 +5970,27 @@ function App() {
 
           {/* TAB 4: INVOICES */}
           {activeTab === 'invoices' && (
-            <div className="space-y-6">
-              <div className="bg-neo shadow-neo-outset border border-slate-200/5 rounded-2xl overflow-x-auto">
-                <table className="w-full min-w-[960px] text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200/10 text-[12px] text-slate-500 uppercase font-black bg-slate-200/5">
-                      <th className="p-4 whitespace-nowrap">Invoice</th>
-                      <th className="p-4">Customer</th>
-                      <th className="p-4">Details</th>
-                      <th className="p-4 text-right whitespace-nowrap">Amount</th>
-                      <th className="p-4 text-right whitespace-nowrap">Balance</th>
-                      <th className="p-4 text-center">Status</th>
-                      <th className="p-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-xs divide-y divide-slate-200/10">
-                    {invoices.map(inv => {
-                      const lines = inv.lineItems || [];
-                      const expanded = expandedInvoiceId === inv.id;
-                      const balance = inv.balanceDue ?? (Number(inv.amount) - Number(inv.amountPaid || 0));
-                      const sym = inv.currency || bizSettings.currency;
-                      const dueDate = String(inv.dueDate).split('T')[0];
-                      const overdue = balance > 0 && inv.status !== 'Credited' && dueDate < new Date().toISOString().slice(0, 10);
-                      const actionBtn = 'px-2.5 py-1 text-[12px] font-bold rounded-lg active-shrink transition-all cursor-pointer whitespace-nowrap disabled:opacity-50';
-                      const plainBtn = `${actionBtn} bg-neo shadow-neo-outset hover:shadow-neo-inset-sm`;
-                      return (
-                        <Fragment key={inv.id}>
-                          <tr className="align-top hover:bg-slate-200/5 dark:hover:bg-slate-800/5">
-                            <td className="p-4 whitespace-nowrap">
-                              <div className="flex items-start gap-1.5">
-                                {lines.length > 0 ? (
-                                  <button
-                                    onClick={() => setExpandedInvoiceId(expanded ? null : inv.id)}
-                                    className="mt-0.5 text-slate-400 hover:text-orange-600 cursor-pointer"
-                                    title={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
-                                    aria-label={expanded ? 'Hide line items' : `Show ${lines.length} line item(s)`}
-                                    aria-expanded={expanded}
-                                  >
-                                    {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                                  </button>
-                                ) : <span className="w-[13px]" />}
-                                <div>
-                                  <p className="font-mono font-bold text-slate-700 dark:text-slate-300">{inv.referenceNumber}</p>
-                                  <p className={`text-[11px] mt-0.5 ${overdue ? 'text-red-500 font-bold' : 'text-slate-400'}`}>
-                                    Due {dueDate}{overdue ? ' · overdue' : ''}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="p-4 font-bold text-slate-800 dark:text-slate-200 min-w-[140px]">
-                              {inv.customerName}
-                              {inv.customerTin && <span className="block text-[11px] text-slate-400 font-mono font-normal">TIN {inv.customerTin}</span>}
-                            </td>
-                            <td className="p-4 text-slate-500 min-w-[200px] max-w-[320px]">
-                              <p className="line-clamp-2" title={inv.description}>{inv.description}</p>
-                              {inv.paymentMethod && Number(inv.amountPaid) > 0 && (
-                                <p className="text-[11px] text-green-600 dark:text-green-400 mt-1 font-medium">
-                                  Paid {fmtMoney(inv.amountPaid, sym)} · {inv.paymentMethod}{inv.paymentDate ? ` · ${inv.paymentDate.split('T')[0]}` : ''}
-                                </p>
-                              )}
-                              {inv.efrisStatus === 'FAILED' && inv.efrisError && (
-                                <p className="text-[11px] text-red-500 mt-1 line-clamp-2" title={inv.efrisError}>URA rejected it: {inv.efrisError}</p>
-                              )}
-                            </td>
-                            <td className="p-4 text-right whitespace-nowrap">
-                              <p className="font-mono font-bold text-slate-900 dark:text-white">{fmtMoney(inv.amount, sym)}</p>
-                              <p className="font-mono text-[11px] text-slate-400 mt-0.5" title="Net + tax">
-                                {Number(inv.subtotal || 0).toLocaleString()} + {Number(inv.taxTotal || 0).toLocaleString()} tax
-                              </p>
-                            </td>
-                            <td className={`p-4 text-right font-mono font-bold whitespace-nowrap ${balance > 0 ? (overdue ? 'text-red-500' : 'text-slate-700 dark:text-slate-300') : 'text-slate-400'}`}>
-                              {balance > 0 ? Number(balance).toLocaleString() : '—'}
-                            </td>
-                            <td className="p-4">
-                              <div className="flex flex-col items-center gap-1">
-                                <span className={`text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full whitespace-nowrap ${
-                                  inv.status === 'Paid' ? 'text-green-600 bg-green-500/10' :
-                                  inv.status === 'Credited' ? 'text-slate-500 bg-slate-500/10' :
-                                  inv.status === 'Part Paid' ? 'text-amber-600 bg-amber-500/10' :
-                                  'text-red-500 bg-red-500/10'
-                                }`}>
-                                  {inv.status}
-                                </span>
-                                {inv.efrisFDN && (
-                                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap text-orange-600 bg-orange-500/10" title={`FDN ${inv.efrisFDN}`}>
-                                    {inv.efrisInvoiceKind === '2' ? 'URA receipt' : 'Fiscalized'}
-                                  </span>
-                                )}
-                                {!inv.efrisFDN && inv.efrisStatus === 'UNCERTAIN' && (
-                                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap text-amber-600 bg-amber-500/10" title={inv.efrisError || ''}>
-                                    URA: no answer
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="p-4">
-                              <div className="flex flex-wrap justify-end gap-1.5 min-w-[150px] max-w-[230px] ml-auto">
-                                {inv.status !== 'Paid' && inv.status !== 'Credited' && (
-                                  <button
-                                    onClick={() => {
-                                      setPayInvoiceId(inv.id);
-                                      setPayInvoiceDate(new Date().toISOString().split('T')[0]);
-                                      setShowPayInvoiceModal(true);
-                                    }}
-                                    className={`${actionBtn} bg-orange-600 hover:bg-orange-700 text-white`}
-                                  >
-                                    Record Pay
-                                  </button>
-                                )}
-                                <button onClick={() => setActiveInvoiceToPrint(inv)} className={`${plainBtn} text-slate-600 dark:text-slate-400`}>
-                                  Print
-                                </button>
-                                <button onClick={() => openServerPdf(`/api/invoices/${inv.id}/pdf`)} className={`${plainBtn} text-orange-600 dark:text-orange-400`}>
-                                  PDF
-                                </button>
-                                {efrisConfig.enabled && efrisConfig.configured && (
-                                  <button
-                                    onClick={() => fiscalizeInvoice(inv)}
-                                    disabled={fiscalizingId === inv.id}
-                                    className={inv.efrisFDN ? `${plainBtn} text-orange-600 dark:text-orange-400` : `${actionBtn} bg-emerald-600 hover:bg-emerald-700 text-white`}
-                                    title={inv.efrisFDN ? 'View the URA fiscal invoice' : 'Report this invoice to URA'}
-                                  >
-                                    {fiscalizingId === inv.id ? 'Sending…' : inv.efrisFDN ? 'Fiscal Invoice' : 'Fiscalize'}
-                                  </button>
-                                )}
-                                {inv.status !== 'Paid' && inv.status !== 'Credited' && (
-                                  <button onClick={() => handleIssueCreditNote(inv)} className={`${plainBtn} text-amber-600 dark:text-amber-400`}>
-                                    Credit Memo
-                                  </button>
-                                )}
-                                {inv.efrisFDN && inv.status !== 'Credited' && efrisConfig.enabled && efrisConfig.configured && (
-                                  <button
-                                    onClick={() => cancelAtUra(inv)}
-                                    disabled={fiscalizingId === inv.id}
-                                    className={`${plainBtn} text-red-600 dark:text-red-400`}
-                                    title="Cancel this fiscal document at URA with a full credit note"
-                                  >
-                                    Cancel at URA
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                          {expanded && (
-                            <tr className="bg-slate-200/5 dark:bg-slate-800/10">
-                              <td colSpan={7} className="px-8 py-4">
-                                <div className="overflow-x-auto">
-                                <table className="w-full text-left">
-                                  <thead>
-                                    <tr className="text-[11px] uppercase font-black text-slate-500 border-b border-slate-200/10">
-                                      <th className="py-1.5 pr-3">Item</th>
-                                      <th className="py-1.5 px-2 text-right">Qty</th>
-                                      <th className="py-1.5 px-2 text-right">Days</th>
-                                      <th className="py-1.5 px-2 text-right">Rate (net)</th>
-                                      <th className="py-1.5 px-2 text-right">Net</th>
-                                      <th className="py-1.5 px-2 text-right">Tax</th>
-                                      <th className="py-1.5 pl-2 text-right">Total</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="text-xs divide-y divide-slate-200/10">
-                                    {lines.map((l: InvoiceLine) => (
-                                      <tr key={l.id}>
-                                        <td className="py-1.5 pr-3 text-slate-700 dark:text-slate-300">
-                                          {l.description}
-                                          {l.unitOfMeasure && <span className="text-slate-400 ml-1">({l.unitOfMeasure.abbreviation})</span>}
-                                        </td>
-                                        <td className="py-1.5 px-2 text-right font-mono">{Number(l.quantity)}</td>
-                                        <td className="py-1.5 px-2 text-right font-mono">{l.rentalDays}</td>
-                                        <td className="py-1.5 px-2 text-right font-mono">{Number(l.unitPrice).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                                        <td className="py-1.5 px-2 text-right font-mono">{Number(l.lineNet).toLocaleString()}</td>
-                                        <td className="py-1.5 px-2 text-right font-mono">{Number(l.lineTax).toLocaleString()}</td>
-                                        <td className="py-1.5 pl-2 text-right font-mono font-bold">{Number(l.lineTotal).toLocaleString()}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <InvoicesPage
+              key={selectedCompanyId}
+              apiUrl={API_URL}
+              companyId={selectedCompanyId}
+              company={printCompany}
+              servedBy={servedByName}
+              invoices={invoices}
+              currency={bizSettings.currency}
+              efrisReady={!!(efrisConfig.enabled && efrisConfig.configured)}
+              fiscalizingId={fiscalizingId}
+              onFiscalize={fiscalizeInvoice}
+              onRecordPayment={inv => {
+                setPayInvoiceId(inv.id);
+                setPayInvoiceDate(new Date().toISOString().split('T')[0]);
+                setShowPayInvoiceModal(true);
+              }}
+              onPrint={setActiveInvoiceToPrint}
+              onPdf={inv => openServerPdf(`/api/invoices/${inv.id}/pdf`)}
+              onCreditMemo={handleIssueCreditNote}
+              onCancelAtUra={cancelAtUra}
+            />
           )}
 
           {/* TAB 5: CREDIT NOTES */}
@@ -6919,6 +6830,7 @@ function App() {
                       const label = 
                         source === 'rental_order' ? 'Rental Base' :
                         source === 'booking_deposit' ? 'Booking Deposit' :
+                        source === 'deposit_refund' ? 'Deposits Refunded' :
                         source === 'late_fee' ? 'Late Return Fees' :
                         source === 'damage_fee' ? 'Damage & Loss Fees' :
                         source === 'invoice_payment' ? 'Invoice Outflows' :
@@ -6940,7 +6852,7 @@ function App() {
                                 source === 'invoice_payment' ? 'bg-orange-500' :
                                 'bg-slate-500'
                               }`} 
-                              style={{ width: `${percent}%` }}
+                              style={{ width: `${Math.max(0, percent)}%` }}
                             />
                           </div>
                         </div>
@@ -7039,6 +6951,7 @@ function App() {
                     <option value="">All Streams</option>
                     <option value="rental_order">Rental Base</option>
                     <option value="booking_deposit">Booking Deposit</option>
+                    <option value="deposit_refund">Deposits Refunded</option>
                     <option value="late_fee">Late Return Fees</option>
                     <option value="damage_fee">Damage Fees</option>
                     <option value="invoice_payment">Invoices</option>
@@ -8094,6 +8007,16 @@ function App() {
                   <ArrowLeft size={13} /> All settings
                 </button>
 
+              {settingsSection === 'profile' && (
+                <BusinessProfilePanel
+                  apiUrl={API_URL}
+                  companyId={selectedCompanyId}
+                  profile={businessProfile}
+                  canEdit={can('settings', 'manage')}
+                  onSaved={setBusinessProfile}
+                />
+              )}
+
               {settingsSection === 'business' && (
                 <div className="space-y-6">
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-6 rounded-2xl space-y-6">
@@ -8758,6 +8681,7 @@ function App() {
                           <th className="p-2">Name</th>
                           <th className="p-2">Category</th>
                           <th className="p-2 text-right">Daily Rate</th>
+                          <th className="p-2 text-right">Min Deposit</th>
                           <th className="p-2 text-center">Stock</th>
                           <th className="p-2 text-right">{efrisConfig.enabled ? 'Tax & URA' : 'Tax'}</th>
                         </tr>
@@ -8765,7 +8689,7 @@ function App() {
                       <tbody className="divide-y divide-slate-200/10">
                         {items.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-4 text-center text-slate-400">No catalog items created yet.</td>
+                            <td colSpan={6} className="p-4 text-center text-slate-400">No catalog items created yet.</td>
                           </tr>
                         ) : (
                           (uraOnlyUnregistered && efrisConfig.enabled ? items.filter((x: any) => !x.efrisRegisteredAt && !x.hireService?.efrisRegisteredAt) : items).map(item => (
@@ -8774,6 +8698,9 @@ function App() {
                               <td className="p-2 text-slate-500">{item.category}</td>
                               <td className="p-2 text-right font-mono font-bold text-green-600 dark:text-green-400">
                                 {activeCompany.currency || 'UGX'} {Number(item.dailyRentalRate).toLocaleString()}
+                              </td>
+                              <td className="p-2 text-right">
+                                <MinDepositCell apiUrl={API_URL} companyId={selectedCompanyId} path={`items/${item.id}`} value={Number((item as any).minDeposit || 0)} editable={isAdmin} onSaved={fetchAllData} />
                               </td>
                               <td className="p-2 text-center font-mono font-bold">{item.currentStock} {item.unitOfMeasure}s</td>
                               <td className="p-2 text-right">
@@ -8799,6 +8726,7 @@ function App() {
                           <th className="p-2">Asset Name</th>
                           <th className="p-2">Serial Number</th>
                           <th className="p-2 text-right">Daily Rate</th>
+                          <th className="p-2 text-right">Min Deposit</th>
                           <th className="p-2 text-center">Status</th>
                           <th className="p-2 text-right">Actions</th>
                         </tr>
@@ -8806,7 +8734,7 @@ function App() {
                       <tbody className="divide-y divide-slate-200/10">
                         {assets.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-4 text-center text-slate-400">No tracked assets created yet.</td>
+                            <td colSpan={6} className="p-4 text-center text-slate-400">No tracked assets created yet.</td>
                           </tr>
                         ) : (
                           (uraOnlyUnregistered && efrisConfig.enabled ? assets.filter((x: any) => !x.efrisRegisteredAt && !x.hireService?.efrisRegisteredAt) : assets).map(asset => (
@@ -8815,6 +8743,9 @@ function App() {
                               <td className="p-2 font-mono">{asset.serialNumber}</td>
                               <td className="p-2 text-right font-mono font-bold text-green-600 dark:text-green-400">
                                 {activeCompany.currency || 'UGX'} {Number(asset.dailyRentalRate).toLocaleString()}
+                              </td>
+                              <td className="p-2 text-right">
+                                <MinDepositCell apiUrl={API_URL} companyId={selectedCompanyId} path={`serialized-assets/${asset.id}`} value={Number((asset as any).minDeposit || 0)} editable={isAdmin} onSaved={fetchAllData} />
                               </td>
                               <td className="p-2 text-center">
                                 <select 
@@ -10194,38 +10125,6 @@ function App() {
         </div>
       )}
 
-      {/* THE URA FISCAL INVOICE, as it must be presented */}
-      {fiscalInvoice && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm overflow-y-auto py-8 px-4">
-          <div className="w-full max-w-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-white">Fiscal Invoice — {fiscalInvoice.referenceNumber}</h3>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => openServerPdf(`/api/invoices/${fiscalInvoice.id}/pdf`)}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-white active-shrink cursor-pointer"
-                >
-                  PDF
-                </button>
-                <button
-                  onClick={() => setFiscalInvoice(null)}
-                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white active-shrink cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            </div>
-            <FiscalInvoice
-              invoice={fiscalInvoice}
-              company={{
-                name: currentUser?.company?.name || '',
-                address: (currentUser?.company as any)?.address,
-                efrisTin: efrisConfig.tin,
-              }}
-            />
-          </div>
-        </div>
-      )}
 
       {/* SUBSCRIPTION BILLING & STRIPE UPGRADE MODAL */}
       {showBillingModal && (
@@ -10744,6 +10643,7 @@ function App() {
                     <tr className="text-[11px] text-slate-500 uppercase font-black">
                       <th className="p-2">Module</th>
                       {['view', 'create', 'edit', 'delete', 'manage'].map(a => <th key={a} className="p-2 text-center">{a}</th>)}
+                      <th className="p-2">Special rights</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/10">
@@ -10767,6 +10667,14 @@ function App() {
                             )}
                           </td>
                         ))}
+                        <td className="p-2">
+                          {mod.actions.filter(a => !['view', 'create', 'edit', 'delete', 'manage'].includes(a)).map(a => (
+                            <label key={a} className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-slate-600 dark:text-slate-400 cursor-pointer">
+                              <input type="checkbox" checked={!!roleDraft.permissions[mod.key]?.[a]} onChange={() => toggleRolePerm(mod.key, a)} className="w-4 h-4 accent-orange-600 cursor-pointer" />
+                              {SPECIAL_RIGHTS[`${mod.key}.${a}`] || a}
+                            </label>
+                          ))}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -12952,6 +12860,56 @@ function App() {
         />
       )}
 
+      {/* BOOKING DETAILS */}
+      {(() => {
+        const b: any = bookings.find(x => x.id === openBookingId);
+        // The cancel window takes the details window's place while it is open.
+        if (!b || cancelBookingId === b.id) return null;
+        const close = () => setOpenBookingId(null);
+        return (
+          <BookingDetailsModal
+            booking={b}
+            order={rentalOrders.find(o => o.id === b.convertedRentalOrderId)}
+            invoices={invoices.filter((i: any) => i.bookingId === b.id || (b.convertedRentalOrderId && i.rentalOrderId === b.convertedRentalOrderId))}
+            currency={activeCompany.currency || 'UGX'}
+            onClose={close}
+            onReceipt={() => { close(); setActiveBookingToPrint(b); }}
+            onCollectDeposit={!b.depositPaid && b.status === 'pending' ? () => {
+              if (!can('bookings', 'edit')) { alert("Access Restricted: your role can't record booking deposits."); return; }
+              handleConfirmDeposit(b.id);
+            } : undefined}
+            onDispatch={b.status === 'confirmed' || (b.status === 'pending' && b.depositPaid) ? () => {
+              if (!can('dispatches', 'create')) { alert("Access Restricted: your role can't dispatch bookings to active rental orders."); return; }
+              close();
+              handleDispatchBooking(b);
+            } : undefined}
+            onCancel={b.status === 'pending' || b.status === 'confirmed' ? () => {
+              if (!can('bookings', 'edit')) { alert("Access Restricted: your role can't cancel bookings."); return; }
+              if (b.depositPaid && Number(b.depositAmount) > 0 && !can('bookings', 'refund')) {
+                alert('This booking holds a deposit. Only an administrator, or staff given the right to refund deposits, can cancel it.');
+                return;
+              }
+              setCancelBookingId(b.id);
+            } : undefined}
+          />
+        );
+      })()}
+
+      {(() => {
+        const b: any = bookings.find(x => x.id === cancelBookingId);
+        if (!b) return null;
+        return (
+          <CancelBookingModal
+            apiUrl={API_URL}
+            companyId={selectedCompanyId}
+            booking={b}
+            currency={activeCompany.currency || 'UGX'}
+            onClose={() => setCancelBookingId(null)}
+            onCancelled={async () => { await fetchAllData(); setCancelBookingId(null); }}
+          />
+        );
+      })()}
+
       {/* NEW BOOKING MODAL — wide centred two-column layout */}
       {showBookingModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-6">
@@ -12979,27 +12937,19 @@ function App() {
                 <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest">Booking Details</p>
 
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Customer Name *</label>
-                    <input
-                      type="text"
-                      value={newCustomerName}
-                      onChange={(e) => setNewCustomerName(e.target.value)}
-                      placeholder="Enter customer name"
-                      className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[12px] uppercase font-bold text-slate-500 block">Contact Info</label>
-                    <input
-                      type="text"
-                      value={newContactInfo}
-                      onChange={(e) => setNewContactInfo(e.target.value)}
-                      placeholder="Email or phone number"
-                      className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                    />
-                  </div>
+                  <BookingCustomerPicker
+                    apiUrl={API_URL}
+                    companyId={selectedCompanyId}
+                    customers={customers}
+                    selected={customers.find(c => c.id === newCustomerId) || null}
+                    onSelect={c => {
+                      setNewCustomerId(c?.id ?? null);
+                      setNewCustomerName(c?.name ?? '');
+                      setNewContactInfo(c ? (c.phone || c.contactInfo || '') : '');
+                    }}
+                    onCreated={fetchAllData}
+                    canCreate={can('customers', 'create')}
+                  />
 
                   <div className="space-y-1.5">
                     <label className="text-[12px] uppercase font-bold text-slate-500 block">Site / Delivery Address</label>
@@ -13034,6 +12984,17 @@ function App() {
                       placeholder="E.g. 100,000"
                       className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
                     />
+                    {(() => {
+                      const min = minimumBookingDeposit(newBookingLineItems, newPickupDate, newReturnDate);
+                      if (!min) return null;
+                      const short = (newDeposit || 0) < min;
+                      return (
+                        <p className={`text-[12px] font-bold ${short ? 'text-red-500' : 'text-green-600'}`}>
+                          Minimum deposit: UGX {min.toLocaleString()}
+                          {short && (isAdmin ? ' (as administrator you may accept less)' : ' (only an administrator can accept less)')}
+                        </p>
+                      );
+                    })()}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -13093,7 +13054,7 @@ function App() {
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                   <input
                     type="text"
-                    placeholder="Search items or consumables by name…"
+                    placeholder="Search items, assets, serial numbers or consumables…"
                     value={catalogSearch}
                     onChange={e => setCatalogSearch(e.target.value)}
                     className="w-full pl-9 pr-10 py-2.5 bg-neo shadow-neo-inset-sm border-none rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
@@ -13133,6 +13094,45 @@ function App() {
                               <span className="text-[12px] text-orange-600 dark:text-orange-400 font-mono">UGX {item.dailyRentalRate.toLocaleString()}/day</span>
                             </div>
                           ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Serialized Assets: one tracked unit each */}
+                {(() => {
+                  const q = catalogSearch.toLowerCase();
+                  const list = assets.filter(a => a.status !== 'Lost' && (!q
+                    || a.name.toLowerCase().includes(q) || (a.assetType || '').toLowerCase().includes(q) || (a.serialNumber || '').toLowerCase().includes(q)));
+                  return (
+                    <div className="space-y-3">
+                      <p className="text-[12px] uppercase font-black text-slate-400 tracking-widest">
+                        Serialized Assets
+                        {catalogSearch && <span className="ml-2 text-orange-500 normal-case font-semibold">({list.length} match{list.length !== 1 ? 'es' : ''})</span>}
+                      </p>
+                      {list.length === 0 ? (
+                        <p className="text-[12px] text-slate-400 py-1">
+                          {assets.length === 0 ? 'No serialized assets yet.' : `No assets match "${catalogSearch}".`}
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2">
+                          {list.map(asset => {
+                            const added = newBookingLineItems.some(li => li.itemType === 'asset' && li.assetId === asset.id);
+                            return (
+                              <button
+                                type="button"
+                                key={asset.id}
+                                onClick={() => handleAddItemToBooking(asset.id, 'asset')}
+                                className={`text-left bg-neo border p-3 rounded-xl cursor-pointer active-shrink select-none transition-all ${added ? 'shadow-neo-inset-sm border-orange-500/50' : 'shadow-neo-outset hover:shadow-neo-inset-sm border-slate-200/5'}`}
+                              >
+                                <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug">{asset.name}</span>
+                                <span className="block text-[11px] text-slate-500 font-mono">{asset.serialNumber}</span>
+                                <span className="block text-[12px] text-orange-600 dark:text-orange-400 font-mono">UGX {Number(asset.dailyRentalRate).toLocaleString()}/day</span>
+                                {asset.status !== 'Available' && <span className="block text-[11px] font-bold text-amber-600">Now: {asset.status}</span>}
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -13216,8 +13216,10 @@ function App() {
                     <div className="space-y-2">
                       {newBookingLineItems.map((item, index) => {
                         const isConsumable = item.itemType === 'consumable';
+                        const asset = item.itemType === 'asset' ? assets.find(a => a.id === item.assetId) : null;
                         const name = isConsumable
                           ? (consumables.find(c => c.id === item.consumableId)?.name || 'Consumable')
+                          : asset ? `${asset.name} (${asset.serialNumber})`
                           : (items.find(i => i.id === item.itemId)?.name || 'Hire Item');
 
                         let priceLabel = '';
@@ -13226,6 +13228,8 @@ function App() {
                           const uom = uoms.find(u => u.id === item.unitOfMeasureId);
                           const rate = Number(item.unitOfMeasureId) === cons.packageUnitId ? Number(cons.packagePrice) : Number(cons.unitPrice);
                           priceLabel = `UGX ${rate.toLocaleString()} (${uom?.abbreviation || 'flat'})`;
+                        } else if (item.itemType === 'asset') {
+                          priceLabel = `UGX ${Number(asset?.dailyRentalRate || 0).toLocaleString()}/day`;
                         } else {
                           const it = items.find(i => i.id === item.itemId)!;
                           priceLabel = `UGX ${it.dailyRentalRate.toLocaleString()}/day`;
@@ -13239,6 +13243,7 @@ function App() {
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
+                              {item.itemType === 'asset' ? <span className="text-[12px] font-bold text-slate-500">1 unit</span> : (
                               <div className="flex items-center space-x-1.5 bg-neo shadow-neo-inset-sm p-1 rounded-lg">
                                 <button
                                   onClick={() => setNewBookingLineItems(newBookingLineItems.map((b, idx) => idx === index ? { ...b, quantity: Math.max(1, b.quantity - 1) } : b))}
@@ -13250,6 +13255,7 @@ function App() {
                                   className="w-5 h-5 rounded-md bg-neo shadow-neo-outset hover:shadow-neo-inset-sm flex items-center justify-center font-black active-shrink text-xs"
                                 >+</button>
                               </div>
+                              )}
                               <button
                                 onClick={() => setNewBookingLineItems(newBookingLineItems.filter((_, idx) => idx !== index))}
                                 className="text-red-500 hover:text-red-600 active-shrink"
@@ -13358,6 +13364,21 @@ function App() {
                 />
                 <p className="text-[11px] text-slate-400">Charged when a customer loses or breaks one.</p>
               </div>
+
+              {isAdmin && (
+                <div className="space-y-1.5">
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Minimum Deposit (UGX)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label="Minimum Deposit"
+                    value={newItemMinDeposit || ''}
+                    onChange={(e) => setNewItemMinDeposit(Number(e.target.value))}
+                    className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                  />
+                  <p className="text-[11px] text-slate-400">Per unit hired. Staff cannot take less when booking. Leave blank for none.</p>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-5">
@@ -13456,6 +13477,20 @@ function App() {
                   className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
                 />
               </div>
+              {isAdmin && (
+                <div className="space-y-1.5">
+                  <label className="text-[12px] uppercase font-bold text-slate-500 block">Minimum Deposit (UGX)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label="Minimum Deposit"
+                    value={newAssetMinDeposit || ''}
+                    onChange={(e) => setNewAssetMinDeposit(Number(e.target.value))}
+                    className="w-full bg-neo shadow-neo-inset-sm border-none p-3 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none font-mono"
+                  />
+                  <p className="text-[11px] text-slate-400">For this unit. Staff cannot take less when booking. Leave blank for none.</p>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end space-x-3 border-t border-slate-200/10 pt-5">
@@ -13482,15 +13517,8 @@ function App() {
           apiUrl={API_URL}
           companyId={selectedCompanyId}
           invoice={activeInvoiceToPrint}
-          company={{
-            name: activeCompany.name,
-            address: (activeCompany as any).address,
-            phone: (activeCompany as any).phone,
-            email: (activeCompany as any).email,
-            efrisTin: efrisConfig.tin || (activeCompany as any).efrisTin,
-            vatRegistered: (activeCompany as any).vatRegistered,
-          }}
-          servedBy={[currentUser?.user?.firstName, currentUser?.user?.lastName].filter(Boolean).join(' ') || currentUser?.user?.username || ''}
+          company={printCompany}
+          servedBy={servedByName}
           onDownloadPdf={() => openServerPdf(`/api/invoices/${activeInvoiceToPrint.id}/pdf`)}
           onClose={() => setActiveInvoiceToPrint(null)}
         />
@@ -13561,8 +13589,8 @@ function App() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Deposit Status:</span>
-                    <span className={`font-bold uppercase ${activeBookingToPrint.depositPaid ? 'text-green-600' : 'text-amber-500'}`}>
-                      {activeBookingToPrint.depositPaid ? 'CLEARED' : 'PENDING'}
+                    <span className={`font-bold uppercase ${activeBookingToPrint.status === 'cancelled' ? 'text-red-600' : activeBookingToPrint.depositPaid ? 'text-green-600' : 'text-amber-500'}`}>
+                      {activeBookingToPrint.status === 'cancelled' ? 'BOOKING CANCELLED' : activeBookingToPrint.depositPaid ? 'CLEARED' : 'PENDING'}
                     </span>
                   </div>
                 </div>

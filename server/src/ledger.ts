@@ -378,6 +378,20 @@ async function draftAll(prisma: Db, companyId: number): Promise<Draft[]> {
       lines: [{ key: methodToSource(i.paymentMethod), debit: amt, credit: 0 }, { key: credit, debit: 0, credit: amt }] });
   }
 
+  // Cancelled bookings: the deposit stops being held. What was refunded leaves
+  // the money account; what was kept becomes fee income.
+  const cancelled = await prisma.booking.findMany({ where: { companyId, status: 'cancelled', depositPaid: true, cancelledAt: { not: null } } });
+  for (const b of cancelled) {
+    const kept = num(b.cancellationKept), refund = num(b.cancellationRefund);
+    if (!kept && !refund) continue;
+    drafts.push({ sourceKey: `BOOKING_CANCEL:${b.id}`, sourceType: 'DEPOSIT', sourceId: b.id, date: b.cancelledAt!, memo: `Booking ${b.bookingNumber} cancelled — ${b.customerName}`.slice(0, 250), reference: b.bookingNumber,
+      lines: [
+        { key: 'DEPOSITS', debit: fromCents(toCents(kept) + toCents(refund)), credit: 0 },
+        { key: methodToSource(b.refundMethod), debit: 0, credit: refund, memo: 'Deposit refunded' },
+        { key: 'FEE_INCOME', debit: 0, credit: kept, memo: 'Deposit kept' },
+      ] });
+  }
+
   // Expenses, and their reversal when voided. Rows the app wrote for its own
   // bookkeeping of stock used ("internal") are not money spent: the stock
   // movement itself posts that cost, once.

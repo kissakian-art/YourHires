@@ -196,7 +196,7 @@ type InvoiceForPdf = {
   efrisInvoiceKind?: string | null; eInvoiceResponse?: any;
 };
 
-export function streamInvoicePdf(res: Response, company: Company & { vatRegistered?: boolean }, invoice: InvoiceForPdf, servedBy = '') {
+export function streamInvoicePdf(res: Response, company: Company & { vatRegistered?: boolean; logoData?: string | null }, invoice: InvoiceForPdf, servedBy = '') {
   const doc = new PDFDocument({ size: 'A4', margin: A4.left });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="Invoice-${invoice.referenceNumber}.pdf"`);
@@ -215,7 +215,10 @@ export function streamInvoicePdf(res: Response, company: Company & { vatRegister
     || String(pick(fd.invoiceKind, fd.invoice_kind, resp.invoiceKind)) === '2');
   // What URA issued decides; the setting only decides for an invoice not fiscalized.
   const noTax = fiscal ? isReceipt : company.vatRegistered === false;
-  const title = fiscal ? (isReceipt ? 'E-RECEIPT' : 'TAX INVOICE') : (noTax ? 'RECEIPT' : 'INVOICE');
+  // A non-VAT invoice that is still owed is not yet a receipt (as on the printed copy).
+  const owing = collectibleBalance(invoice) > 0;
+  const plainReceipt = noTax && !owing;
+  const title = fiscal ? (isReceipt ? 'E-RECEIPT' : 'TAX INVOICE') : (plainReceipt ? 'RECEIPT' : 'INVOICE');
   const fiscalisedAt = String(pick(resp.fiscalisedAt, resp.fiscalized_at,
     invoice.efrisFiscalizedAt ? new Date(invoice.efrisFiscalizedAt).toISOString() : ''));
   const sellerRef = String(pick(seller.referenceNumber, seller.reference_number, invoice.efrisInvoiceNo, invoice.referenceNumber));
@@ -266,15 +269,24 @@ export function streamInvoicePdf(res: Response, company: Company & { vatRegister
   };
 
   // ── Header: company left, document title right ──
-  doc.font('Helvetica-Bold').fontSize(15).fillColor(A4.main).text(company.name.toUpperCase(), L, y, { width: 280 });
+  // Logo, then the business's details beside it.
+  let textX = L;
+  if (company.logoData) {
+    try {
+      doc.image(Buffer.from(company.logoData.split(',')[1], 'base64'), L, y, { fit: [70, 56] });
+      textX = L + 82;
+    } catch { /* an image the PDF library can't read: print without it */ }
+  }
+  const tw = 280 - (textX - L);
+  doc.font('Helvetica-Bold').fontSize(15).fillColor(A4.main).text(company.name.toUpperCase(), textX, y, { width: tw });
   let ly = doc.y + 3;
   doc.font('Helvetica').fontSize(9).fillColor(A4.secondary);
   for (const t of [company.address, company.phone ? `Tel: ${company.phone}` : '', company.email ? `Email: ${company.email}` : '']) {
     if (!t) continue;
-    doc.text(t, L, ly, { width: 280 }); ly = doc.y + 1.5;
+    doc.text(t, textX, ly, { width: tw }); ly = doc.y + 1.5;
   }
   if (company.efrisTin) {
-    doc.font('Helvetica').fillColor(A4.secondary).text('TIN: ', L, ly, { continued: true })
+    doc.font('Helvetica').fillColor(A4.secondary).text('TIN: ', textX, ly, { continued: true })
       .font('Helvetica-Bold').fillColor(A4.main).text(company.efrisTin);
     ly = doc.y + 1.5;
   }
@@ -289,13 +301,13 @@ export function streamInvoicePdf(res: Response, company: Company & { vatRegister
   }
   doc.font('Helvetica-Bold').fontSize(20).fillColor(A4.main).text(title, 300, ry, { width: R - 300, align: 'right', characterSpacing: 0.8 });
   ry = doc.y + 4;
-  rightPair(noTax ? 'Receipt No' : 'Invoice No', sellerRef, ry); ry += 13;
+  rightPair((fiscal ? noTax : plainReceipt) ? 'Receipt No' : 'Invoice No', sellerRef, ry); ry += 13;
   if (fiscal && sellerRef !== invoice.referenceNumber) { rightPair('Our Ref', invoice.referenceNumber, ry); ry += 13; }
   rightPair('Date', longDate(invoice.issueDate || invoice.createdAt), ry); ry += 13;
   if (invoice.dueDate) { rightPair('Due', longDate(invoice.dueDate), ry); ry += 13; }
   if (servedBy) { rightPair('Served by', servedBy, ry); ry += 13; }
 
-  y = Math.max(ly, ry) + 10;
+  y = Math.max(ly, ry, textX > L ? y + 58 : 0) + 10;
   doc.moveTo(L, y).lineTo(R, y).lineWidth(2).strokeColor(A4.border).stroke();
   y += 18;
 

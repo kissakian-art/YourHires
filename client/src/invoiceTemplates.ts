@@ -19,6 +19,8 @@ export interface PrintCompany {
   address?: string | null;
   phone?: string | null;
   email?: string | null;
+  /** PNG or JPEG data URL. */
+  logo?: string | null;
   /** Seller TIN, as read back from URA. */
   efrisTin?: string | null;
   vatRegistered?: boolean;
@@ -194,6 +196,7 @@ export function invoiceThermalHtml(invoice: Invoice, company: PrintCompany, serv
       ? '<col style="width:30%"><col style="width:14%"><col style="width:26%"><col style="width:30%">'
       : '<col style="width:40%"><col style="width:12%"><col style="width:23%"><col style="width:25%">');
 
+  const thermalLogo = company.logo ? `<img src="${esc(company.logo)}" alt="" style="display:block;margin:0 auto 4px;max-width:70%;max-height:60px;">` : '';
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -219,7 +222,7 @@ export function invoiceThermalHtml(invoice: Invoice, company: PrintCompany, serv
   .meta-row.grand { font-weight: bold; font-size: 12px; border-top: 1px solid #000; margin-top: 3px; padding-top: 2px; }
   .b { font-weight: bold; }
   .fdn-row { font-weight: bold; font-size: 11px; text-align: center; padding: 2px 0; color: #1d4ed8; word-break: break-all; }
-  .verify-row { font-family: monospace; font-size: 8px; text-align: center; word-break: break-all; padding-bottom: 3px; font-weight: bold; }
+  .verify-row { font-variant-numeric: tabular-nums; font-size: 8px; text-align: center; word-break: break-all; padding-bottom: 3px; font-weight: bold; }
   .words { font-style: italic; font-size: 9px; color: #555; text-align: center; padding: 3px 0; }
   table { width: 100%; border-collapse: collapse; margin: 4px 0; }
   thead th { font-size: 9px; text-align: left; border-bottom: 1.5px solid #000; padding: 3px 0; font-weight: bold; }
@@ -247,7 +250,7 @@ export function invoiceThermalHtml(invoice: Invoice, company: PrintCompany, serv
 </head>
 <body>
 ${efris ? `
-  <div class="header"><div class="biz-name">${esc(company.name.toUpperCase())}</div></div>
+  <div class="header">${thermalLogo}<div class="biz-name">${esc(company.name.toUpperCase())}</div></div>
   <div class="efris-header">${efris.docTitle}</div>
 
   <div class="section-hdr">Seller's Details</div>
@@ -276,12 +279,12 @@ ${efris ? `
   </div>
 ` : `
   <div class="header border-dashed-b">
-    <div class="biz-name">${esc(company.name.toUpperCase())}</div>
+    ${thermalLogo}<div class="biz-name">${esc(company.name.toUpperCase())}</div>
     <div class="biz-info">
       ${company.address ? `${esc(company.address)}<br/>` : ''}
       ${company.phone ? `TEL: ${esc(company.phone)}` : ''}${company.efrisTin ? `${company.phone ? ' · ' : ''}TIN: ${esc(company.efrisTin)}` : ''}
     </div>
-    <div class="invoice-title">${f.noTax ? 'RECEIPT' : 'SALES INVOICE'}</div>
+    <div class="invoice-title">${f.noTax && !(f.balance > 0) ? 'RECEIPT' : 'SALES INVOICE'}</div>
   </div>
 
   <div class="border-dashed-b">
@@ -356,7 +359,8 @@ export function invoiceA4Html(invoice: Invoice, company: PrintCompany, servedBy:
   const f = figuresOf(invoice, company);
   const { efris, noTax, cur } = f;
   const qrSvg = efris?.qrCode ? qrMarkup(efris.qrCode, 130) : '';
-  const title = efris ? efris.docTitle : (noTax ? 'RECEIPT' : 'INVOICE');
+  const isReceipt = noTax && !(f.balance > 0);
+  const title = efris ? efris.docTitle : (isReceipt ? 'RECEIPT' : 'INVOICE');
 
   const itemRows = f.lines.map((l, idx) => `
       <tr>
@@ -427,18 +431,21 @@ export function invoiceA4Html(invoice: Invoice, company: PrintCompany, servedBy:
 <body>
   <div class="container">
     <div class="header">
+      <div style="display: flex; gap: 14px; align-items: flex-start;">
+      ${company.logo ? `<img src="${esc(company.logo)}" alt="" style="max-width: 150px; max-height: 70px; object-fit: contain;">` : ''}
       <div class="company-details">
-        <h2>${esc(company.name.toUpperCase())}</h2>
+        <h2>${esc(efris ? efris.sellerLegalName : company.name.toUpperCase())}</h2>
         ${company.address ? `<p>${esc(company.address)}</p>` : ''}
         ${company.phone ? `<p>Tel: ${esc(company.phone)}</p>` : ''}
         ${company.email ? `<p>Email: ${esc(company.email)}</p>` : ''}
         ${company.efrisTin ? `<p>TIN: <strong>${esc(company.efrisTin)}</strong></p>` : ''}
       </div>
+      </div>
       <div class="title-block">
         ${efris ? '<div class="efris-badge">EFRIS</div>' : ''}
         <h1>${esc(title)}</h1>
         <div class="meta-details">
-          <p>${noTax ? 'Receipt No' : 'Invoice No'}: <strong>${esc(efris ? efris.sellerRef : invoice.referenceNumber)}</strong></p>
+          <p>${(efris ? noTax : isReceipt) ? 'Receipt No' : 'Invoice No'}: <strong>${esc(efris ? efris.sellerRef : invoice.referenceNumber)}</strong></p>
           ${efris && efris.sellerRef !== invoice.referenceNumber ? `<p>Our Ref: <strong>${esc(invoice.referenceNumber)}</strong></p>` : ''}
           <p>Date: <strong>${esc(formatDate(invoice.issueDate || invoice.createdAt))}</strong></p>
           ${invoice.dueDate ? `<p>Due: <strong>${esc(formatDate(invoice.dueDate))}</strong></p>` : ''}
@@ -467,7 +474,7 @@ export function invoiceA4Html(invoice: Invoice, company: PrintCompany, servedBy:
         <div><strong>Document Type:</strong> ${esc(efris.documentType)}</div>
         <div><strong>FDN:</strong> <span style="font-weight: bold; color: #1d4ed8; font-size: 12px;">${esc(efris.fdn)}</span></div>
         <div><strong>Issued Date:</strong> ${esc(efris.issuedDate)}</div>
-        <div><strong>Verification Code:</strong> <span style="font-family: monospace; font-weight: bold;">${esc(efris.verificationCode)}</span></div>
+        <div><strong>Verification Code:</strong> <span style="font-variant-numeric: tabular-nums; font-weight: bold;">${esc(efris.verificationCode)}</span></div>
         <div><strong>Issued Time:</strong> ${esc(efris.issuedTime)}</div>
         <div><strong>Seller TIN:</strong> ${esc(efris.sellerTin)}</div>
       </div>

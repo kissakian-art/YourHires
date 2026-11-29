@@ -67,6 +67,8 @@ const PORT = process.env.PORT || 20090;
 const API_BASE = process.env.API_URL || `http://localhost:${PORT}`;
 
 app.use(cors());
+// The business profile carries a logo image, larger than the usual limit.
+app.use('/api/company/profile', express.json({ limit: '400kb' }));
 app.use(express.json());
 
 const rateLimitEnabled = process.env.RATE_LIMIT_ENABLED === 'true';
@@ -350,6 +352,8 @@ const ROUTE_PERMISSIONS: { method: string; re: RegExp; module: string; action: A
   // Bookings
   { method: 'POST',   re: /^\/api\/bookings$/,                       module: 'bookings',    action: 'create' },
   { method: 'POST',   re: /^\/api\/bookings\/\d+\/confirm-deposit$/, module: 'bookings',    action: 'edit'   },
+  // Where a deposit is held, the handler also requires bookings → refund.
+  { method: 'POST',   re: /^\/api\/bookings\/\d+\/cancel$/,          module: 'bookings',    action: 'edit'   },
   // Dispatches & returns
   { method: 'POST',   re: /^\/api\/bookings\/\d+\/dispatch$/,        module: 'dispatches',  action: 'create' },
   { method: 'POST',   re: /^\/api\/rental-orders\/\d+\/apply-late-fee$/, module: 'dispatches', action: 'edit' },
@@ -2008,6 +2012,9 @@ app.post('/api/public/:companySlug/bookings', async (req, res) => {
       };
     }));
 
+    const minimums = await prisma.item.findMany({ where: { companyId: company.id, id: { in: lineItemsWithRates.map(l => l.itemId) } }, select: { id: true, name: true, minDeposit: true } });
+    const publicMinimum = minimumDeposit(lineItemsWithRates.map(l => ({ quantity: l.quantity, source: minimums.find(m => m.id === l.itemId) })), estimatedTotal);
+
     const bookingNumber = makeReference('B-PUB');
 
     const booking = await prisma.booking.create({
@@ -2019,7 +2026,7 @@ app.post('/api/public/:companySlug/bookings', async (req, res) => {
         scheduledPickupDate: parsedPickup,
         scheduledReturnDate: parsedReturn,
         estimatedTotalCost: estimatedTotal,
-        depositAmount: estimatedTotal * 0.2,
+        depositAmount: Math.max(round2(estimatedTotal * 0.2), publicMinimum.required),
         bookingNumber,
         status: 'pending',
         lineItems: {
@@ -2171,6 +2178,19 @@ app.get('/public/:companySlug/sitemap.xml', async (req, res) => {
 // /public/ is explicitly allowed above, it would have been fetched and indexed
 // as an ordinary plain-text page. Per-company crawl rules are not a thing the
 // protocol supports; the per-company *sitemaps* above are the real mechanism.
+
+/**
+ * A save error in words a user can act on, instead of Prisma's raw text
+ * ("Failed to create asset." told nobody that the cost was too large).
+ */
+function friendlySaveError(err: any): string {
+  const msg = String(err?.message || '');
+  if (err?.code === 'P2020' || /out of range/i.test(msg)) return 'One of the amounts is too large. Amounts can go up to 9,999,999,999,999.';
+  if (err?.code === 'P2000') return `A value is too long${err?.meta?.column_name ? ` (${err.meta.column_name})` : ''}.`;
+  if (err?.code === 'P2002') return 'That already exists. Use a different name or serial number.';
+  if (err?.code === 'P2003') return 'It refers to something that no longer exists. Reload and try again.';
+  return msg.split('\n').filter(Boolean).pop() || 'Could not save.';
+}
 
 // The tenant for this request, bound from the authenticated session by the
 // global auth gate. Never read from headers/query/body (those are spoofable).
@@ -2817,6 +2837,70 @@ app.get('/api/companies', async (req, res) => {
   }
 });
 
+// ── BUSINESS PROFILE: what is printed at the top of an invoice ─────────────
+const MAX_LOGO_BYTES = 200 * 1024;
+
+/** The logo as a PNG or JPEG data URL of a sensible size, checked by its bytes. */
+function checkedLogo(value: unknown): string {
+  const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(value));
+  if (!m) throw new WorkflowError('The logo must be a PNG or JPEG image.');
+  const bytes = Buffer.from(m[2], 'base64');
+  const magic = m[1] === 'png' ? [0x89, 0x50, 0x4e, 0x47] : [0xff, 0xd8, 0xff];
+  if (!magic.every((b, i) => bytes[i] === b)) throw new WorkflowError('The logo must be a PNG or JPEG image.');
+  if (bytes.length > MAX_LOGO_BYTES) throw new WorkflowError('That logo is too large. Use an image under 200 KB.');
+  return String(value);
+}
+
+async function businessProfile(companyId: number) {
+  const c = await prisma.company.findUniqueOrThrow({ where: { id: companyId }, include: { logoImage: true } });
+  return { name: c.name, address: c.address || '', phone: c.phone || '', email: c.email || '', logo: c.logoImage?.data || null };
+}
+
+// Readable by everyone signed in to the business: whoever prints an invoice needs it.
+app.get('/api/company/profile', async (req, res) => {
+  try {
+    res.json(await businessProfile(getCompanyId(req)));
+  } catch {
+    res.status(500).json({ error: 'Could not load the business profile.' });
+  }
+});
+
+app.put('/api/company/profile', async (req, res) => {
+  if (!(await requirePermission(req, res, 'settings', 'manage'))) return;
+  const companyId = getCompanyId(req);
+  try {
+    const text = (value: unknown, max: number, what: string) => {
+      const v = String(value ?? '').trim();
+      if (v.length > max) throw new WorkflowError(`${what} is too long (${max} characters at most).`);
+      return v || null;
+    };
+    const body = req.body || {};
+    const data: any = {};
+    if (body.address !== undefined) data.address = text(body.address, 500, 'The address');
+    if (body.phone !== undefined) data.phone = text(body.phone, 50, 'The phone number');
+    if (body.email !== undefined) {
+      data.email = text(body.email, 255, 'The email address');
+      if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) throw new WorkflowError('Enter a valid email address.');
+    }
+    // Left out: unchanged. null: removed.
+    const logo = body.logo === undefined || body.logo === null ? body.logo : checkedLogo(body.logo);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.company.update({ where: { id: companyId }, data });
+      if (logo === null) await tx.companyLogo.deleteMany({ where: { companyId } });
+      else if (logo) await tx.companyLogo.upsert({ where: { companyId }, create: { companyId, data: logo }, update: { data: logo } });
+    });
+    const profile = await businessProfile(companyId);
+    audit(req, 'PROFILE_UPDATED', 'Company', companyId, profile.name,
+      `Business profile updated${logo === null ? '; logo removed' : logo ? '; logo changed' : ''}.`);
+    res.json(profile);
+  } catch (err: any) {
+    if (err instanceof WorkflowError) return res.status(err.status).json({ error: err.message });
+    console.error('[Business profile]', err?.message);
+    res.status(500).json({ error: 'Could not save the business profile.' });
+  }
+});
+
 // Update business settings (fee policy, payment terms, currency). Admin-only in UI.
 app.patch('/api/companies/:id/settings', async (req, res) => {
   const id = parseInt(req.params.id);
@@ -3282,6 +3366,22 @@ app.post('/api/customer-accounts/recalculate', async (req, res) => {
             }
           });
           transactionsCount++;
+        }
+        if (booking.status === 'cancelled') {
+          for (const [type, value, what] of [
+            ['refund', Number(booking.cancellationRefund), 'Deposit refunded'],
+            ['cancellation_fee', Number(booking.cancellationKept), 'Deposit kept on cancellation'],
+          ] as const) {
+            if (value <= 0) continue;
+            await prisma.customerAccountTransaction.create({
+              data: {
+                accountId: account.id, transactionType: type, amount: value, balanceAfterTransaction: 0,
+                description: `${what} - ${booking.bookingNumber}`, referenceNumber: booking.bookingNumber,
+                createdAt: booking.cancelledAt || booking.bookingDate,
+              },
+            });
+            transactionsCount++;
+          }
         }
       }
 
@@ -4839,6 +4939,7 @@ app.get('/api/income/analytics', async (req, res) => {
     const sourceTotals: Record<string, number> = {
       rental_order: 0,
       booking_deposit: 0,
+      deposit_refund: 0,
       late_fee: 0,
       damage_fee: 0,
       invoice_payment: 0,
@@ -5718,13 +5819,14 @@ app.post('/api/items', async (req, res) => {
         unitOfMeasureId: unitOfMeasureId ? parseInt(unitOfMeasureId) : null,
         taxRateId: taxRateId ? parseInt(taxRateId) : null,
         commodityCode: commodityCode?.trim() || null,
+        ...(await minDepositField(req)),
       }
     });
     await rememberCategories(newItem.companyId, [newItem.category]);
     audit(req, 'CREATE', 'Item', newItem.id, newItem.name, `Bulk item created: ${newItem.name} (stock ${newItem.currentStock}).`);
     res.status(201).json(newItem);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    res.status(400).json({ error: friendlySaveError(err) });
   }
 });
 
@@ -5748,12 +5850,13 @@ app.patch('/api/items/:id', async (req, res) => {
     if (currentStock !== undefined) data.currentStock = parseInt(currentStock);
     if (lowStockThreshold !== undefined) data.lowStockThreshold = parseInt(lowStockThreshold);
 
+    Object.assign(data, await minDepositField(req, Number(existing.minDeposit)));
     const updated = await prisma.item.update({ where: { id }, data });
     await rememberCategories(companyId, [updated.category]);
     audit(req, 'UPDATE', 'Item', id, updated.name, `Item updated: ${updated.name}.`);
     res.json(updated);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    res.status(400).json({ error: friendlySaveError(err) });
   }
 });
 
@@ -5796,13 +5899,14 @@ app.post('/api/serialized-assets', async (req, res) => {
         unitOfMeasureId: unitOfMeasureId ? parseInt(unitOfMeasureId) : null,
         taxRateId: taxRateId ? parseInt(taxRateId) : null,
         commodityCode: commodityCode?.trim() || null,
+        ...(await minDepositField(req)),
       }
     });
     await rememberCategories(newAsset.companyId, [newAsset.assetType]);
     audit(req, 'CREATE', 'SerializedAsset', newAsset.id, newAsset.serialNumber || newAsset.name, `Serialized asset created: ${newAsset.name} (S/N ${newAsset.serialNumber}).`);
     res.status(201).json(newAsset);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    res.status(400).json({ error: friendlySaveError(err) });
   }
 });
 
@@ -5814,9 +5918,11 @@ app.patch('/api/serialized-assets/:id', async (req, res) => {
     sku, unitOfMeasureId, taxRateId, commodityCode, haveExciseTax, exciseDutyCode,
   } = req.body;
   try {
+    const before = await prisma.serializedAsset.findUnique({ where: { id }, select: { minDeposit: true } });
     const updatedAsset = await prisma.serializedAsset.update({
       where: { id },
       data: {
+        ...(await minDepositField(req, Number(before?.minDeposit || 0))),
         name,
         assetType,
         serialNumber,
@@ -5832,7 +5938,7 @@ app.patch('/api/serialized-assets/:id', async (req, res) => {
     audit(req, 'UPDATE', 'SerializedAsset', updatedAsset.id, updatedAsset.serialNumber || updatedAsset.name, `Asset updated${status ? ` — status: ${status}` : ''}.`);
     res.json(updatedAsset);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    res.status(400).json({ error: friendlySaveError(err) });
   }
 });
 
@@ -5873,6 +5979,45 @@ class WorkflowError extends Error {
 // 5. Create Booking (With Line Items)
 // Booking states: pending (no deposit yet) → confirmed (deposit collected, or
 // none required) → converted (dispatched to a rental order) | cancelled.
+// ── MINIMUM DEPOSIT ────────────────────────────────────────────────────────
+// An item or asset can carry the least deposit to take for one unit, so staff
+// can book without the owner at hand but not below it. Administrators may go
+// lower: the figure is theirs. Never more than the booking itself is worth.
+function minimumDeposit(lines: { quantity: number; source?: { name: string; minDeposit: any } | null }[], total: number) {
+  const parts = lines
+    .filter(l => l.source && Number(l.source.minDeposit) > 0)
+    .map(l => ({ name: l.source!.name, quantity: l.quantity, amount: round2(Number(l.source!.minDeposit) * l.quantity) }));
+  const sum = round2(parts.reduce((n, p) => n + p.amount, 0));
+  return { required: Math.min(sum, round2(total)), parts };
+}
+
+/** Refuses a deposit under the minimum unless an administrator is acting. */
+async function assertMinimumDeposit(req: any, deposit: number, min: ReturnType<typeof minimumDeposit>) {
+  if (min.required <= 0 || deposit >= min.required - 0.005) return;
+  if ((await getPermissionContext(req)).isSystemAdmin) return;
+  const why = min.parts.map(p => `${p.quantity} x ${p.name}: ${p.amount.toLocaleString()}`).join(', ');
+  throw new WorkflowError(`A deposit of at least UGX ${min.required.toLocaleString()} is required (${why}). Only an administrator can accept less.`, 403);
+}
+
+async function bookingMinimum(db: any, bookingId: number, total: number) {
+  const lines = await db.bookingLineItem.findMany({
+    where: { bookingId },
+    include: { item: { select: { name: true, minDeposit: true } }, asset: { select: { name: true, minDeposit: true } } },
+  });
+  return minimumDeposit(lines.map((l: any) => ({ quantity: l.quantity, source: l.item || l.asset })), total);
+}
+
+/** The minDeposit sent with an item or asset. Only an administrator may change it. */
+async function minDepositField(req: any, current = 0): Promise<{ minDeposit?: number }> {
+  const raw = req.body?.minDeposit;
+  if (raw === undefined || raw === null || raw === '') return {};
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) throw new WorkflowError('The minimum deposit must be zero or more.');
+  if (round2(value) === round2(current)) return {};
+  if (!(await getPermissionContext(req)).isSystemAdmin) throw new WorkflowError('Only an administrator can set the minimum deposit.', 403);
+  return { minDeposit: round2(value) };
+}
+
 app.post('/api/bookings', async (req, res) => {
   const companyId = getCompanyId(req);
   const { customerName, contactInfo, bookingType, scheduledPickupDate, scheduledReturnDate, depositAmount, lineItems } = req.body;
@@ -5952,6 +6097,10 @@ app.post('/api/bookings', async (req, res) => {
     const deposit = round2(Number(depositAmount) || 0);
     if (deposit < 0) throw new WorkflowError('Deposit cannot be negative.');
     if (deposit > round2(estimatedTotal) + 0.005) throw new WorkflowError('Deposit cannot exceed the booking total.');
+    await assertMinimumDeposit(req, deposit, minimumDeposit(parsedLines.map(l => ({
+      quantity: l.quantity,
+      source: l.itemId ? itemsDb.find(i => i.id === l.itemId) : l.assetId ? assetsDb.find(a => a.id === l.assetId) : null,
+    })), estimatedTotal));
     const depositPaid = deposit > 0;
     const bookingNum = makeReference('B');
 
@@ -5959,7 +6108,9 @@ app.post('/api/bookings', async (req, res) => {
     // at creation means the booking is confirmed — it must not sit in 'pending'
     // where it can neither be collected again nor dispatched.
     const { newBooking, customerId } = await prisma.$transaction(async (tx) => {
-      const customer = (await tx.customer.findFirst({ where: { companyId, name: String(customerName).trim() } }))
+      const chosenId = parseInt(req.body?.customerId);
+      const customer = (chosenId ? await tx.customer.findFirst({ where: { id: chosenId, companyId } }) : null)
+        ?? (await tx.customer.findFirst({ where: { companyId, name: String(customerName).trim() } }))
         ?? await tx.customer.create({ data: { companyId, name: String(customerName).trim(), contactInfo: contactInfo || '', isOnWatchList: false } });
       const newBooking = await tx.booking.create({
         data: {
@@ -6026,6 +6177,9 @@ app.post('/api/bookings/:id/confirm-deposit', async (req, res) => {
       if (!booking) throw new WorkflowError('Booking not found.', 404);
       if (booking.status === 'confirmed') return { booking, collected: 0, customerId: booking.customerId };
       if (booking.status !== 'pending') throw new WorkflowError(`A ${booking.status} booking cannot be confirmed.`);
+      if (!booking.depositPaid) {
+        await assertMinimumDeposit(req, Number(booking.depositAmount), await bookingMinimum(tx, id, Number(booking.estimatedTotalCost)));
+      }
 
       const customer = (booking.customerId ? await tx.customer.findFirst({ where: { id: booking.customerId, companyId } }) : null)
         ?? (await tx.customer.findFirst({ where: { companyId, name: booking.customerName.trim() } }))
@@ -6078,6 +6232,111 @@ app.post('/api/bookings/:id/confirm-deposit', async (req, res) => {
   }
 });
 
+// Cancel a booking that has not been dispatched. Nothing has left the yard, so
+// only money moves: of a paid deposit the person cancelling says how much the
+// business keeps, and the rest is refunded. Handling that money needs the
+// "refund" right, which administrators always have and can grant to a role.
+const REFUND_METHODS = ['cash', 'mobile_money', 'bank_transfer'];
+app.post('/api/bookings/:id/cancel', async (req, res) => {
+  const companyId = getCompanyId(req);
+  const id = parseInt(req.params.id);
+  try {
+    const reason = String(req.body?.reason || '').trim().slice(0, 500);
+    if (!reason) return res.status(400).json({ error: 'Say why the booking is being cancelled.' });
+    const ctx = await getPermissionContext(req);
+
+    const outcome = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findFirst({ where: { id, companyId } });
+      if (!booking) throw new WorkflowError('Booking not found.', 404);
+      if (booking.status === 'cancelled') throw new WorkflowError('This booking is already cancelled.', 409);
+      if (booking.status === 'converted') throw new WorkflowError('This booking has been dispatched. Take the equipment back under Dispatches & Returns.');
+      if (!['pending', 'confirmed'].includes(booking.status)) throw new WorkflowError(`A ${booking.status} booking cannot be cancelled.`);
+      const invoice = await tx.invoice.findFirst({ where: { companyId, bookingId: id } });
+      if (invoice) throw new WorkflowError(`Invoice ${invoice.referenceNumber} was raised for this booking, so it cannot be cancelled here.`);
+
+      const held = booking.depositPaid ? round2(Number(booking.depositAmount)) : 0;
+      let kept = 0;
+      let refund = 0;
+      let method: string | null = null;
+      if (held > 0) {
+        if (!canDo(ctx, 'bookings', 'refund')) {
+          throw new WorkflowError('This booking holds a deposit. Only an administrator, or staff given the right to refund deposits, can cancel it.', 403);
+        }
+        // Never assumed: keeping nothing has to be typed as 0.
+        const raw = req.body?.keep;
+        kept = raw === '' || raw === null || raw === undefined ? NaN : round2(Number(raw));
+        if (!Number.isFinite(kept) || kept < 0 || kept > held) {
+          throw new WorkflowError(`Enter how much of the deposit to keep, from 0 to ${held.toLocaleString()}.`);
+        }
+        refund = round2(held - kept);
+        if (refund > 0) {
+          method = String(req.body?.refundMethod || '');
+          if (!REFUND_METHODS.includes(method)) throw new WorkflowError('Choose how the refund is being paid.');
+        }
+      }
+
+      // Conditional claim: a dispatch or deposit happening at the same moment wins or loses cleanly.
+      const claimed = await tx.booking.updateMany({
+        where: { id, companyId, status: { in: ['pending', 'confirmed'] }, depositPaid: booking.depositPaid },
+        data: {
+          status: 'cancelled', cancelledAt: new Date(), cancelledBy: getActor(req).slice(0, 150),
+          cancellationReason: reason, cancellationKept: kept, cancellationRefund: refund, refundMethod: method,
+        },
+      });
+      if (claimed.count !== 1) throw new WorkflowError('This booking was updated by someone else. Refresh and try again.', 409);
+
+      let customerId: number | null = null;
+      if (held > 0) {
+        const customer = (booking.customerId ? await tx.customer.findFirst({ where: { id: booking.customerId, companyId } }) : null)
+          ?? await tx.customer.findFirst({ where: { companyId, name: booking.customerName.trim() } });
+        customerId = customer?.id ?? null;
+        // The deposit sits on the customer's account as a credit; these clear it.
+        if (customerId && refund > 0) {
+          await postLedgerEntry(tx, {
+            customerId, transactionType: 'refund', amount: refund,
+            description: `Deposit refunded - ${booking.bookingNumber}`, referenceNumber: booking.bookingNumber,
+          });
+        }
+        if (customerId && kept > 0) {
+          await postLedgerEntry(tx, {
+            customerId, transactionType: 'cancellation_fee', amount: kept,
+            description: `Deposit kept on cancellation - ${booking.bookingNumber}`, referenceNumber: booking.bookingNumber,
+          });
+        }
+        // Money out, so the revenue ledger is left showing only what was kept.
+        if (refund > 0) {
+          await recordIncomeTx(tx, {
+            companyId, incomeSource: 'deposit_refund', amount: -refund, paymentMethod: method!,
+            referenceNumber: booking.bookingNumber, description: `Deposit refunded - ${booking.bookingNumber}`, depositAmount: -refund,
+          });
+        }
+      }
+      const updated = await tx.booking.findUniqueOrThrow({ where: { id } });
+      return { booking: updated, held, kept, refund, customerId };
+    });
+
+    const { booking, held, kept, refund, customerId } = outcome;
+    if (customerId) await recalculateCustomerBalance(customerId, companyId);
+    const money = held > 0
+      ? `Deposit ${held.toLocaleString()}: kept ${kept.toLocaleString()}, refunded ${refund.toLocaleString()}.`
+      : 'No deposit had been paid.';
+    if (held > 0) {
+      await createNotification({
+        companyId, category: 'payment',
+        title: `Booking cancelled: ${booking.bookingNumber}`,
+        message: `${getActor(req)} cancelled ${booking.customerName}'s booking. ${money}`,
+        link: booking.bookingNumber,
+      });
+    }
+    audit(req, 'BOOKING_CANCELLED', 'Booking', booking.id, booking.bookingNumber, `${money} Reason: ${booking.cancellationReason}`);
+    res.json(booking);
+  } catch (err: any) {
+    if (err instanceof WorkflowError) return res.status(err.status).json({ error: err.message });
+    console.error('[Booking cancel]', err?.message);
+    res.status(500).json({ error: 'Could not cancel the booking. Nothing was changed.' });
+  }
+});
+
 // 7. Dispatch Rental Order (Convert Booking)
 // The booking claim, stock movements, rental order, invoice and ledger debit all
 // commit in ONE transaction: dispatch either fully succeeds or leaves nothing
@@ -6091,6 +6350,10 @@ app.post('/api/bookings/:id/dispatch', async (req, res) => {
     if (booking.status === 'converted') return res.status(409).json({ error: "Booking already dispatched." });
     if (!['pending', 'confirmed'].includes(booking.status)) return res.status(400).json({ error: `A ${booking.status} booking cannot be dispatched.` });
     if (booking.lineItems.length === 0) return res.status(400).json({ error: 'This booking has no lines to dispatch.' });
+    // Equipment does not leave without the minimum deposit unless an administrator sends it.
+    if (!booking.depositPaid) {
+      await assertMinimumDeposit(req, 0, await bookingMinimum(prisma, bookingId, Number(booking.estimatedTotalCost)));
+    }
 
     const orderNum = makeReference('RO');
     const rentableQty = booking.lineItems.filter(li => li.itemType !== 'consumable').reduce((n, li) => n + li.quantity, 0);
@@ -6695,7 +6958,8 @@ app.get('/api/invoices/:id/pdf', async (req, res) => {
       ? await prisma.user.findUnique({ where: { username: actor }, select: { firstName: true, lastName: true, username: true } })
       : null;
     const servedBy = user ? ([user.firstName, user.lastName].filter(Boolean).join(' ') || user.username) : '';
-    streamInvoicePdf(res, company, withInvoiceSummary(invoice) as any, servedBy);
+    const logo = await prisma.companyLogo.findUnique({ where: { companyId } });
+    streamInvoicePdf(res, { ...company, logoData: logo?.data }, withInvoiceSummary(invoice) as any, servedBy);
   } catch (err: any) {
     if (!res.headersSent) res.status(500).json({ error: err.message });
   }
@@ -7270,7 +7534,8 @@ app.get('/api/reports/dashboard-stats', async (req, res) => {
       );
     }
 
-    const depositsCollected = filteredBookings.reduce((sum, b) => sum + Number(b.depositAmount), 0);
+    // A cancelled booking counts only for what was kept of its deposit.
+    const depositsCollected = filteredBookings.reduce((sum, b) => sum + Number(b.status === 'cancelled' ? b.cancellationKept : b.depositAmount), 0);
 
     // 3. Fetch outstanding invoices
     // Every open invoice contributes what is still collectible on it (face value

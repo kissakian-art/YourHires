@@ -54,6 +54,10 @@
 @theme {
   --color-neo: var(--surface);
 
+  /* Figures and references use the same typeface as everything else, not a
+     typewriter one; `.font-mono` below only keeps the digits in columns. */
+  --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+
   /* Brand: the company burnt orange, shared with YourBooks POS (#bf4d08).
      Tailwind's stock orange-600 (#ea580c) is too light for white text, so the
      whole scale is retuned around the brand: 600 = brand, 700 = hover. */
@@ -88,6 +92,10 @@
   --radius-xl: 0.5rem;
   --radius-2xl: 0.625rem;
   --radius-3xl: 0.75rem;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
