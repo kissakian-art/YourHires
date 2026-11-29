@@ -146,6 +146,43 @@ async function main() {
   check('still out next month counts in next month', rowOf(await idle(inDays(35), inDays(40)), 'Chair').outs === 1);
   check('…but not before it left', rowOf(await idle(inDays(-40), inDays(-35)), 'Chair').outs === 0);
 
+  // Two lines out 1 Nov: the chairs back 3 Nov (in two lots), the tent 25 Nov.
+  console.log('A part return ends only what came back');
+  const stool = await prisma.item.create({ data: { companyId: C, name: 'Stool', category: 'Chairs', dailyRentalRate: 10, currentStock: 0 } });
+  const marquee = await prisma.item.create({ data: { companyId: C, name: 'Marquee', category: 'Tents', dailyRentalRate: 10, currentStock: 0 } });
+  const split = await prisma.rentalOrder.create({
+    data: {
+      companyId: C, customerId: customer.id, customerName: customer.name, companyOrderNumber: `${tag}-split`, status: 'Active', estimatedTotal: 30,
+      checkoutDate: new Date('2020-11-01T09:00:00Z'), expectedReturnDate: new Date('2020-11-28'),
+      lineItems: { create: [{ itemType: 'item', itemId: stool.id, quantity: 2, dailyRate: 10, rentedQty: 2 }, { itemType: 'item', itemId: marquee.id, quantity: 1, dailyRate: 10, rentedQty: 1 }] },
+    },
+    include: { lineItems: true },
+  });
+  const lineOf = (itemId: number) => split.lineItems.find(l => l.itemId === itemId)!.id;
+  /** Records a return through the app, then dates it as if it happened then. */
+  const giveBack = async (stools: number, marquees: number, when: string) => {
+    const r = await admin('POST', `/rental-orders/${split.id}/return`, {
+      lines: [{ lineItemId: lineOf(stool.id), returnedQty: stools }, { lineItemId: lineOf(marquee.id), returnedQty: marquees }],
+    });
+    if (r.status >= 300) throw new Error(`return failed: ${JSON.stringify(r.body)}`);
+    const event = (await prisma.returnEvent.findFirst({ where: { rentalOrderId: split.id }, orderBy: { sequence: 'desc' } }))!;
+    await prisma.returnEvent.update({ where: { id: event.id }, data: { createdAt: new Date(when) } });
+  };
+  const outsOn = async (date: string) => {
+    const r = await idle(date, date);
+    return [rowOf(r, 'Stool').outs, rowOf(r, 'Marquee').outs].join(',');
+  };
+  await giveBack(1, 0, '2020-11-02T09:00:00Z');
+  check('a line with a unit still out stays out', await outsOn('2020-11-20') === '1,1');
+  await giveBack(1, 0, '2020-11-03T09:00:00Z');
+  check('returned chairs stop counting while the tent is still out', await outsOn('2020-11-20') === '0,1', await outsOn('2020-11-20'));
+  check('…and count on the day the last one came back', await outsOn('2020-11-03') === '1,1');
+  await giveBack(0, 1, '2020-11-25T09:00:00Z');
+  await prisma.rentalOrder.update({ where: { id: split.id }, data: { actualReturnDate: new Date('2020-11-25T09:00:00Z') } });
+  check('the same after the order closes', await outsOn('2020-11-20') === '0,1', await outsOn('2020-11-20'));
+  await prisma.returnEvent.deleteMany({ where: { rentalOrderId: split.id } });
+  check('an old order without return records uses its closing date', await outsOn('2020-11-20') === '1,1' && await outsOn('2020-11-26') === '0,0');
+
   console.log('Search');
   const found = (await nobody('GET', '/search?q=Late')).body;
   check('search shows nothing the role cannot open', found.total === 0, found);

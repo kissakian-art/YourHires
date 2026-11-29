@@ -100,17 +100,41 @@ async function equipmentOut(prisma: PrismaClient, companyId: number, p: Period):
 }
 
 // ── Earnings by item and asset ─────────────────────────────────────────────
+
+/**
+ * The day each hire line stopped being out: when the return that accounted for
+ * its last unit was recorded. Lines not fully accounted for by returns are absent.
+ */
+function lineBackDays(
+  events: { lines: unknown; createdAt: Date }[],
+  rented: Map<number, number>,
+): Map<number, string> {
+  const counted = new Map<number, number>();
+  const back = new Map<number, string>();
+  for (const e of [...events].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    for (const l of (Array.isArray(e.lines) ? e.lines : []) as any[]) {
+      const id = Number(l.lineItemId);
+      const total = (counted.get(id) || 0) + (Number(l.returnedQty) || 0) + (Number(l.damagedQty) || 0) + (Number(l.lostQty) || 0);
+      counted.set(id, total);
+      if (!back.has(id) && rented.has(id) && total >= rented.get(id)!) back.set(id, dayOf(e.createdAt));
+    }
+  }
+  return back;
+}
+
 async function earnings(prisma: PrismaClient, companyId: number, p: Period): Promise<Report> {
-  const [items, assets, invoices, credits, outings] = await Promise.all([
+  const [items, assets, invoices, credits, outings, returns] = await Promise.all([
     prisma.item.findMany({ where: { companyId } }),
     prisma.serializedAsset.findMany({ where: { companyId } }),
     prisma.invoice.findMany({ where: { companyId, issueDate: within(p) }, include: { lineItems: true } }),
     prisma.creditNote.findMany({ where: { companyId, createdAt: within(p) }, include: { lineItems: true } }),
     prisma.rentalLineItem.findMany({
       where: { order: { companyId } },
-      select: { orderId: true, itemType: true, itemId: true, assetId: true, rentedQty: true, returnedQty: true, damagedQty: true, lostQty: true, order: { select: { checkoutDate: true, actualReturnDate: true } } },
+      select: { id: true, orderId: true, itemType: true, itemId: true, assetId: true, rentedQty: true, returnedQty: true, damagedQty: true, lostQty: true, order: { select: { checkoutDate: true, actualReturnDate: true } } },
     }),
+    prisma.returnEvent.findMany({ where: { companyId }, select: { lines: true, createdAt: true } }),
   ]);
+  const backDays = lineBackDays(returns, new Map(outings.map(o => [o.id, o.rentedQty])));
   type Tally = { name: string; kind: string; category: string; hires: Set<number>; outs: Set<number>; unitDays: number; earned: number; last: string };
   const tallies = new Map<string, Tally>();
   const entry = (key: string, name: string, kind: string, category: string) =>
@@ -149,7 +173,9 @@ async function earnings(prisma: PrismaClient, companyId: number, p: Period): Pro
     const when = dayOf(o.order.checkoutDate);
     if (when > t.last) t.last = when;
     // Out during the period: it left before the period ended and wasn't back before it began.
-    const back = outstandingQty(o) > 0 ? '' : dayOf(o.order.actualReturnDate);
+    // Each line ends on its own return. Orders settled before returns were kept
+    // line by line have only the order's closing date.
+    const back = outstandingQty(o) > 0 ? '' : backDays.get(o.id) ?? dayOf(o.order.actualReturnDate);
     if ((!p.to || when <= p.to) && (!p.from || !back || back >= p.from)) t.outs.add(o.orderId);
   }
 

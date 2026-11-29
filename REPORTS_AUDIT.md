@@ -1,5 +1,31 @@
 # YourHires reporting audit
 
+## Recheck on 29 November 2026
+
+Reviewed local commit `7da8023` on `claude/eager-hamilton-o4ywyr`. The original findings and release assessment below describe an earlier revision. Ten of the eleven original failure cases are addressed for current transactions and stable report data. One equipment calculation still gives the wrong result.
+
+| Original finding | Current result | Verification |
+|---|---|---|
+| 1. Effective receipt dates | Fixed for new receipts | Backdated manual and invoice receipts landed in the selected reporting period. Historical receipt dates still need reconciliation before relying on previously affected month-end totals. |
+| 2. Financial report permissions | Fixed for the tested roles | Report API checks covered protected financial values and permitted operational reads. |
+| 3. Receivables aging | Fixed | Dashboard and Customer Balances agreed on due-today and aging bucket boundaries. |
+| 4. Printing figures under a different period | Addressed in code | The accounting data hook clears the prior result on a filter change and discards superseded responses. Rapid changes and failure recovery were reviewed in source. |
+| 5. Incomplete printed ledger | Fixed for a stable ledger | Invoked the client print action with two pages and checked the generated HTML. All 2,001 movements appeared exactly once in order, alongside the closing balance and a posting-exception warning. Concurrent postings during export remain a risk because pages are read separately. |
+| 6. Reporting currency | Fixed for the original USD and UGX cases | Verified USD 12.49 and UGX whole-unit formatting, plus USD 0.49 debit lines in the printed ledger. Other currency precisions were outside this check. |
+| 7. Active rental value | Fixed | The dashboard uses outstanding equipment quantities and matching category lines. Returned equipment no longer contributes to this tile. |
+| 8. End-of-day cutoffs | Addressed | Report date checks passed and accounting range construction now uses shared business-day boundaries. |
+| 9. Idle equipment | **Partially fixed** | Uninvoiced dispatches and carry-over hires now count. In a handler fixture for 20 November, a chair already returned on an open order still showed one outing, as did the tent still on hire. Only the tent should show one. |
+| 10. Outstanding utilization | Fixed for the tested cases | Overdue and partial returns use outstanding quantities after good returns, damage and loss. |
+| 11. Other payment methods | Fixed in Money Received | Unclassified payments appear separately from till cash. |
+
+**Remaining equipment fix.** In `server/src/reports.ts` the earnings calculation uses the order's final return date for every settled line. Use the dated, per-line quantities already recorded in return events to determine when each line stopped being out. Add a regression with two items dispatched on 1 November, the chair returned on 3 November and the tent returned on 25 November. For 20 November, expect zero chair outings and one tent outing both before and after the order closes.
+
+**Wider reporting gaps.** CSV exports now include reporting context, and selected queries apply date filters in the database. Equipment Out and Customer Balances still report today's position. Earnings still reads all company rental lines for its outing calculation. Historical snapshots and performance on multi-year company data remain open.
+
+**Verification scope.** Both production builds passed. Thirty reporting and role assertions passed against an isolated API and database. The split-return check used the compiled report handler with fixture rows. The ledger print check inspected generated HTML with fixture API pages. Browser print layout, deployed code and historical production records were outside this recheck.
+
+## Original audit
+
 29 November 2026 · Local working tree based on `9f74cde`. The new business reporting API and screen were uncommitted when examined. Line numbers refer to that working tree.
 
 **Release assessment.** Hold sign-off for cash reconciliation, collections, and printed financial statements. The same receivable falls into different aging buckets across screens, backdated cash receipts can land in the wrong reporting period, and a printed general ledger can omit movements while displaying the full closing balance. These defects affect reporting even when the underlying invoice and journal entries are correct.
