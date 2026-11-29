@@ -51,6 +51,13 @@ import { commodityChildren, commodityRowsFrom, searchCommodities, storeCommoditi
 
 const prisma = new PrismaClient();
 const app = express();
+// SECURITY: an address must be spelt exactly. The sign-in, tenant and permission
+// guards below compare paths case-sensitively, while Express by default also
+// routes "/API/x", "/api/X" and "/api/x/" to the same handler — so a respelt
+// address reached the handler with no guard at all. Must stay above every
+// app.use and route: the router is created on first use.
+app.set('case sensitive routing', true);
+app.set('strict routing', true);
 
 // Caddy terminates TLS and proxies to this container over plain HTTP, so
 // `req.protocol` reported "http" for requests that arrived as HTTPS. That is
