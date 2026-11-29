@@ -5096,14 +5096,14 @@ function App() {
             title="Switch business"
             className="sidebar-item w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center text-orange-600 font-black text-sm shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white font-bold text-base shrink-0">
               YH
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="sidebar-brand-name min-w-0 flex-1">
               <h1 className="text-base font-bold text-white leading-5 truncate">YourHires</h1>
               <span className="text-[12px] text-white/80 leading-4 block truncate">{activeCompany.name}</span>
             </div>
-            <ChevronDown size={16} className="text-white/80 shrink-0" />
+            <ChevronDown size={16} className="sidebar-chevron text-white/80 shrink-0" />
           </button>
         </div>
 
@@ -5144,7 +5144,7 @@ function App() {
             .map(([heading, items]) => (
               <div key={heading || 'main'} className={heading ? 'mt-4' : ''}>
                 {heading && (
-                  <p className="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-white/65">{heading}</p>
+                  <p className="sidebar-group-label px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-white/65">{heading}</p>
                 )}
                 <div className="space-y-0.5">
                   {items.map(item => {
@@ -5155,11 +5155,8 @@ function App() {
                         key={item.id}
                         onClick={() => setActiveTab(item.id as any)}
                         title={item.label}
-                        className={`w-full flex items-center gap-3 h-10 px-3 rounded-lg text-left transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-white text-orange-700 font-semibold shadow-sm dark:bg-white/15 dark:text-white'
-                            : 'sidebar-item text-white/95'
-                        }`}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`sidebar-item w-full flex items-center gap-3 h-10 px-3 rounded-lg text-left transition-colors cursor-pointer ${isActive ? 'is-active font-semibold' : 'text-white/85'}`}
                       >
                         <Icon size={18} className="shrink-0" />
                         <span className="flex-1 min-w-0 text-sm truncate">{item.label}</span>
@@ -5173,10 +5170,10 @@ function App() {
 
         {/* Footer: who is signed in, theme and sign out on one compact row. */}
         <div className="shrink-0 m-3 mt-0 pl-2.5 pr-1.5 py-2 rounded-xl sidebar-well flex items-center gap-2">
-          <div className="h-9 w-9 shrink-0 rounded-full bg-white flex items-center justify-center text-orange-600 font-bold text-sm">
+          <div className="sidebar-avatar h-9 w-9 shrink-0 rounded-full bg-white flex items-center justify-center text-orange-600 font-bold text-sm">
             {currentUser?.user?.firstName?.[0] || 'A'}
           </div>
-          <div className="min-w-0 flex-1" title="YH-DESKTOP v0.1.0">
+          <div className="sidebar-user-name min-w-0 flex-1" title="YH-DESKTOP v0.1.0">
             <div className="text-[13px] font-semibold text-white leading-4 truncate">
               {currentUser?.user?.firstName} {currentUser?.user?.lastName}
             </div>
@@ -5202,7 +5199,7 @@ function App() {
       </aside>
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 flex flex-col overflow-hidden p-6 space-y-6">
+      <main className="workspace-main min-w-0 flex-1 flex flex-col overflow-hidden p-4 xl:p-6 space-y-5">
 
         {/* Announcements from the platform console */}
         {currentUser?.company && <AnnouncementBar apiUrl={API_URL} />}
@@ -5231,15 +5228,15 @@ function App() {
         )}
 
         {/* TOP BAR */}
-        <header className="flex items-center justify-between shrink-0">
+        <header className="workspace-header flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div>
-            <h2 className="text-lg font-black text-slate-800 dark:text-white capitalize">
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-800 dark:text-white capitalize">
               {activeTab === 'creditNotes' ? 'Credit Notes' : activeTab === 'customers' ? 'Customers' : activeTab === 'ledgers' ? 'Customer Ledger Accounts' : activeTab === 'bookkeeping' ? 'Purchases & Payroll' : activeTab === 'accounting' ? 'Accounting' : activeTab === 'revenue' ? 'Revenue Ledger' : activeTab === 'help' ? 'Help & Support Center' : activeTab === 'health' ? 'System Diagnostic & Health Board' : activeTab === 'scheduling' ? 'Staff & Scheduling' : activeTab === 'dispatches' ? 'Dispatches & Returns' : activeTab}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Scoped to {activeCompany.name}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{activeCompany.name}</p>
           </div>
           
-          <div className="flex items-center space-x-4">
+          <div className="workspace-tools flex flex-wrap items-center gap-3">
             {/* Global search */}
             <div className="relative">
               <div className="flex items-center bg-neo shadow-neo-inset-sm rounded-xl px-3 py-2 w-56">
@@ -5378,7 +5375,7 @@ function App() {
             {/* Quick action: Create Booking */}
             <button
               onClick={() => setShowBookingModal(true)}
-              className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg hover:shadow-orange-500/25 flex items-center space-x-1.5 active-shrink transition-all"
+              className="bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center space-x-1.5 active-shrink transition-colors"
             >
               <Plus size={14} />
               <span>New Booking</span>
@@ -5424,9 +5421,6 @@ function App() {
               {/* Dynamic Neomorphic Dashboard Filters */}
               <div className="bg-neo shadow-neo-outset border border-slate-200/5 p-4 rounded-2xl">
                 <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[12px] uppercase font-bold text-slate-500">Filter By:</span>
-                  </div>
                   
                   {/* Start Date */}
                   <div className="flex flex-col space-y-1">
@@ -5493,7 +5487,7 @@ function App() {
               </div>
 
               {/* Financial & Activity Summary Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="workspace-metrics">
                 {[
                   { label: "Value Of Hires Out", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.activeRentalIncome).toLocaleString()}` : "Restricted", trend: "Equipment still with customers", icon: DollarSign, color: "text-green-600 dark:text-green-400" },
                   { label: "Deposits Collected", value: can('revenue', 'view') ? `${companyCurrency} ${Number(dashboardStats.depositsCollected).toLocaleString()}` : "Restricted", trend: "Cleared bookings", icon: UserCheck, color: "text-orange-500 dark:text-orange-400" },
@@ -5502,15 +5496,13 @@ function App() {
                 ].map((card, i) => {
                   const CardIcon = card.icon;
                   return (
-                    <div key={i} className="bg-neo shadow-neo-outset border border-slate-200/5 p-4 rounded-2xl flex items-center justify-between">
-                      <div className="space-y-2">
-                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase leading-none">{card.label}</p>
-                        <h3 className={`text-lg font-black tracking-tight font-mono ${card.color}`}>{card.value}</h3>
-                        <span className="text-[12px] font-medium text-slate-400 block">{card.trend}</span>
+                    <div key={i} className="workspace-metric bg-neo shadow-neo-outset p-4 rounded-2xl">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{card.label}</p>
+                        <CardIcon size={17} className={card.color} />
                       </div>
-                      <div className="w-10 h-10 rounded-xl bg-neo shadow-neo-outset-sm flex items-center justify-center text-slate-400">
-                        <CardIcon size={18} className={card.color} />
-                      </div>
+                      <h3 className="mt-3 text-2xl font-semibold tracking-tight font-mono text-slate-800 dark:text-white">{card.value}</h3>
+                      <span className="mt-1 block text-xs text-slate-600 dark:text-slate-400">{card.trend}</span>
                     </div>
                   );
                 })}
@@ -5523,7 +5515,6 @@ function App() {
                 <div className="md:col-span-2 bg-neo shadow-neo-outset border border-slate-200/5 p-5 rounded-2xl space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase">Leased Inventory Utilization</h3>
-                    <span className="text-[12px] text-orange-600 dark:text-orange-400 font-bold font-mono">Dynamic Live Rates</span>
                   </div>
                   
                   {/* Bars representation */}

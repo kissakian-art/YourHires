@@ -163,23 +163,20 @@ textarea.bg-neo:focus {
   transform: scale(0.98);
 }
 
-/* ── Brand sidebar ──────────────────────────────────────────────────────────
-   Solid company orange with white text, matching YourBooks POS, so the brand
-   frames the grey workspace. Dark mode uses a deep burnt orange. */
+/* Signed-in workspace shares the ink and copper palette of the sign-in screen. */
 .app-sidebar {
-  background-color: #bf4d08;
-  border-right: 1px solid #ad4607;
+  background: linear-gradient(155deg, #152630 18%, #213a46 100%);
+  border-right: 1px solid #314752;
   color: #ffffff;
 }
 
 .dark .app-sidebar {
-  background-color: #7c3306;
-  border-right-color: #8a3a0a;
+  background: #12202b;
+  border-right-color: #334651;
 }
 
-/* Wells and chips inside the sidebar are white tints, not cards. */
 .app-sidebar .sidebar-well {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.07);
 }
 
 .app-sidebar .sidebar-item:hover {
@@ -187,8 +184,41 @@ textarea.bg-neo:focus {
 }
 
 .app-sidebar .sidebar-item.is-active {
-  background-color: rgba(0, 0, 0, 0.18);
-  box-shadow: inset 3px 0 0 #ffffff;
+  background-color: #334d5a;
+  box-shadow: inset 3px 0 0 #ff995e;
+  color: white;
+}
+
+.app-sidebar .is-active svg { color: #ffac7b; }
+.app-sidebar button:focus-visible { outline: 2px solid #ffac7b; outline-offset: 1px; }
+
+.workspace-main { background: #f5f6f5; }
+.dark .workspace-main { background: var(--app-bg); }
+.workspace-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+.workspace-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+.workspace-metric h3 { overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .app-sidebar { width: 13.5rem; }
+}
+@media (max-width: 760px) {
+  .app-sidebar { width: 4rem; }
+  .app-sidebar .sidebar-brand-name, .app-sidebar .sidebar-chevron,
+  .app-sidebar .sidebar-avatar, .app-sidebar .sidebar-user-name,
+  .app-sidebar .sidebar-group-label { display: none; }
+  .app-sidebar .sidebar-item { justify-content: center; padding-inline: 0; }
+  .app-sidebar nav .sidebar-item span { position: absolute; clip-path: inset(50%); }
+  .app-sidebar .sidebar-well { flex-direction: column; padding-inline: 0; }
+  .workspace-tools { width: 100%; }
+  .workspace-tools > :first-child { flex: 1 1 9rem; min-width: 0; }
+  .workspace-tools > :first-child > :first-child { width: 100%; }
 }
 
 /* ── Structure ──────────────────────────────────────────────────────────────
